@@ -1,0 +1,1 @@
+/// THIS contains the React component for the controls of the viewer, including buttons for play/pause, reset, and other functionalities.
