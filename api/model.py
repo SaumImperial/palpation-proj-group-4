@@ -53,9 +53,53 @@ class Breast:
 
 
 @dataclass(frozen=True)
+class SensorLayout:
+    """Grid of pressure sensors under the model. frame[row, col] sits at (cell_x[row], cell_z[col]).
+
+    A pad of another size is just different numbers. A pad that is not a
+    regular grid would subclass this and replace cell_x and cell_z.
+    """
+    rows: int
+    cols: int
+    pitch_mm: float
+    x0: float           # edge of row 0
+    z0: float           # edge of column 0
+
+    @property
+    def n_sensors(self) -> int:
+        return self.rows * self.cols
+
+    @property
+    def cell_x(self) -> np.ndarray:
+        return self.x0 + (np.arange(self.rows) + 0.5) * self.pitch_mm
+
+    @property
+    def cell_z(self) -> np.ndarray:
+        return self.z0 + (np.arange(self.cols) + 0.5) * self.pitch_mm
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "SensorLayout":
+        return cls(int(d["rows"]), int(d["cols"]), float(d["pitch_mm"]),
+                   float(d["x_of_row0"]), float(d["z_of_col0"]))
+
+    @classmethod
+    def default(cls) -> "SensorLayout":
+        return cls.from_dict(config.DEFAULT_PAD_LAYOUT)
+
+
+@dataclass(frozen=True)
+class PadRecording:
+    """Raw pressure pad frames for one examination."""
+    time: np.ndarray        # seconds, same clock as the recording CSV
+    frames: np.ndarray      # [frame, row, col], one byte per sensor
+    n_missing: int = 0      # frames that seem to have been dropped
+
+
+@dataclass(frozen=True)
 class Geometry:
     breasts: dict[str, Breast]
     lumps: tuple[Lump, ...] = ()
+    pad: SensorLayout = field(default_factory=SensorLayout.default)
 
     @classmethod
     def from_dict(cls, data: dict) -> "Geometry":
@@ -66,7 +110,11 @@ class Geometry:
         for l in data.get("lumps", []):
             lumps.append(Lump(int(l["lump_id"]), str(l["breast"]), float(l["x"]), float(l["z"]),
                               float(l["diameter_mm"]), float(l.get("depth_mm", 0.0))))
-        return cls(breasts, tuple(lumps))
+        if "pressure_pad" in data:
+            pad = SensorLayout.from_dict(data["pressure_pad"])
+        else:
+            pad = SensorLayout.default()
+        return cls(breasts, tuple(lumps), pad)
 
     @classmethod
     def default(cls) -> "Geometry":
@@ -99,6 +147,7 @@ class Examination:
     participant: Participant
     exam_number: int | None = None
     mode: str = "unknown"                 # "patient", "teaching" or "unknown"
+    pad_path: Path | None = None          # pressure pad file, read only when needed
 
     @property
     def level(self) -> str:
