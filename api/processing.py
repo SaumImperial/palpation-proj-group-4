@@ -1,4 +1,4 @@
-"""Cleaning a recording and splitting it into presses and per-breast phases."""
+"""Cleaning a recording, splitting it into presses and phases, and processing the pressure pad."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from . import config
-from .model import Examination, Geometry
+from .model import Examination, Geometry, PadRecording
 
 HANDS = (1, 2)
 
@@ -34,8 +34,9 @@ class Phase:
 class Processed:
     """A cleaned recording. Time starts at 0.
 
-    Extra columns: dt, contact1, contact2, contact, force (the harder-pressing
-    finger), ax, az (where that finger is) and breast ("" when not on one).
+    Extra columns: t_raw (time in the original file), dt, contact1, contact2,
+    contact, force (the harder-pressing finger), ax, az (where that finger is)
+    and breast ("" when not on one).
     """
     samples: pd.DataFrame
     presses: list[Press]
@@ -140,6 +141,7 @@ def process(exam: Examination, geometry: Geometry, trim: bool = False) -> Proces
         df = trim_non_contact(df)
     df = df.copy()
     t = df["t"].to_numpy(float)
+    df["t_raw"] = t
     t = t - t[0]
     df["t"] = t
 
@@ -161,3 +163,58 @@ def process(exam: Examination, geometry: Geometry, trim: bool = False) -> Proces
     df["breast"] = _breast_labels(df["ax"].to_numpy(), df["az"].to_numpy(), geometry)
 
     return Processed(df, split_presses(df), split_phases(df), n_glitches, trim)
+
+
+@dataclass
+class PadProcessed:
+    """Pad frames with the resting footprint removed, one frame per cleaned sample."""
+    frames: np.ndarray          # [sample, row, col], rise above the resting level
+    baseline: np.ndarray        # resting footprint of the model on the pad
+    total: np.ndarray           # summed rise per sample
+    contact: np.ndarray         # True where the pad feels a press
+    pressure_map: np.ndarray    # rise x seconds, per sensor
+    contact_map: np.ndarray     # seconds pressed, per sensor
+    peak_map: np.ndarray        # highest rise, per sensor
+    n_missing: int = 0
+
+
+def pad_baseline(pad: PadRecording) -> np.ndarray:
+    """Resting footprint: the middle value of each sensor before anyone touches the model."""
+    quiet = pad.time <= pad.time[0] + config.PAD_BASELINE_S
+    return np.median(pad.frames[quiet], axis=0)
+
+
+def _smooth_in_time(frames: np.ndarray, n: int) -> np.ndarray:
+    """Running mean over n frames. The ends reuse the first and last frame."""
+    if n <= 1 or len(frames) < n:
+        return frames
+    lead = n // 2
+    padded = np.concatenate([np.repeat(frames[:1], lead, 0), frames, np.repeat(frames[-1:], n - 1 - lead, 0)])
+    total = np.cumsum(np.concatenate([np.zeros_like(padded[:1]), padded]), axis=0)
+    return (total[n:] - total[:-n]) / n
+
+
+def process_pad(pad: PadRecording, samples: pd.DataFrame) -> PadProcessed:
+    """Remove the baseline, filter noise and line the frames up with the cleaned samples."""
+    baseline = pad_baseline(pad)
+    rise = pad.frames.astype(np.float32) - baseline.astype(np.float32)
+    rise = _smooth_in_time(rise, config.PAD_SMOOTH_FRAMES)
+    rise[rise < config.PAD_NOISE_FLOOR] = 0.0
+
+    # nearest pad frame for every cleaned sample
+    t = samples["t_raw"].to_numpy()
+    after = np.clip(np.searchsorted(pad.time, t), 1, len(pad.time) - 1)
+    nearest = np.where(t - pad.time[after - 1] <= pad.time[after] - t, after - 1, after)
+    frames = np.round(rise[nearest]).astype(np.uint8)
+
+    flat = frames.reshape(len(frames), -1)
+    dt = samples["dt"].to_numpy(np.float32)[:, None, None]
+    return PadProcessed(
+        frames=frames,
+        baseline=baseline,
+        total=flat.sum(axis=1).astype(float),
+        contact=flat.max(axis=1) >= config.PAD_CONTACT_PEAK,
+        pressure_map=(frames * dt).sum(axis=0),
+        contact_map=((frames > 0) * dt).sum(axis=0),
+        peak_map=frames.max(axis=0).astype(float),
+        n_missing=pad.n_missing)
