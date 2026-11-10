@@ -1,7 +1,7 @@
 import numpy as np
 
 from api import config, processing
-from tests.helpers import GEOMETRY, make_exam, make_samples
+from tests.helpers import GEOMETRY, make_exam, make_pad, make_samples
 
 
 def test_glitch_rows_are_removed_and_counted():
@@ -62,3 +62,29 @@ def test_right_hand_counts_too():
 def test_force_levels():
     levels = [processing.force_level(f) for f in (0.02, 0.1, 0.4, 0.9)]
     assert levels == ["none", "light", "medium", "deep"]
+
+
+def test_pad_baseline_is_removed_and_maps_add_up():
+    # 6 s of nothing, then one sensor pressed for 2.0 s
+    pad, _ = make_pad(100, press_frames=range(60, 80))
+    proc = processing.process(make_exam(make_samples([(0, 100)] * 100, force=0.02)), GEOMETRY)
+    out = processing.process_pad(pad, proc.samples)
+    assert np.allclose(out.baseline, 20)
+    assert out.frames[10].max() == 0 and out.frames[70, 2, 3] == 40
+    assert out.peak_map[2, 3] == 40 and np.count_nonzero(out.peak_map) == 1
+    # smoothing blurs each end by one frame but keeps the total
+    assert abs(out.contact_map[2, 3] - 2.0) < 0.21
+    assert abs(out.pressure_map[2, 3] - 40 * 2.0) < 1e-3
+    assert out.contact[70] and not out.contact[10]
+
+
+def test_pad_follows_trimming_and_glitch_removal():
+    force = [0.02] * 50 + [0.5] * 20 + [0.02] * 30
+    samples = make_samples([(0, 100)] * 100, force)
+    samples.loc[55, "x1"] = 900.0       # a glitch row inside the press
+    pad, _ = make_pad(100, press_frames=range(50, 70))
+    proc = processing.process(make_exam(samples), GEOMETRY, trim=True)
+    out = processing.process_pad(pad, proc.samples)
+    assert len(out.frames) == len(proc.samples)
+    pressed = proc.samples["contact"].to_numpy()
+    assert (out.frames[pressed, 2, 3] > 0).all()
