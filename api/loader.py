@@ -11,7 +11,7 @@ import pandas as pd
 
 from . import config
 from .errors import DataError
-from .model import Dataset, Examination, Geometry, Participant, Surface
+from .model import Dataset, Examination, Geometry, PadRecording, Participant, SensorLayout, Surface
 
 # Our name -> column name in the recording CSV. Edit this when the real files arrive.
 COLUMN_MAP = {
@@ -21,7 +21,11 @@ COLUMN_MAP = {
 }
 
 # Column names in exams.csv and participants.csv.
-EXAMS_COLUMNS = {"file": "file", "participant_id": "participant_id", "exam": "exam", "mode": "mode"}
+EXAMS_COLUMNS = {"file": "file", "participant_id": "participant_id", "exam": "exam", "mode": "mode",
+                 "pad_file": "pad_file"}
+
+# Array names inside a pressure pad .npz file.
+PAD_ARRAYS = {"time": "time", "frames": "frames"}
 PARTICIPANT_COLUMNS = {"participant_id": "participant_id", "experience_level": "experience_level",
                        "job_title": "job_title", "years_of_practice": "years_of_practice"}
 
@@ -79,6 +83,46 @@ def load_surface(folder: Path) -> Surface | None:
         return None
 
 
+def find_pad(folder: Path, stem: str, named: str = "") -> Path | None:
+    """The pad file for a recording, or None. Pad data is optional."""
+    candidates = [folder / named] if named else []
+    candidates.append(folder / config.PAD_DIR / (stem + config.PAD_SUFFIX))
+    candidates.append(folder / (stem + config.PAD_SUFFIX))
+    for path in candidates:
+        if path.is_file():
+            return path
+    return None
+
+
+def load_pad(path: Path | str, layout: SensorLayout) -> PadRecording:
+    """Read one pressure pad file and check it matches the sensor layout."""
+    path = Path(path)
+    try:
+        with np.load(path) as d:
+            time = np.asarray(d[PAD_ARRAYS["time"]], float)
+            frames = np.asarray(d[PAD_ARRAYS["frames"]])
+    except Exception as exc:
+        raise DataError(f"The pressure pad file '{path.name}' could not be read.",
+                        "The examination can still be viewed without it.") from exc
+
+    if frames.ndim != 3 or frames.shape[1:] != (layout.rows, layout.cols):
+        found = " x ".join(str(n) for n in frames.shape[1:]) or "no"
+        raise DataError(f"'{path.name}' has {found} sensors but the pad layout is {layout.rows} x {layout.cols}.",
+                        "Check the pressure_pad section of geometry.json.")
+    if len(time) != len(frames) or len(time) < config.MIN_ROWS:
+        raise DataError(f"'{path.name}' has {len(frames)} frames but {len(time)} time stamps.",
+                        "The file may be cut short.")
+    if (np.diff(time) <= 0).any():
+        raise DataError(f"The time stamps in '{path.name}' are not in order.",
+                        "The file may be damaged.")
+
+    # a gap much longer than the usual step means frames were dropped
+    step = np.diff(time)
+    usual = np.median(step)
+    missing = int(np.round(step[step > 1.5 * usual] / usual - 1).sum())
+    return PadRecording(time, np.clip(frames, 0, 255).astype(np.uint8), missing)
+
+
 def _read_table(path: Path) -> pd.DataFrame | None:
     if not path.is_file():
         return None
@@ -110,7 +154,7 @@ def _id_from_name(stem: str) -> tuple[str, int | None]:
     return (m.group(1), int(m.group(2))) if m else (stem, None)
 
 
-def _make_exam(path: Path, people: dict[str, Participant], info: dict | None = None) -> Examination:
+def _make_exam(path: Path, people: dict[str, Participant], folder: Path, info: dict | None = None) -> Examination:
     pid, number = _id_from_name(path.stem)
     mode = config.MODE_BY_EXAM_NUMBER.get(number, "unknown")
     if info:
@@ -119,7 +163,8 @@ def _make_exam(path: Path, people: dict[str, Participant], info: dict | None = N
             number = int(info["exam"])
         mode = (info.get("mode") or mode).lower()
     return Examination(exam_id=path.stem, path=path, samples=load_recording(path),
-                       participant=people.get(pid, Participant(pid)), exam_number=number, mode=mode)
+                       participant=people.get(pid, Participant(pid)), exam_number=number, mode=mode,
+                       pad_path=find_pad(folder, path.stem, (info or {}).get("pad_file", "")))
 
 
 def load_dataset(folder: Path | str) -> Dataset:
@@ -150,7 +195,7 @@ def load_dataset(folder: Path | str) -> Dataset:
     exams, problems = [], []
     for path in files:
         try:
-            exams.append(_make_exam(path, people, info_by_file.get(path.name)))
+            exams.append(_make_exam(path, people, folder, info_by_file.get(path.name)))
         except DataError as err:
             problems.append(str(err))
     if not exams:
