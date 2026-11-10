@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from api.loader import COLUMN_MAP
-from api.model import Examination, Geometry, Participant
+from api.model import Examination, Geometry, PadRecording, Participant, SensorLayout
 
 # one breast per side with radius 50, so results are easy to check by hand
 GEOMETRY = Geometry.from_dict({
@@ -33,3 +33,16 @@ def make_exam(samples, level="junior", mode="patient", exam_id="T01_1"):
 def write_raw_csv(path, samples):
     """Save samples using the raw column names the loader expects."""
     samples.rename(columns=COLUMN_MAP).to_csv(path, index=False)
+
+
+def make_pad(n, press_frames=(), cell=(2, 3), rise=40, rest=20, dt=0.1):
+    """A small pad with a flat resting level and one sensor pressed in the given frames."""
+    layout = SensorLayout(rows=6, cols=8, pitch_mm=10.0, x0=-30.0, z0=60.0)
+    frames = np.full((n, layout.rows, layout.cols), rest, dtype=np.uint8)
+    for i in press_frames:
+        frames[i, cell[0], cell[1]] += rise
+    return PadRecording(np.arange(n) * dt, frames), layout
+
+
+def save_pad(path, pad):
+    np.savez_compressed(path, time=pad.time, frames=pad.frames)

@@ -1,10 +1,12 @@
 import json
 
+import numpy as np
 import pytest
 
 from api import loader
 from api.errors import DataError
-from tests.helpers import make_samples, write_raw_csv
+from api.model import PadRecording
+from tests.helpers import make_pad, make_samples, save_pad, write_raw_csv
 
 
 def test_single_recording_uses_our_column_names(tmp_path):
@@ -65,3 +67,40 @@ def test_text_in_number_columns_is_dropped(tmp_path):
     s.loc[3, "x1"] = "oops"
     write_raw_csv(tmp_path / "a.csv", s)
     assert len(loader.load_recording(tmp_path / "a.csv")) == 9
+
+
+def test_pad_is_optional_and_found_by_name(tmp_path):
+    write_raw_csv(tmp_path / "A_1.csv", make_samples([(0, 100)] * 10))
+    write_raw_csv(tmp_path / "B_1.csv", make_samples([(0, 100)] * 10))
+    (tmp_path / "pressure_pad").mkdir()
+    save_pad(tmp_path / "pressure_pad" / "A_1_pad.npz", make_pad(10)[0])
+    data = loader.load_dataset(tmp_path)
+    assert data.exam("A_1").pad_path.name == "A_1_pad.npz"
+    assert data.exam("B_1").pad_path is None
+
+
+def test_pad_loads_with_the_right_shape(tmp_path):
+    pad, layout = make_pad(10)
+    save_pad(tmp_path / "p.npz", pad)
+    loaded = loader.load_pad(tmp_path / "p.npz", layout)
+    assert loaded.frames.shape == (10, 6, 8) and loaded.n_missing == 0
+
+
+def test_pad_with_wrong_sensor_count_is_explained(tmp_path):
+    pad, layout = make_pad(10)
+    save_pad(tmp_path / "p.npz", PadRecording(pad.time, pad.frames[:, :5, :]))
+    with pytest.raises(DataError, match="5 x 8 sensors but the pad layout is 6 x 8"):
+        loader.load_pad(tmp_path / "p.npz", layout)
+
+
+def test_pad_missing_frames_are_counted(tmp_path):
+    pad, layout = make_pad(20)
+    keep = np.r_[0:8, 11:20]        # frames 8, 9 and 10 dropped
+    save_pad(tmp_path / "p.npz", PadRecording(pad.time[keep], pad.frames[keep]))
+    assert loader.load_pad(tmp_path / "p.npz", layout).n_missing == 3
+
+
+def test_broken_pad_file_gives_clear_error(tmp_path):
+    (tmp_path / "p.npz").write_text("not a pad file")
+    with pytest.raises(DataError, match="could not be read"):
+        loader.load_pad(tmp_path / "p.npz", make_pad(5)[1])
