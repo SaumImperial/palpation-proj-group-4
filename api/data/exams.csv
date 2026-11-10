@@ -1,0 +1,29 @@
+file,pad_file,participant_id,exam,mode,experience_level,search_style,duration_s,rows,first_breast,lumps_found,missed_regions,glitch_samples
+recordings/SYN01_1.csv,pressure_pad/SYN01_1_pad.npz,SYN01,1,patient,senior,strips,179.4,1791,posZ,1 2 3,,2
+recordings/SYN01_2.csv,pressure_pad/SYN01_2_pad.npz,SYN01,2,teaching,senior,strips,221.3,2213,negZ,1 2 3,negZ:lower_outer,0
+recordings/SYN02_1.csv,pressure_pad/SYN02_1_pad.npz,SYN02,1,patient,senior,circles,140.7,1408,posZ,1 2 3,,2
+recordings/SYN02_2.csv,pressure_pad/SYN02_2_pad.npz,SYN02,2,teaching,senior,circles,228.0,2282,posZ,1 2 3,,2
+recordings/SYN03_1.csv,pressure_pad/SYN03_1_pad.npz,SYN03,1,patient,junior,random,86.3,864,negZ,3,posZ:lower_outer,3
+recordings/SYN03_2.csv,pressure_pad/SYN03_2_pad.npz,SYN03,2,teaching,junior,random,106.6,1066,posZ,3,posZ:lower_inner negZ:upper_outer,0
+recordings/SYN04_1.csv,pressure_pad/SYN04_1_pad.npz,SYN04,1,patient,senior,spokes,207.8,2077,negZ,1 2 3,,1
+recordings/SYN04_2.csv,pressure_pad/SYN04_2_pad.npz,SYN04,2,teaching,senior,spokes,254.0,2540,posZ,1 2 3,,0
+recordings/SYN05_1.csv,pressure_pad/SYN05_1_pad.npz,SYN05,1,patient,junior,strips,114.2,1141,posZ,1 2 3,negZ:upper_inner,0
+recordings/SYN05_2.csv,pressure_pad/SYN05_2_pad.npz,SYN05,2,teaching,junior,strips,94.7,948,posZ,,posZ:lower_outer negZ:upper_outer,0
+recordings/SYN06_1.csv,pressure_pad/SYN06_1_pad.npz,SYN06,1,patient,senior,strips,169.5,1693,negZ,1 2 3,,0
+recordings/SYN06_2.csv,pressure_pad/SYN06_2_pad.npz,SYN06,2,teaching,senior,strips,207.9,2080,posZ,1 2 3,,0
+recordings/SYN07_1.csv,pressure_pad/SYN07_1_pad.npz,SYN07,1,patient,junior,random,95.2,951,negZ,2,negZ:upper_inner,0
+recordings/SYN07_2.csv,pressure_pad/SYN07_2_pad.npz,SYN07,2,teaching,junior,random,121.9,1219,posZ,1 2 3,,1
+recordings/SYN08_1.csv,pressure_pad/SYN08_1_pad.npz,SYN08,1,patient,senior,circles,161.5,1615,posZ,1 2 3,,3
+recordings/SYN08_2.csv,pressure_pad/SYN08_2_pad.npz,SYN08,2,teaching,senior,circles,225.2,2250,posZ,1 2 3,,2
+recordings/SYN09_1.csv,pressure_pad/SYN09_1_pad.npz,SYN09,1,patient,senior,strips,198.6,1986,posZ,1 2 3,,0
+recordings/SYN09_2.csv,pressure_pad/SYN09_2_pad.npz,SYN09,2,teaching,senior,strips,235.6,2358,posZ,1 2 3,,3
+recordings/SYN10_1.csv,pressure_pad/SYN10_1_pad.npz,SYN10,1,patient,junior,circles,78.6,787,posZ,2,posZ:upper_inner,2
+recordings/SYN10_2.csv,pressure_pad/SYN10_2_pad.npz,SYN10,2,teaching,junior,circles,96.3,966,posZ,,negZ:lower_outer,0
+recordings/SYN11_1.csv,pressure_pad/SYN11_1_pad.npz,SYN11,1,patient,senior,spokes,212.6,2125,posZ,1 2 3,,1
+recordings/SYN11_2.csv,pressure_pad/SYN11_2_pad.npz,SYN11,2,teaching,senior,spokes,289.6,2893,posZ,1 2 3,,0
+recordings/SYN12_1.csv,pressure_pad/SYN12_1_pad.npz,SYN12,1,patient,junior,strips,107.6,1077,negZ,1,,0
+recordings/SYN12_2.csv,pressure_pad/SYN12_2_pad.npz,SYN12,2,teaching,junior,strips,100.7,1008,posZ,1 2 3,posZ:lower_inner negZ:upper_inner,3
+recordings/SYN13_1.csv,pressure_pad/SYN13_1_pad.npz,SYN13,1,patient,senior,circles,160.8,1611,negZ,1 2 3,,3
+recordings/SYN13_2.csv,pressure_pad/SYN13_2_pad.npz,SYN13,2,teaching,senior,circles,223.0,2227,negZ,1 2 3,,1
+recordings/SYN14_1.csv,pressure_pad/SYN14_1_pad.npz,SYN14,1,patient,junior,random,115.3,1155,negZ,,posZ:lower_outer,3
+recordings/SYN14_2.csv,pressure_pad/SYN14_2_pad.npz,SYN14,2,teaching,junior,random,125.4,1254,posZ,2 3,posZ:lower_outer negZ:upper_inner,2

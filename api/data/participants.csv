@@ -1,0 +1,15 @@
+participant_id,job_title,experience_level,years_of_practice,cbe_per_week,used_simulator_before,search_style_truth
+SYN01,Consultant breast surgeon,senior,18,40,yes,strips
+SYN02,Breast care nurse,senior,9,25,no,circles
+SYN03,Core surgical trainee,junior,0.5,4,no,random
+SYN04,Consultant radiologist,senior,14,30,yes,spokes
+SYN05,Foundation doctor,junior,0.3,2,no,strips
+SYN06,Breast clinician,senior,6,35,no,strips
+SYN07,Breast care nurse,junior,0.8,6,no,random
+SYN08,Consultant breast surgeon,senior,22,45,yes,circles
+SYN09,Specialty registrar,senior,4,20,yes,strips
+SYN10,Foundation doctor,junior,0.4,3,no,circles
+SYN11,Consultant radiologist,senior,11,15,no,spokes
+SYN12,Core surgical trainee,junior,0.9,5,yes,strips
+SYN13,Breast clinician,senior,3,30,no,circles
+SYN14,Nurse practitioner,junior,0.6,4,no,random

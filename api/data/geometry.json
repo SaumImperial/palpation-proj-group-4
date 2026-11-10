@@ -1,0 +1,75 @@
+{
+  "units": "mm",
+  "axes": {
+    "X": "head to feet",
+    "Y": "height above the table",
+    "Z": "across the chest"
+  },
+  "navel": [
+    174.5,
+    56.4,
+    -16.4
+  ],
+  "breasts": {
+    "negZ": {
+      "centre_x": 10.5,
+      "centre_z": -89.50550842285156,
+      "radius": 68.0,
+      "nipple_y": 113.79878234863281
+    },
+    "posZ": {
+      "centre_x": 28.5,
+      "centre_z": 80.49449157714844,
+      "radius": 68.0,
+      "nipple_y": 129.001220703125
+    }
+  },
+  "lumps": [
+    {
+      "lump_id": 1,
+      "breast": "posZ",
+      "u": 18.0,
+      "v": 38.0,
+      "diameter_mm": 20,
+      "depth_mm": 25,
+      "x": 46.5,
+      "z": 118.49449157714844
+    },
+    {
+      "lump_id": 2,
+      "breast": "posZ",
+      "u": 40.0,
+      "v": 8.0,
+      "diameter_mm": 15,
+      "depth_mm": 18,
+      "x": 68.5,
+      "z": 88.49449157714844
+    },
+    {
+      "lump_id": 3,
+      "breast": "posZ",
+      "u": -8.0,
+      "v": 55.0,
+      "diameter_mm": 10,
+      "depth_mm": 12,
+      "x": 20.5,
+      "z": 135.49449157714844
+    }
+  ],
+  "pressure_pad": {
+    "rows": 44,
+    "cols": 52,
+    "pitch_mm": 10.0,
+    "x_of_row0": -215.0,
+    "z_of_col0": -276.0
+  },
+  "rest_pose_left": [
+    237.0,
+    139.0,
+    -78.0
+  ],
+  "valid_position_range_mm": [
+    -300,
+    300
+  ]
+}
