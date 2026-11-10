@@ -1,87 +1,66 @@
-<p align="center">
-  <a href="https://nextjs-fastapi-starter.vercel.app/">
-    <img src="https://assets.vercel.com/image/upload/v1588805858/repositories/vercel/logo.png" height="96">
-    <h3 align="center">Next.js FastAPI Starter</h3>
-  </a>
-</p>
+# Group 4 - Breast Palpation Project
 
-<p align="center">Simple Next.j 14 boilerplate that uses <a href="https://fastapi.tiangolo.com/">FastAPI</a> as the API backend.</p>
+A web app for reviewing clinical breast examination recordings. Each recording is a CSV of fingertip positions and forces sampled 10 times a second.
 
-<br/>
+- Front end: Next.js, React and TypeScript in `app/`
+- Back end: FastAPI in `api/`
 
-## Introduction
+## Running it
 
-This is a hybrid Next.js 14 + Python template. One great use case of this is to write Next.js apps that use Python AI libraries on the backend, while still having the benefits of Next.js Route Handlers and Server Side Rendering.
-
-## How It Works
-
-The Python/FastAPI server is mapped into to Next.js app under `/api/`.
-
-This is implemented using [`next.config.js` rewrites](https://github.com/digitros/nextjs-fastapi/blob/main/next.config.js) to map any request to `/api/py/:path*` to the FastAPI API, which is hosted in the `/api` folder.
-
-Also, the app/api routes are available on the same domain, so you can use NextJs Route Handlers and make requests to `/api/...`.
-
-On localhost, the rewrite will be made to the `127.0.0.1:8000` port, which is where the FastAPI server is running.
-
-In production, the FastAPI server is hosted as [Python serverless functions](https://vercel.com/docs/concepts/functions/serverless-functions/runtimes/python) on Vercel.
-
-## Demo
-
-https://nextjs-fastapi-starter.vercel.app/
-
-## Deploy Your Own
-
-You can clone & deploy it to Vercel with one click:
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdigitros%2Fnextjs-fastapi%2Ftree%2Fmain)
-
-## Developing Locally
-
-You can clone & create this repo with the following command
-
-```bash
-npx create-next-app nextjs-fastapi --example "https://github.com/digitros/nextjs-fastapi"
-```
-
-## Getting Started
-
-First, create and activate a virtual environment:
+You need Node and Python 3.11.
 
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-```
-
-Then, install the dependencies:
-
-```bash
 npm install
-# or
-yarn
-# or
-pnpm install
+npm run dev
 ```
 
-Then, run the development server(python dependencies will be installed automatically here):
+The site is at http://localhost:3000 and the API at http://127.0.0.1:8000. Interactive API docs are at http://localhost:3000/docs.
+
+## Data
+
+The backend reads from `api/data/`. Set the `PALPATION_DATA` environment variable to use another folder.
+
+| File | What it holds |
+|---|---|
+| `recordings/*.csv` | one file per examination, named `participant_exam.csv` |
+| `participants.csv` | experience level and job title per participant |
+| `exams.csv` | which recording is patient mode or teaching mode |
+| `geometry.json` | breast centres and lump positions, in mm |
+| `surface_heightmap.npz` | height map of the model for the 3D view |
+
+Only `recordings/` is required. The data in the repo is synthetic. There are 14 participants with two examinations each.
+
+Axes: X runs head to feet, Y is height above the table, Z runs across the chest. Hand 1 is the left index finger and hand 2 is the right.
+
+## API
+
+| Route | Returns |
+|---|---|
+| `GET /api/py/dataset` | list of examinations, breast and lump positions |
+| `GET /api/py/exams/{id}` | cleaned samples for both fingers, phases and presses |
+| `GET /api/py/exams/{id}?trim=true` | the same with the waiting time at both ends cut off |
+| `GET /api/py/surface` | height map for the 3D model |
+| `GET /api/py/settings` | force thresholds and labels |
+
+Errors come back as `{"message": "...", "hint": "..."}`.
+
+## Backend layout
+
+| File | Job |
+|---|---|
+| `api/config.py` | every threshold, unit and file name |
+| `api/loader.py` | reads the files, holds the column name mapping |
+| `api/processing.py` | removes glitches, finds contact, splits presses and phases |
+| `api/payloads.py` | builds the JSON sent to the front end |
+| `api/index.py` | the routes |
+| `api/analysis.py`, `api/ml.py` | not started yet |
+
+The force thresholds in `config.py` are guesses from the synthetic data and need checking against the real recordings.
+
+## Tests
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
+python -m pytest tests
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-The FastApi server will be running on [http://127.0.0.1:8000](http://127.0.0.1:8000) – feel free to change the port in `package.json` (you'll also need to update it in `next.config.js`).
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [FastAPI Documentation](https://fastapi.tiangolo.com/) - learn about FastAPI features and API.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
