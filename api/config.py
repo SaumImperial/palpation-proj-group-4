@@ -18,6 +18,17 @@ PRESS_MIN_S = 0.15           # shorter contact is treated as noise
 PHASE_MIN_S = 3.0            # shorter visits to a breast are ignored
 BREAST_MARGIN = 1.15         # contact within radius * this counts as on the breast
 
+# Pressure pad under the model. Layout and thresholds are guesses from the synthetic data.
+PAD_DIR = "pressure_pad"
+PAD_SUFFIX = "_pad.npz"      # SYN01_1.csv goes with pressure_pad/SYN01_1_pad.npz
+PAD_UNIT = "pad units"       # raw byte value, 0 to 255
+DEFAULT_PAD_LAYOUT = {"rows": 44, "cols": 52, "pitch_mm": 10.0, "x_of_row0": -215.0, "z_of_col0": -276.0}
+PAD_BASELINE_S = 5.0         # nobody touches the model in the first seconds
+PAD_SMOOTH_FRAMES = 3        # frames averaged together to calm sensor noise
+PAD_NOISE_FLOOR = 3.0        # smaller rises above the resting level are noise
+PAD_CONTACT_PEAK = 10.0      # a sensor rising this much means someone is pressing
+PAD_CACHE_SIZE = 2           # processed pad recordings kept in memory
+
 # Used when a data folder has no geometry.json. Values come from the synthetic data.
 DEFAULT_GEOMETRY = {
     "breasts": {
