@@ -1,4 +1,4 @@
-"""Cleaning a recording before it is shown or analysed."""
+"""Cleaning a recording and splitting it into presses and per-breast phases."""
 
 from __future__ import annotations
 
@@ -8,9 +8,26 @@ import numpy as np
 import pandas as pd
 
 from . import config
-from .model import Examination
+from .model import Examination, Geometry
 
 HANDS = (1, 2)
+
+
+@dataclass(frozen=True)
+class Press:
+    t_start: float
+    t_end: float
+    peak_force: float
+    x: float            # where the peak happened
+    z: float
+    breast: str         # "" if outside both breasts
+
+
+@dataclass(frozen=True)
+class Phase:
+    breast: str
+    t_start: float
+    t_end: float
 
 
 @dataclass
@@ -18,9 +35,11 @@ class Processed:
     """A cleaned recording. Time starts at 0.
 
     Extra columns: dt, contact1, contact2, contact, force (the harder-pressing
-    finger) and ax, az (where that finger is).
+    finger), ax, az (where that finger is) and breast ("" when not on one).
     """
     samples: pd.DataFrame
+    presses: list[Press]
+    phases: list[Phase]
     n_glitches: int
     trimmed: bool
 
@@ -52,6 +71,57 @@ def trim_non_contact(samples: pd.DataFrame) -> pd.DataFrame:
     return samples.loc[keep].reset_index(drop=True)
 
 
+def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
+    """(start, end) index pairs for each run of True. The end is not included."""
+    edges = np.diff(np.concatenate([[0], mask.astype(int), [0]]))
+    return list(zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)))
+
+
+def _breast_labels(x, z, geometry: Geometry) -> np.ndarray:
+    labels = np.full(len(x), "", dtype=object)
+    for key, breast in geometry.breasts.items():
+        labels[breast.contains(x, z, config.BREAST_MARGIN)] = key
+    return labels
+
+
+def split_presses(samples: pd.DataFrame) -> list[Press]:
+    """Each unbroken stretch of contact is one press."""
+    t, dt = samples["t"].to_numpy(), samples["dt"].to_numpy()
+    force = samples["force"].to_numpy()
+    presses = []
+    for a, b in _runs(samples["contact"].to_numpy()):
+        if dt[a:b].sum() < config.PRESS_MIN_S:
+            continue
+        k = a + int(np.argmax(force[a:b]))
+        presses.append(Press(float(t[a]), float(t[b - 1] + dt[b - 1]), float(force[k]),
+                             float(samples["ax"].iat[k]), float(samples["az"].iat[k]),
+                             str(samples["breast"].iat[k])))
+    return presses
+
+
+def split_phases(samples: pd.DataFrame) -> list[Phase]:
+    """Stretches of the exam spent on one breast. Brief strays are ignored."""
+    on = samples.loc[samples["contact"] & (samples["breast"] != ""), ["t", "breast"]]
+    if on.empty:
+        return []
+    t, label = on["t"].to_numpy(), on["breast"].to_numpy()
+    cuts = np.flatnonzero(label[1:] != label[:-1]) + 1
+    starts = np.concatenate([[0], cuts])
+    ends = np.concatenate([cuts, [len(label)]])
+    visits = [Phase(str(label[a]), float(t[a]), float(t[b - 1])) for a, b in zip(starts, ends)]
+
+    # drop short visits, then join neighbours on the same breast
+    phases: list[Phase] = []
+    for p in visits:
+        if p.t_end - p.t_start < config.PHASE_MIN_S:
+            continue
+        if phases and phases[-1].breast == p.breast:
+            phases[-1] = Phase(p.breast, phases[-1].t_start, p.t_end)
+        else:
+            phases.append(p)
+    return phases
+
+
 def force_level(force: float) -> str:
     """'none', 'light', 'medium' or 'deep' for one force value."""
     if force <= config.CONTACT_FORCE:
@@ -63,7 +133,7 @@ def force_level(force: float) -> str:
     return "deep"
 
 
-def process(exam: Examination, trim: bool = False) -> Processed:
+def process(exam: Examination, geometry: Geometry, trim: bool = False) -> Processed:
     """Clean one examination and add the columns the rest of the backend uses."""
     df, n_glitches = remove_glitches(exam.samples)
     if trim:
@@ -88,4 +158,6 @@ def process(exam: Examination, trim: bool = False) -> Processed:
     df["ax"] = np.where(right_leads, df["x2"], df["x1"])
     df["az"] = np.where(right_leads, df["z2"], df["z1"])
 
-    return Processed(df, n_glitches, trim)
+    df["breast"] = _breast_labels(df["ax"].to_numpy(), df["az"].to_numpy(), geometry)
+
+    return Processed(df, split_presses(df), split_phases(df), n_glitches, trim)
