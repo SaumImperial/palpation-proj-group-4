@@ -2,6 +2,8 @@
 
 
 class PalpationError(Exception):
+    status = 400    # HTTP status the API replies with
+
     def __init__(self, message: str, hint: str = ""):
         super().__init__(message)
         self.message = message
@@ -13,3 +15,8 @@ class PalpationError(Exception):
 
 class DataError(PalpationError):
     """A file or folder is missing, unreadable or in the wrong format."""
+
+
+class NotFoundError(PalpationError):
+    """The thing that was asked for does not exist."""
+    status = 404

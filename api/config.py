@@ -1,5 +1,7 @@
 """Backend settings. Thresholds, units and file names are set here and nowhere else."""
 
+from pathlib import Path
+
 SAMPLE_RATE_HZ = 10.0        # rows per second
 POSITION_LIMIT_MM = 300.0    # positions beyond this are tracker glitches
 MIN_ROWS = 5                 # shorter recordings are rejected
@@ -33,7 +35,8 @@ DEFAULT_GEOMETRY = {
 BREAST_LABELS = {"negZ": "Right breast", "posZ": "Left breast"}
 QUADRANTS = ("upper_outer", "upper_inner", "lower_outer", "lower_inner")
 
-# Expected layout of a data folder.
+# Where the backend looks for data, and the expected layout of that folder.
+DATA_DIR = Path(__file__).parent / "data"
 RECORDINGS_DIR = "recordings"
 EXAMS_FILE = "exams.csv"
 PARTICIPANTS_FILE = "participants.csv"
