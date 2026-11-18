@@ -94,6 +94,7 @@ def test_fake_mesh_is_consistent(fake_client):
     assert body["frame"] == "trakSTAR_mm" and body["n_faces"] == len(body["faces"]) > 1000
     assert max(max(f) for f in body["faces"]) < body["n_vertices"]
     assert body["alignment"]["estimated"] is True and len(body["navel_mm"]) == 3
+    assert len(body["breast_region"]) == body["n_vertices"] and 0 < sum(body["breast_region"]) < body["n_vertices"]
 
 
 def test_pad_frames_decode_to_grid(fake_client):

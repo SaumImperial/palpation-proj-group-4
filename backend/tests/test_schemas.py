@@ -60,6 +60,8 @@ def test_mesh_face_indices_checked():
     assert ok.n_faces == 1
     with pytest.raises(ValidationError):
         schemas.MeshResponse(frame="trakSTAR_mm", source="s", alignment=al, n_vertices=3, n_faces=1, vertices=[(0, 0, 0), (1, 0, 0), (0, 1, 0)], faces=[(0, 1, 5)], navel_mm=(0, 0, 0))
+    with pytest.raises(ValidationError):
+        schemas.MeshResponse(frame="trakSTAR_mm", source="s", alignment=al, n_vertices=3, n_faces=1, vertices=[(0, 0, 0), (1, 0, 0), (0, 1, 0)], faces=[(0, 1, 2)], navel_mm=(0, 0, 0), breast_region=[1, 0])
 
 
 def test_pad_frames_size_checked():

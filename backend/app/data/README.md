@@ -54,6 +54,10 @@ refits a per-session translation (the model moved by up to ~18 mm between
 recordings). Pressing fingers sit up to ~60 mm below the mesh breast peaks:
 the soft breasts flatten against the chest wall during palpation, so this is
 not an alignment error.
+`make_mesh.py` also tags each vertex as top surface and, within it, as breast
+mound (rises more than 12 mm above the local baseline): a geometric stand-in
+for the breast region until nipple positions are known. The viewer's
+"palpated %" divides by that region.
 
 ## Status
 

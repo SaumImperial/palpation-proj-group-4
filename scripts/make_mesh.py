@@ -26,6 +26,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "model" / "breast_mesh.json"
@@ -116,6 +117,36 @@ def smooth(verts: np.ndarray, faces: np.ndarray, iterations: int = 3, lam: float
     return out
 
 
+BREAST_RISE_MM = 12.0  # a top-surface vertex this far above its local baseline belongs to a mound
+BASELINE_RADIUS_MM = 80.0
+
+
+def breast_region(verts: np.ndarray, faces: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Flag the top surface and, within it, the two breast mounds.
+
+    Tracker frame: y is up. A vertex is on the top surface when its normal
+    points up; it is "breast" when it rises more than ``BREAST_RISE_MM`` above
+    the mean height of the top surface within ``BASELINE_RADIUS_MM`` around it
+    (in the top view). This is geometry only, no clinical landmark: replace it
+    with nipple-centred regions once the lab provides them.
+    """
+    fn = np.cross(verts[faces[:, 1]] - verts[faces[:, 0]], verts[faces[:, 2]] - verts[faces[:, 0]])
+    vn = np.zeros_like(verts)
+    for k in range(3):
+        np.add.at(vn, faces[:, k], fn)
+    vn /= np.linalg.norm(vn, axis=1, keepdims=True) + 1e-12
+    top = vn[:, 1] > 0.3
+    xz = verts[:, [0, 2]]
+    tree = cKDTree(xz[top])
+    heights = verts[top, 1]
+    rise = np.zeros(len(verts))
+    for i in np.where(top)[0]:
+        nb = tree.query_ball_point(xz[i], BASELINE_RADIUS_MM)
+        rise[i] = verts[i, 1] - heights[nb].mean()
+    breast = top & (rise > BREAST_RISE_MM)
+    return top, breast
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("obj", type=Path)
@@ -130,6 +161,7 @@ def main() -> None:
     dv, df = decimate(verts, faces, args.cell_mm)
     if args.smooth:
         dv = smooth(dv, df, args.smooth)
+    top, breast = breast_region(dv, df)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "frame": "trakSTAR_mm",
@@ -139,10 +171,13 @@ def main() -> None:
         "n_faces": int(len(df)),
         "vertices": np.round(dv, 1).tolist(),
         "faces": df.tolist(),
+        "top_surface": top.astype(int).tolist(),
+        "breast_region": breast.astype(int).tolist(),
     }
     args.out.write_text(json.dumps(payload, separators=(",", ":")))
     print(f"{len(verts)} -> {len(dv)} vertices, {len(faces)} -> {len(df)} faces, {args.out.stat().st_size / 1e6:.2f} MB -> {args.out}")
     lo, hi = dv.min(0).round(0), dv.max(0).round(0)
+    print(f"top surface: {top.sum()} vertices, breast region: {breast.sum()} vertices ({breast.sum() / max(top.sum(), 1) * 100:.0f}% of the top surface)")
     print(f"tracker-frame bbox x[{lo[0]:.0f},{hi[0]:.0f}] y[{lo[1]:.0f},{hi[1]:.0f}] z[{lo[2]:.0f},{hi[2]:.0f}]")
 
 

@@ -852,3 +852,13 @@ dialog.upload::backdrop {
   display: inline-flex;
   gap: 0.25rem;
 }
+
+.sim-coverage {
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sim-coverage b {
+  color: var(--text);
+  font-weight: 600;
+}

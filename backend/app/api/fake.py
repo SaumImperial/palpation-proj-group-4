@@ -211,6 +211,8 @@ def mesh() -> MeshResponse:
         vertices=[tuple(np.round(v, 1)) for v in verts],
         faces=faces,
         navel_mm=NAVEL_MM,
+        top_surface=[1] * len(verts),
+        breast_region=[int(v[1] > 70) for v in verts],
     )
 
 

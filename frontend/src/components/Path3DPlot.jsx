@@ -30,9 +30,11 @@ const TIP_SIZE_CONTACT = 12;
 const MODEL_COLOR = '#aac4dc'; // cool grey-blue, radiology-viewer look
 const MODEL_OPACITY = 0.55;
 // mesh intensity: 0 = untouched tissue, PALPATED_LEVEL = already palpated, 1 = being pressed now
+const REGION_LEVEL = 0.15; // breast mounds (geometric estimate) shown slightly lighter
 const PALPATED_LEVEL = 0.45;
 const MESH_COLORSCALE = [
   [0, MODEL_COLOR],
+  [REGION_LEVEL, '#c3d7ea'],
   [PALPATED_LEVEL, '#7fd3c6'],
   [1, '#ff9a5c'],
 ];
@@ -79,7 +81,9 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
   const [dent, setDent] = useState(true);
   const [camera, setCamera] = useState('front');
   const [paint, setPaint] = useState(true);
+  const [finalCoverage, setFinalCoverage] = useState(null);
   const timelineRef = useRef(null);
+  const coverageRef = useRef(null);
   const fingers = view === 'both' ? FINGER_ORDER : [view];
   const paths = useAsync(() => Promise.all(fingers.map((f) => getFingerPath(sessionId, f))), [sessionId, view]);
   const mesh = useAsync(() => getMesh().catch((err) => (err.status === 404 ? null : Promise.reject(err))), []);
@@ -235,8 +239,14 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
         }
       });
     }
-    meshGeomRef.current = { px, py, z0, firstContact };
+    const region = mesh.data.breast_region || null;
+    const regionIdx = [];
+    if (region) for (let v = 0; v < region.length; v += 1) if (region[v]) regionIdx.push(v);
+    let finalCovered = 0;
+    for (const v of regionIdx) if (firstContact[v] < Infinity) finalCovered += 1;
+    meshGeomRef.current = { px, py, z0, firstContact, region, regionIdx, finalPct: regionIdx.length ? (100 * finalCovered) / regionIdx.length : null };
     dentedRef.current = false;
+    setFinalCoverage(meshGeomRef.current.finalPct);
   }, [mesh.data, offsetKey, paths.data]);
 
   // ---- imperative playback ----
@@ -278,7 +288,15 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
         const z = z0.slice();
         const intensity = new Array(z.length);
         const R2 = DENT_RADIUS_MM * DENT_RADIUS_MM;
-        for (let v = 0; v < z.length; v += 1) intensity[v] = paint && firstContact[v] <= time ? PALPATED_LEVEL : 0;
+        const { region, regionIdx } = geom;
+        for (let v = 0; v < z.length; v += 1) {
+          intensity[v] = paint && firstContact[v] <= time ? PALPATED_LEVEL : region && region[v] ? REGION_LEVEL : 0;
+        }
+        if (coverageRef.current && regionIdx.length) {
+          let covered = 0;
+          for (const v of regionIdx) if (firstContact[v] <= time) covered += 1;
+          coverageRef.current.textContent = `${((100 * covered) / regionIdx.length).toFixed(0)} %`;
+        }
         for (const [fx, fy, fz] of presses) {
           for (let v = 0; v < z.length; v += 1) {
             const dx = px[v] - fx;
@@ -425,6 +443,10 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
                 <span ref={clockRef}>0:00</span> / {formatDuration(duration)}
               </span>
               <SegmentedControl options={SPEEDS} value={speed} onChange={setSpeed} label="Playback speed" />
+              <span className="sim-coverage" title="Share of the breast-mound surface (geometric estimate from the model) within 12 mm of a press so far">
+                palpated <b ref={coverageRef} className="tabular">0 %</b>
+                {finalCoverage !== null && <span className="hint"> of {finalCoverage.toFixed(0)} % by the end</span>}
+              </span>
               <span className="sim-forces">
                 {fingers.map((f) => (
                   <span key={f} className="sim-force">

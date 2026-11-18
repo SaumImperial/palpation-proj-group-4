@@ -154,11 +154,17 @@ class MeshResponse(BaseModel):
     vertices: list[tuple[float, float, float]]
     faces: list[tuple[int, int, int]]
     navel_mm: tuple[float, float, float]
+    top_surface: list[int] | None = Field(default=None, description="1 per vertex on the upward-facing surface")
+    breast_region: list[int] | None = Field(default=None, description="1 per vertex on a breast mound (geometric estimate)")
 
     @model_validator(mode="after")
     def _consistent(self) -> "MeshResponse":
         if len(self.vertices) != self.n_vertices or len(self.faces) != self.n_faces:
             raise ValueError("n_vertices / n_faces must match the arrays")
+        for name in ("top_surface", "breast_region"):
+            arr = getattr(self, name)
+            if arr is not None and len(arr) != self.n_vertices:
+                raise ValueError(f"{name} must have one entry per vertex")
         if self.faces and max(max(f) for f in self.faces) >= self.n_vertices:
             raise ValueError("face index out of range")
         return self
