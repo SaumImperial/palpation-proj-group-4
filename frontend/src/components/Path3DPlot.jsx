@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Plotly from 'plotly.js-dist-min';
 import createPlotlyComponent from 'react-plotly.js/factory';
 import { decodePadFrames, getFingerPath, getMesh, getPadFrames, getSites, padFrameGrid } from '../api.js';
-import { formatDuration } from '../lib/format.js';
-import { BAND_COLORS, BAND_ORDER, CONTACT_FORCE_N, PALPATED_RADIUS_MM, bandFor, frameAt, toWorld } from '../lib/playback.js';
+import { formatDate, formatDuration } from '../lib/format.js';
+import { BAND_ORDER, CONTACT_FORCE_N, PALPATED_RADIUS_MM, bandColors, bandFor, bandShares, frameAt, toWorld } from '../lib/playback.js';
 import { useAsync } from '../lib/useAsync.js';
 import { baseLayout, chartTheme, colorscale } from '../lib/theme.js';
 import ForceTimeline from './ForceTimeline.jsx';
@@ -13,35 +13,40 @@ import Viewer3D from './Viewer3D.jsx';
 
 const Plot = createPlotlyComponent(Plotly);
 
-const VIEWS = [
-  { value: 'both', label: 'Both fingers' },
-  { value: 'right', label: 'Right' },
-  { value: 'left', label: 'Left' },
-];
 const SPEEDS = [
   { value: 1, label: '1×' },
   { value: 4, label: '4×' },
   { value: 10, label: '10×' },
 ];
-const FINGER_ORDER = ['left', 'right']; // fixed categorical order: left = series 0, right = series 1
+const FINGER_ORDER = ['left', 'right']; // fixed categorical order: left = series 0 (circle), right = series 1 (square)
+
+function Toggle({ label, value, onChange, options }) {
+  return (
+    <div className="menu-row">
+      <span>{label}</span>
+      <SegmentedControl options={options} value={value} onChange={onChange} label={label} />
+    </div>
+  );
+}
 
 /**
- * Playback card: data, controls, clock, force timeline and the live pad
- * panel. The 3D scene itself is Viewer3D (three.js); it reads the shared
- * clock (timeRef) every frame, so playback never re-renders React.
+ * The review screen's hero: the 3D player with a live scorecard. The 3D
+ * scene (Viewer3D) reads the shared clock (timeRef) every frame; this
+ * component owns the clock, the transport controls, the timeline, and the
+ * DOM readouts it updates imperatively, so playback never re-renders React.
  */
-export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
+export default function Path3DPlot({ sessionId, session, isDark, hasTracking, hasPad }) {
   const [view, setView] = useState('both');
   const [showMesh, setShowMesh] = useState(true);
+  const [translucent, setTranslucent] = useState(false);
   const [showAllContacts, setShowAllContacts] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(4);
   const [dent, setDent] = useState(true);
   const [paint, setPaint] = useState(true);
-  const [translucent, setTranslucent] = useState(false);
   const [showPattern, setShowPattern] = useState(true);
   const [camera, setCamera] = useState('front');
   const [zoomReq, setZoomReq] = useState({ n: 0, factor: 1 });
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(4);
   const [finalCoverage, setFinalCoverage] = useState(null);
 
   const fingers = view === 'both' ? FINGER_ORDER : [view];
@@ -52,7 +57,8 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
     () => (hasPad === false ? Promise.resolve(null) : getPadFrames(sessionId).then(decodePadFrames).catch((err) => (err.status === 404 ? null : Promise.reject(err)))),
     [sessionId, hasPad],
   );
-  const t = chartTheme(isDark); // follows the page theme
+  const t = chartTheme(isDark);
+  const bands = bandColors(isDark);
 
   const timeRef = useRef(0);
   const rafRef = useRef(0);
@@ -62,12 +68,15 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
   const bandRefs = useRef({});
   const timelineRef = useRef(null);
   const coverageRef = useRef(null);
+  const sitesSoFarRef = useRef(null);
   const padGdRef = useRef(null);
 
   const duration = paths.data ? Math.max(...paths.data.map((d) => d.timestamps_s[d.timestamps_s.length - 1])) : 0;
   const offset = (paths.data && paths.data[0].model_offset_mm) || [0, 0, 0];
   const offsetKey = offset.join(',');
   const colors = fingers.map((f) => t.series[FINGER_ORDER.indexOf(f)]);
+  const shares = useMemo(() => bandShares(paths.data), [paths.data]);
+  const siteStarts = useMemo(() => (sitesState.data ? sitesState.data.sites.map((s) => s.t_start) : []), [sitesState.data]);
 
   // ---- model geometry in world coordinates + first-contact time per vertex ----
   const geom = useMemo(() => {
@@ -83,14 +92,12 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
       wy[v] = y;
       wz[v] = z;
     }
-    // mirrored z flips the winding: swap two indices per triangle
     const index = new Uint32Array(mesh.data.faces.length * 3);
     mesh.data.faces.forEach((f, k) => {
       index[3 * k] = f[0];
       index[3 * k + 1] = f[2];
       index[3 * k + 2] = f[1];
     });
-    // first contact per vertex: spatial hash over the top view, one pass over contact frames
     const cell = PALPATED_RADIUS_MM;
     const buckets = new Map();
     for (let v = 0; v < n; v += 1) {
@@ -146,8 +153,8 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
       if (bel) {
         const band = bandFor(d.force_n[i], d.pressure_bands);
         bel.textContent = band || 'no contact';
-        bel.style.background = band ? BAND_COLORS[band] : 'transparent';
-        bel.style.color = band ? (band === 'light' ? '#2b1424' : '#fff') : 'var(--muted)';
+        bel.style.background = band ? bands[band] : 'transparent';
+        bel.style.color = band ? (band === 'light' ? '#2b1a05' : '#fff') : 'var(--muted)';
       }
     });
     if (pad.data && padGdRef.current && padGdRef.current._fullLayout) {
@@ -157,7 +164,12 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
     if (geom && coverageRef.current && geom.regionIdx.length) {
       let covered = 0;
       for (const v of geom.regionIdx) if (geom.firstContact[v] <= time) covered += 1;
-      coverageRef.current.textContent = `${((100 * covered) / geom.regionIdx.length).toFixed(0)} %`;
+      coverageRef.current.textContent = `${((100 * covered) / geom.regionIdx.length).toFixed(0)}`;
+    }
+    if (sitesSoFarRef.current) {
+      let n = 0;
+      while (n < siteStarts.length && siteStarts[n] <= time) n += 1;
+      sitesSoFarRef.current.textContent = String(n);
     }
     if (clockRef.current) clockRef.current.textContent = formatDuration(time);
     if (timelineRef.current) timelineRef.current.setTime(time);
@@ -181,7 +193,7 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
     };
     rafRef.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [playing, speed, duration, paths.data, pad.data, geom]);
+  }, [playing, speed, duration, paths.data, pad.data, geom, siteStarts]);
 
   useEffect(() => {
     timeRef.current = 0;
@@ -191,150 +203,162 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
   useEffect(() => {
     const id = requestAnimationFrame(() => render(timeRef.current));
     return () => cancelAnimationFrame(id);
-  }, [paths.data, pad.data, geom]);
+  }, [paths.data, pad.data, geom, siteStarts, isDark]);
 
   const seek = (value) => {
     timeRef.current = Math.min(Math.max(0, value), duration);
     render(timeRef.current);
   };
   const zoomBy = (factor) => setZoomReq((z) => ({ n: z.n + 1, factor }));
-  const alignment = mesh.data ? mesh.data.alignment : null;
+  const shareTotal = shares ? BAND_ORDER.reduce((a, b) => a + shares[b], 0) : 0;
+  const bandDefs = paths.data ? paths.data[0].pressure_bands : [];
 
   return (
-    <section className="card">
-      <div className="card-head">
-        <h2>
-          Palpation viewer <span className="hint">{alignment ? `model alignment estimated (median ${alignment.median_residual_mm} mm${paths.data && paths.data[0].model_offset_mm ? ', refined for this session' : ''})` : 'tracker frame, mm'}</span>
-        </h2>
-        <div className="toolbar">
-          <SegmentedControl options={VIEWS} value={view} onChange={setView} label="Fingers shown" />
-          <SegmentedControl
-            options={[{ value: 'on', label: 'Model', disabled: mesh.data === null }, { value: 'glass', label: 'Translucent', disabled: mesh.data === null }, { value: 'off', label: 'Paths only' }]}
-            value={!showMesh || !mesh.data ? 'off' : translucent ? 'glass' : 'on'}
-            onChange={(v) => {
-              setShowMesh(v !== 'off');
-              setTranslucent(v === 'glass');
-            }}
-            label="Breast model"
-          />
-          <SegmentedControl options={[{ value: 'off', label: 'Hide contacts' }, { value: 'on', label: 'All contacts' }]} value={showAllContacts ? 'on' : 'off'} onChange={(v) => setShowAllContacts(v === 'on')} label="Contact frames" />
-          <SegmentedControl options={[{ value: 'on', label: 'Tissue dents' }, { value: 'off', label: 'Rigid' }]} value={dent ? 'on' : 'off'} onChange={(v) => setDent(v === 'on')} label="Tissue deformation" />
-          <SegmentedControl options={[{ value: 'on', label: 'Paint palpated' }, { value: 'off', label: 'Plain' }]} value={paint ? 'on' : 'off'} onChange={(v) => setPaint(v === 'on')} label="Palpated area tint" />
-          <SegmentedControl options={[{ value: 'on', label: 'Search pattern' }, { value: 'off', label: 'No pattern' }]} value={showPattern ? 'on' : 'off'} onChange={(v) => setShowPattern(v === 'on')} label="Search pattern" />
-          <SegmentedControl options={[{ value: 'front', label: 'Front' }, { value: 'oblique', label: 'Oblique' }, { value: 'side', label: 'Side' }]} value={camera} onChange={setCamera} label="Camera" />
-          <span className="zoom-group" role="group" aria-label="Zoom">
-            <button type="button" className="btn small" onClick={() => zoomBy(1.25)} aria-label="Zoom in">+</button>
-            <button type="button" className="btn small" onClick={() => zoomBy(0.8)} aria-label="Zoom out">−</button>
-            <button type="button" className="btn small" onClick={() => setCamera((c) => c)} aria-label="Reset view" title="Pick a camera preset to reset the view">Fit</button>
-          </span>
-        </div>
-      </div>
-      <StatePanel {...paths} skeletonHeight={560} unavailableText="The 3D path for this recording is not available yet." notFoundText={hasTracking === false ? 'This recording has no finger tracking.' : 'No path data for this recording.'}>
-        {paths.data && (
-          <div className="viewer">
-            <div className="sim-bar">
-              <button type="button" className="btn primary small" onClick={() => setPlaying((p) => !p)} aria-label={playing ? 'Pause' : 'Play'}>
-                {playing ? '❚❚ Pause' : '▶ Play'}
-              </button>
-              <button type="button" className="btn small" onClick={() => { setPlaying(false); seek(0); }} aria-label="Restart">
-                ↺
-              </button>
-              <input ref={scrubRef} className="scrub" type="range" min="0" max={duration} step="0.05" defaultValue="0" aria-label="Playback position" onInput={(e) => seek(Number(e.target.value))} />
-              <span className="sim-clock tabular">
-                <span ref={clockRef}>0:00</span> / {formatDuration(duration)}
-              </span>
-              <SegmentedControl options={SPEEDS} value={speed} onChange={setSpeed} label="Playback speed" />
-              <span className="sim-coverage" title="Share of the breast-mound surface (geometric estimate from the model) within 12 mm of a press so far">
-                {sitesState.data && <span className="hint">{sitesState.data.n_sites} sites · </span>}palpated <b ref={coverageRef} className="tabular">0 %</b>
-                {finalCoverage !== null && <span className="hint"> of {finalCoverage.toFixed(0)} % by the end</span>}
-              </span>
-              <span className="sim-forces">
-                {fingers.map((f) => (
-                  <span key={f} className="sim-force">
-                    <i style={{ background: t.series[FINGER_ORDER.indexOf(f)] }} />
-                    {f} <b ref={(el) => { forceRefs.current[f] = el; }} className="tabular">0.00 N</b>
-                    <em ref={(el) => { bandRefs.current[f] = el; }} className="band-chip">no contact</em>
-                  </span>
-                ))}
-              </span>
-            </div>
-            <div className="band-legend" aria-label="Pressure bands">
-              {BAND_ORDER.map((b) => {
-                const def = paths.data[0].pressure_bands.find((x) => x.band === b);
-                return (
-                  <span key={b} className="band-key">
-                    <i style={{ background: BAND_COLORS[b] }} />
-                    {b}
-                    {def && <span className="hint"> {def.high == null ? `≥ ${def.low} N` : `${def.low}–${def.high} N`}</span>}
-                  </span>
-                );
-              })}
-              <span className="hint">provisional edges</span>
-            </div>
-            <ForceTimeline ref={timelineRef} series={paths.data} duration={duration} colors={colors} isDark={isDark} bands={paths.data[0].pressure_bands} onSeek={(v) => { setPlaying(false); seek(v); }} />
-            {mesh.data === null && <p className="hint" style={{ margin: '0 0 0.5rem' }}>Breast model not loaded on this backend (run scripts/make_mesh.py); showing paths only.</p>}
-            <div className="sim-grid">
-              <div className="viewer-canvas">
-                <Viewer3D
-                  geom={geom}
-                  paths={paths.data}
-                  colors={colors}
-                  navel={paths.data[0].navel_mm}
-                  timeRef={timeRef}
-                  showMesh={showMesh}
-                  dent={dent}
-                  paint={paint}
-                  showContacts={showAllContacts}
-                  preset={camera}
-                  zoomReq={zoomReq}
-                  opacity={translucent ? 0.28 : 1}
-                  isDark={isDark}
-                  sites={showPattern && sitesState.data ? sitesState.data.sites : null}
-                />
+    <StatePanel {...paths} skeletonHeight={560} unavailableText="The 3D path for this recording is not available yet." notFoundText={hasTracking === false ? 'This recording has no finger tracking.' : 'No path data for this recording.'}>
+      {paths.data && (
+        <section className="review">
+          <div className="review-grid">
+            <div className="viewer-stage">
+              <Viewer3D
+                geom={geom}
+                paths={paths.data}
+                colors={colors}
+                navel={paths.data[0].navel_mm}
+                timeRef={timeRef}
+                showMesh={showMesh}
+                dent={dent}
+                paint={paint}
+                showContacts={showAllContacts}
+                preset={camera}
+                zoomReq={zoomReq}
+                opacity={translucent ? 0.28 : 1}
+                isDark={isDark}
+                sites={showPattern && sitesState.data ? sitesState.data.sites : null}
+              />
+              <div className="stage-overlay">
+                <div className="stage-tl">
+                  <details className="menu glass">
+                    <summary>View</summary>
+                    <div className="menu-panel">
+                      <Toggle label="Fingers" value={view} onChange={setView} options={[{ value: 'both', label: 'Both' }, { value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }]} />
+                      <Toggle
+                        label="Model"
+                        value={!showMesh || !mesh.data ? 'off' : translucent ? 'glass' : 'on'}
+                        onChange={(v) => {
+                          setShowMesh(v !== 'off');
+                          setTranslucent(v === 'glass');
+                        }}
+                        options={[{ value: 'on', label: 'Solid', disabled: mesh.data === null }, { value: 'glass', label: 'Translucent', disabled: mesh.data === null }, { value: 'off', label: 'Off' }]}
+                      />
+                      <Toggle label="Tissue dents" value={dent ? 'on' : 'off'} onChange={(v) => setDent(v === 'on')} options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} />
+                      <Toggle label="Palpated tint" value={paint ? 'on' : 'off'} onChange={(v) => setPaint(v === 'on')} options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} />
+                      <Toggle label="Search pattern" value={showPattern ? 'on' : 'off'} onChange={(v) => setShowPattern(v === 'on')} options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} />
+                      <Toggle label="All contacts" value={showAllContacts ? 'on' : 'off'} onChange={(v) => setShowAllContacts(v === 'on')} options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} />
+                    </div>
+                  </details>
+                  <SegmentedControl options={[{ value: 'front', label: 'Front' }, { value: 'oblique', label: 'Oblique' }, { value: 'side', label: 'Side' }]} value={camera} onChange={setCamera} label="Camera" className="glass" />
+                </div>
+                <div className="stage-tr">
+                  <button type="button" className="icon-btn" onClick={() => zoomBy(1.25)} aria-label="Zoom in" title="Zoom in">+</button>
+                  <button type="button" className="icon-btn" onClick={() => zoomBy(0.8)} aria-label="Zoom out" title="Zoom out">−</button>
+                </div>
+                <div className="stage-bl">
+                  <span className="key"><i style={{ background: t.series[0] }} /> left index</span>
+                  <span className="key"><i className="square" style={{ background: t.series[1] }} /> right index</span>
+                  <span className="key"><i style={{ background: t.palpated }} /> palpated</span>
+                  {BAND_ORDER.map((b) => (
+                    <span className="key" key={b}><i style={{ background: bands[b] }} /> {b}</span>
+                  ))}
+                </div>
               </div>
-              <div className="sim-pad">
-                <h3>
-                  Pressure pad <span className="hint">{pad.data ? 'live, rise above resting level' : hasPad === false ? 'no pad in this recording' : pad.loading ? 'loading…' : 'not available'}</span>
-                </h3>
+            </div>
+
+            <aside className="scorecard" aria-label="Live scorecard">
+              <div className="sc-id">
+                <span className="big">{sessionId}</span>
+                <span className="hint">{session ? formatDate(session.date) : ''}</span>
+              </div>
+              {session && (
+                <div className="sc-meta">
+                  <span>participant <b>{session.participant.id}</b></span>
+                  <span>level <b>{session.participant.experience_level}</b></span>
+                  <span>role <b>{session.participant.role}</b></span>
+                  <span>duration <b>{formatDuration(session.duration_s)}</b></span>
+                </div>
+              )}
+              <div className="sc-block">
+                <h3>Now</h3>
+                <div className="sc-live">
+                  {fingers.map((f) => (
+                    <div className="sc-finger" key={f}>
+                      <span className="who"><i className={f === 'right' ? 'square' : ''} style={{ background: t.series[FINGER_ORDER.indexOf(f)] }} />{f} index</span>
+                      <span className="n tabular" ref={(el) => { forceRefs.current[f] = el; }}>0.00 N</span>
+                      <em ref={(el) => { bandRefs.current[f] = el; }} className="band-chip">no contact</em>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="sc-block">
+                <h3>Progress</h3>
+                <div className="sc-kpi" title="Share of the breast-mound surface within 12 mm of a press so far (geometric estimate)">
+                  <span>palpated</span>
+                  <span className="n tabular"><span ref={coverageRef}>0</span><span className="u">%{finalCoverage !== null ? ` of ${finalCoverage.toFixed(0)}` : ''}</span></span>
+                </div>
+                <div className="sc-kpi">
+                  <span>palpation sites</span>
+                  <span className="n tabular"><span ref={sitesSoFarRef}>0</span><span className="u">{sitesState.data ? ` of ${sitesState.data.n_sites}` : ''}</span></span>
+                </div>
+              </div>
+              {shares && shareTotal > 0 && (
+                <div className="sc-block">
+                  <h3>Pressure, whole session</h3>
+                  <div className="share-bar" role="img" aria-label="Share of contact time per pressure band">
+                    {BAND_ORDER.map((b) => (
+                      <i key={b} style={{ width: `${(100 * shares[b]) / shareTotal}%`, background: bands[b] }} />
+                    ))}
+                  </div>
+                  <div className="share-legend">
+                    {BAND_ORDER.map((b) => {
+                      const def = bandDefs.find((x) => x.band === b);
+                      return (
+                        <span key={b}><i style={{ background: bands[b] }} />{b} {Math.round((100 * shares[b]) / shareTotal)}%{def ? <span className="hint"> · {def.high == null ? `≥${def.low}` : `${def.low}–${def.high}`} N</span> : null}</span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              <div className="sc-block sc-pad">
+                <h3>Pressure pad {pad.data ? <span className="hint">live</span> : null}</h3>
                 {pad.data ? (
                   <Plot
-                    data={[
-                      {
-                        z: padFrameGrid(pad.data, 0),
-                        type: 'heatmap',
-                        colorscale: colorscale(t.ramp),
-                        zmin: 0,
-                        zmax: pad.data.vmax,
-                        zsmooth: 'best',
-                        showscale: false,
-                        hovertemplate: `row %{y}, col %{x}<br>%{z:.4f} ${pad.data.units}<extra></extra>`,
-                      },
-                    ]}
-                    onInitialized={(_, gd) => {
-                      padGdRef.current = gd;
-                    }}
-                    onPurge={() => {
-                      padGdRef.current = null;
-                    }}
-                    layout={baseLayout(isDark, {
-                      height: 300,
-                      margin: { l: 28, r: 8, t: 8, b: 28 },
-                      xaxis: { showgrid: false, zeroline: false, constrain: 'domain', tickfont: { size: 9 } },
-                      yaxis: { showgrid: false, zeroline: false, autorange: 'reversed', scaleanchor: 'x', scaleratio: 1, constrain: 'domain', tickfont: { size: 9 } },
-                    })}
-                    config={{ displayModeBar: false, responsive: true, scrollZoom: false }}
+                    data={[{ z: padFrameGrid(pad.data, 0), type: 'heatmap', colorscale: colorscale(t.ramp), zmin: 0, zmax: pad.data.vmax, zsmooth: 'best', showscale: false, hoverinfo: 'skip' }]}
+                    onInitialized={(_, gd) => { padGdRef.current = gd; }}
+                    onPurge={() => { padGdRef.current = null; }}
+                    layout={baseLayout(isDark, { height: 190, margin: { l: 0, r: 0, t: 0, b: 0 }, xaxis: { visible: false, constrain: 'domain' }, yaxis: { visible: false, autorange: 'reversed', scaleanchor: 'x', scaleratio: 1, constrain: 'domain' } })}
+                    config={{ displayModeBar: false, responsive: true, scrollZoom: false, staticPlot: true }}
                     useResizeHandler
-                    style={{ width: '100%', height: 300 }}
+                    style={{ width: '100%', height: 190 }}
                   />
                 ) : (
-                  <div className="sim-pad-empty">{hasPad === false ? 'This recording was made before the pad was added.' : 'Pad frames are not available for this session.'}</div>
+                  <p className="hint" style={{ margin: 0 }}>{hasPad === false ? 'No pad in this recording.' : 'Pad frames not available.'}</p>
                 )}
-                <p className="hint">The pad grid is 44 × 52 sensors; its placement on the model is not yet known, so it is shown flat.</p>
               </div>
-            </div>
+            </aside>
           </div>
-        )}
-      </StatePanel>
-    </section>
+
+          <div className="transport">
+            <button type="button" className="btn primary small" onClick={() => setPlaying((p) => !p)} aria-label={playing ? 'Pause' : 'Play'}>
+              {playing ? '❚❚ Pause' : '▶ Play'}
+            </button>
+            <button type="button" className="btn small" onClick={() => { setPlaying(false); seek(0); }} aria-label="Restart">↺</button>
+            <input ref={scrubRef} className="scrub" type="range" min="0" max={duration} step="0.05" defaultValue="0" aria-label="Playback position" onInput={(e) => seek(Number(e.target.value))} />
+            <span className="clock tabular"><span ref={clockRef}>0:00</span> / {formatDuration(duration)}</span>
+            <SegmentedControl options={SPEEDS} value={speed} onChange={setSpeed} label="Playback speed" />
+          </div>
+          <ForceTimeline ref={timelineRef} series={paths.data} duration={duration} colors={colors} isDark={isDark} bands={bandDefs} onSeek={(v) => { setPlaying(false); seek(v); }} />
+          {mesh.data === null && <p className="hint">Breast model not loaded on this backend (run scripts/make_mesh.py); showing paths only.</p>}
+        </section>
+      )}
+    </StatePanel>
   );
 }

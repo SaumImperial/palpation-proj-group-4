@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Plotly from 'plotly.js-dist-min';
 import createPlotlyComponent from 'react-plotly.js/factory';
 import { getPressureBands, getPressureSeries } from '../api.js';
-import { BAND_COLORS } from '../lib/playback.js';
+import { bandColors } from '../lib/playback.js';
 import { useAsync } from '../lib/useAsync.js';
 import { baseLayout, chartTheme } from '../lib/theme.js';
 import SegmentedControl from './SegmentedControl.jsx';
@@ -21,6 +21,7 @@ export default function PressurePlot({ sessionId, isDark, hasPad }) {
   const state = useAsync(() => getPressureSeries(sessionId, source), [sessionId, source]);
   const bands = useAsync(() => getPressureBands().catch(() => null), []);
   const t = chartTheme(isDark);
+  const BAND_COLORS = bandColors(isDark);
   const isForce = source !== 'pad_total';
   const yTop = state.data ? Math.max(1, ...state.data.pressure) * 1.04 : 1; // open-ended band stops at the data, not at infinity
   const bandShapes =
@@ -63,7 +64,7 @@ export default function PressurePlot({ sessionId, isDark, hasPad }) {
                   type: 'scatter',
                   mode: 'lines',
                   name: SOURCES.find((s) => s.value === state.data.source)?.label || state.data.source,
-                  line: { color: t.series[0], width: 2 },
+                  line: { color: state.data.source === 'finger_force_right' ? t.series[1] : state.data.source === 'finger_force_left' ? t.series[0] : t.series[2], width: 2 },
                   hovertemplate: `%{y:.2f} ${state.data.units}<extra>%{x:.2f} s</extra>`,
                 },
               ]}

@@ -1,3 +1,5 @@
+import { PALETTE } from './theme.js';
+
 /** Index of the last timestamp <= t (binary search). */
 export function frameAt(timestamps, t) {
   let lo = 0;
@@ -32,8 +34,12 @@ export function dentSkirt(d) {
   return s * s * (3 - 2 * s);
 }
 
-/** Fixed colours for the force bands: one hue, three steps, distinct from the finger colours and the palpated tint. */
-export const BAND_COLORS = { light: '#e3b4d6', medium: '#b84f9a', deep: '#6a1a58' };
+/** Band colours for the current theme (one warm hue, three steps; the light step is always labelled). */
+export function bandColors(isDark = false) {
+  return (isDark ? PALETTE.dark : PALETTE.light).pressure;
+}
+/** Light-theme band colours, for callers without a theme. */
+export const BAND_COLORS = PALETTE.light.pressure;
 export const BAND_ORDER = ['light', 'medium', 'deep'];
 
 /** Name of the band a force falls in (bands ascending, [{band, low, high}]), or null below contact. */
@@ -43,4 +49,25 @@ export function bandFor(force, bands) {
     if (force >= b.low && (b.high == null || force < b.high)) return b.band;
   }
   return null;
+}
+
+/** Seconds spent in each band over a set of paths (stronger finger per frame decides). */
+export function bandShares(paths) {
+  if (!paths || !paths.length) return null;
+  const ref = paths[0];
+  const bands = ref.pressure_bands || [];
+  const out = {};
+  BAND_ORDER.forEach((b) => {
+    out[b] = 0;
+  });
+  const n = ref.timestamps_s.length;
+  for (let i = 0; i < n; i += 1) {
+    let f = 0;
+    for (const d of paths) if (d.force_n[i] > f) f = d.force_n[i];
+    const b = bandFor(f, bands);
+    if (!b) continue;
+    const dt = i + 1 < n ? ref.timestamps_s[i + 1] - ref.timestamps_s[i] : i > 0 ? ref.timestamps_s[i] - ref.timestamps_s[i - 1] : 0;
+    out[b] += dt;
+  }
+  return out;
 }

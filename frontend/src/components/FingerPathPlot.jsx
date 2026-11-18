@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import Plotly from 'plotly.js-dist-min';
 import createPlotlyComponent from 'react-plotly.js/factory';
 import { getFingerPath, getSites } from '../api.js';
-import { BAND_COLORS, CONTACT_FORCE_N } from '../lib/playback.js';
+import { CONTACT_FORCE_N, bandColors } from '../lib/playback.js';
 import { useAsync } from '../lib/useAsync.js';
 import { baseLayout, chartTheme, colorscale } from '../lib/theme.js';
 import SegmentedControl from './SegmentedControl.jsx';
@@ -30,6 +30,7 @@ export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
   const state = useAsync(() => getFingerPath(sessionId, finger), [sessionId, finger]);
   const sites = useAsync(() => getSites(sessionId, finger).catch(() => null), [sessionId, finger]);
   const t = chartTheme(isDark);
+  const bands = bandColors(isDark);
 
   const traces = useMemo(() => {
     const d = state.data;
@@ -62,6 +63,7 @@ export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
         mode: 'markers',
         name: `contact (≥ ${CONTACT_FORCE_N} N)`,
         marker: {
+          symbol: finger === 'right' ? 'square' : 'circle',
           size: 8,
           color: contact.f,
           colorscale: colorscale(t.ramp),
@@ -113,13 +115,13 @@ export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
         mode: 'markers+text',
         name: 'palpation sites (colour = peak band)',
         textposition: 'middle center',
-        textfont: { size: 9, color: ss.map((s) => (s.band === 'light' || !s.band ? '#2b1424' : '#fff')) },
-        marker: { size: 16, color: ss.map((s) => BAND_COLORS[s.band] || BAND_COLORS.light), line: { color: t.surface, width: 1 }, opacity: 0.95 },
+        textfont: { size: 9, color: ss.map((s) => (s.band === 'light' || !s.band ? '#2b1a05' : '#fff')) },
+        marker: { symbol: finger === 'right' ? 'square' : 'circle', size: ss.length > 120 ? 11 : 15, color: ss.map((s) => bands[s.band] || bands.light), line: { color: t.surface, width: 1 }, opacity: 0.9 },
         hovertemplate: 'site %{customdata[0]}<br>at %{customdata[1]:.1f} s for %{customdata[2]:.1f} s<br>peak %{customdata[3]:.2f} N (%{customdata[4]})<extra></extra>',
       });
     }
     return out;
-  }, [state.data, sites.data, pattern, t]);
+  }, [state.data, sites.data, pattern, t, finger]);
 
   const nContact = traces.length ? traces[1].x.length : 0;
 

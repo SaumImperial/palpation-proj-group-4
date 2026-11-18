@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Html, Line, OrbitControls, OrthographicCamera } from '@react-three/drei';
 import { Line2, LineGeometry, LineMaterial } from 'three-stdlib';
-import { BAND_COLORS, CONTACT_FORCE_N, DENT_RADIUS_MM, GLOW_DEPTH_MM, TRAIL_S, bandFor, dentSkirt, frameAt, toWorld } from '../lib/playback.js';
+import { CONTACT_FORCE_N, DENT_RADIUS_MM, GLOW_DEPTH_MM, TRAIL_S, bandFor, dentSkirt, frameAt, toWorld } from '../lib/playback.js';
+import { PALETTE } from '../lib/theme.js';
 
 /*
  * The 3D scene of the palpation viewer, in three.js via react-three-fiber.
@@ -12,15 +13,18 @@ import { BAND_COLORS, CONTACT_FORCE_N, DENT_RADIUS_MM, GLOW_DEPTH_MM, TRAIL_S, b
  * React never re-renders per frame.
  */
 
-const COLORS = {
-  base: new THREE.Color('#c6cfd9'),
-  region: new THREE.Color('#dde4ec'),
-  palpated: new THREE.Color('#7fd3c6'),
-  glow: new THREE.Color('#ff8a4a'),
-  light: new THREE.Color(BAND_COLORS.light),
-  medium: new THREE.Color(BAND_COLORS.medium),
-  deep: new THREE.Color(BAND_COLORS.deep),
-};
+function sceneColors(isDark) {
+  const t = isDark ? PALETTE.dark : PALETTE.light;
+  return {
+    base: new THREE.Color(t.model.base),
+    region: new THREE.Color(t.model.region),
+    palpated: new THREE.Color(t.palpated),
+    glow: new THREE.Color(t.pressure.medium),
+    light: new THREE.Color(t.pressure.light),
+    medium: new THREE.Color(t.pressure.medium),
+    deep: new THREE.Color(t.pressure.deep),
+  };
+}
 const TRAIL_POINTS = 90;
 const TIP_RADIUS = 6;
 
@@ -54,7 +58,8 @@ function pressesAt(paths, time) {
   return out;
 }
 
-function TissueModel({ geom, paths, timeRef, dent, paint, opacity }) {
+function TissueModel({ geom, paths, timeRef, dent, paint, opacity, isDark }) {
+  const COLORS = useMemo(() => sceneColors(isDark), [isDark]);
   const { geometry, pos, col } = useMemo(() => {
     const n = geom.wx.length;
     const positions = new Float32Array(n * 3);
@@ -77,7 +82,7 @@ function TissueModel({ geom, paths, timeRef, dent, paint, opacity }) {
 
   useFrame(() => {
     const time = timeRef.current;
-    const key = `${dent}|${paint}`;
+    const key = `${dent}|${paint}|${isDark}`;
     const presses = dent ? pressesAt(paths, time) : [];
     const changed = time !== last.current.time || key !== last.current.key;
     if (!changed && !presses.length && !last.current.pressed) return;
@@ -138,7 +143,7 @@ function TissueModel({ geom, paths, timeRef, dent, paint, opacity }) {
   );
 }
 
-function FingerActor({ path, color, timeRef, surface }) {
+function FingerActor({ path, color, timeRef, surface, shape = 'sphere' }) {
   const { size } = useThree();
   const tipRef = useRef();
   const matRef = useRef();
@@ -213,7 +218,7 @@ function FingerActor({ path, color, timeRef, surface }) {
     <>
       <primitive object={trail} />
       <mesh ref={tipRef} castShadow>
-        <sphereGeometry args={[TIP_RADIUS, 24, 24]} />
+        {shape === 'cube' ? <boxGeometry args={[TIP_RADIUS * 1.7, TIP_RADIUS * 1.7, TIP_RADIUS * 1.7]} /> : <sphereGeometry args={[TIP_RADIUS, 24, 24]} />}
         <meshStandardMaterial ref={matRef} color={color} emissive={color} emissiveIntensity={0.08} roughness={0.35} metalness={0.05} />
       </mesh>
     </>
@@ -253,7 +258,8 @@ function StaticPaths({ paths, colors, showContacts }) {
 const MAX_SITES = 600;
 
 /** The search pattern as it unfolds: visited sites as small discs (band colour) joined in order. */
-function PatternSoFar({ sites, timeRef, surface }) {
+function PatternSoFar({ sites, timeRef, surface, isDark }) {
+  const bandCol = useMemo(() => (isDark ? PALETTE.dark : PALETTE.light).pressure, [isDark]);
   const meshRef = useRef();
   const last = useRef(-1);
   const world = useMemo(() => sites.map((s) => ({ p: toWorld(s.x_mm, s.y_mm + 1.5, s.z_mm), t: s.t_start, band: s.band || 'light' })), [sites]);
@@ -286,7 +292,7 @@ function PatternSoFar({ sites, timeRef, surface }) {
         dummy.scale.setScalar(i === n - 1 ? 1.4 : 1);
         dummy.updateMatrix();
         inst.setMatrixAt(i, dummy.matrix);
-        inst.setColorAt(i, colorTmp.set(BAND_COLORS[w.band]));
+        inst.setColorAt(i, colorTmp.set(bandCol[w.band] || bandCol.light));
       }
       inst.count = Math.min(n, MAX_SITES);
       inst.instanceMatrix.needsUpdate = true;
@@ -319,6 +325,20 @@ function PatternSoFar({ sites, timeRef, surface }) {
         <meshStandardMaterial roughness={0.5} metalness={0} />
       </instancedMesh>
     </group>
+  );
+}
+
+function OrientationLabels({ frame }) {
+  const { center, radius, floorY } = frame;
+  return (
+    <>
+      <Html position={[center.x - radius * 0.92, floorY + 2, center.z]} center style={{ pointerEvents: 'none' }}>
+        <span className="viewer-label">head</span>
+      </Html>
+      <Html position={[center.x + radius * 0.92, floorY + 2, center.z]} center style={{ pointerEvents: 'none' }}>
+        <span className="viewer-label">feet</span>
+      </Html>
+    </>
   );
 }
 
@@ -371,7 +391,7 @@ function CameraRig({ preset, zoomReq, frame }) {
 }
 
 export default function Viewer3D({ geom, paths, colors, navel, timeRef, showMesh, dent, paint, showContacts, preset, zoomReq, opacity = 1, isDark = false, sites = null }) {
-  const surface = isDark ? '#1a1a19' : '#fcfcfb'; // page surface colours (styles.css)
+  const surface = isDark ? '#161a20' : '#eef1f5'; // stage background mid-tone (styles.css --stage)
   const frame = useMemo(() => (geom ? modelFrame(geom) : { center: new THREE.Vector3(0, 80, 0), radius: 220, floorY: -5 }), [geom]);
   const navelWorld = useMemo(() => toWorld(navel[0], navel[1], navel[2]), [navel.join()]);
   return (
@@ -389,13 +409,14 @@ export default function Viewer3D({ geom, paths, colors, navel, timeRef, showMesh
       <directionalLight position={[250, 700, 350]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-camera-left={-380} shadow-camera-right={380} shadow-camera-top={380} shadow-camera-bottom={-380} shadow-camera-near={50} shadow-camera-far={2000} />
       <directionalLight position={[-400, 300, -300]} intensity={0.45} color="#cfe0ff" />
 
-      {geom && showMesh && <TissueModel geom={geom} paths={paths} timeRef={timeRef} dent={dent} paint={paint} opacity={opacity} />}
+      {geom && showMesh && <TissueModel geom={geom} paths={paths} timeRef={timeRef} dent={dent} paint={paint} opacity={opacity} isDark={isDark} />}
       <StaticPaths paths={paths} colors={colors} showContacts={showContacts} />
       {paths.map((d, idx) => (
-        <FingerActor key={`${d.finger}-${colors[idx]}`} path={d} color={colors[idx]} timeRef={timeRef} surface={surface} />
+        <FingerActor key={`${d.finger}-${colors[idx]}`} path={d} color={colors[idx]} timeRef={timeRef} surface={surface} shape={d.finger === 'right' ? 'cube' : 'sphere'} />
       ))}
-      {sites && sites.length > 0 && <PatternSoFar sites={sites} timeRef={timeRef} surface={surface} />}
+      {sites && sites.length > 0 && <PatternSoFar sites={sites} timeRef={timeRef} surface={surface} isDark={isDark} />}
       <Navel position={navelWorld} />
+      {geom && <OrientationLabels frame={frame} />}
       <ContactShadows position={[frame.center.x, frame.floorY - 1, frame.center.z]} scale={frame.radius * 3.2} blur={2.4} far={160} opacity={isDark ? 0.5 : 0.35} frames={1} resolution={512} />
     </Canvas>
   );

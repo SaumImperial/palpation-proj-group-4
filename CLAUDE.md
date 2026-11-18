@@ -91,6 +91,18 @@ dents it under the fingertip rather than treating that as misalignment.
 - Small PRs. Conventional commit messages: `feat(data): ...`, `fix(api): ...`, `test(frontend): ...`, `chore(ci): ...`.
 - Commits are authored by the person only: no `Co-Authored-By` or other AI attribution lines.
 
+## Design
+
+Tokens live in `frontend/src/styles.css` (`:root`, light and dark) and the chart
+theme in `frontend/src/lib/theme.js`. One accent (blue); neutral surfaces; finger
+identity is blue + circle (left) and green + square (right), validated for
+colour-vision safety; palpated tissue is a neutral lavender-grey; the three
+pressure bands are one warm sequential ramp (light step always labelled); blue
+sequential ramp for heatmaps. The session page is built around the player
+(`Path3DPlot` + `Viewer3D`) with a live scorecard; expert toggles live in the
+stage's View menu; the report and signal charts sit below the fold. Plotly
+charts take `baseLayout()` so they share type, grid and margins.
+
 ## Working in this repo with Claude Code
 
 - Keep the forward-only rule when adding code: check the module README for allowed inputs.

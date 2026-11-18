@@ -8,7 +8,8 @@ describe('theme', () => {
   });
   it('builds a plotly colorscale spanning 0..1', () => {
     const cs = colorscale(PALETTE.light.ramp);
-    expect(cs[0]).toEqual([0, '#cde2fb']);
+    expect(cs[0]).toEqual([0, PALETTE.light.ramp[0]]);
+    expect(cs).toHaveLength(PALETTE.light.ramp.length);
     expect(cs[cs.length - 1][0]).toBe(1);
   });
   it('keeps plot surfaces transparent and merges axis overrides', () => {
