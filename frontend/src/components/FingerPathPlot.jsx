@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import Plotly from 'plotly.js-dist-min';
 import createPlotlyComponent from 'react-plotly.js/factory';
-import { getFingerPath } from '../api.js';
-import { CONTACT_FORCE_N } from '../lib/playback.js';
+import { getFingerPath, getSites } from '../api.js';
+import { BAND_COLORS, CONTACT_FORCE_N } from '../lib/playback.js';
 import { useAsync } from '../lib/useAsync.js';
 import { baseLayout, chartTheme, colorscale } from '../lib/theme.js';
 import SegmentedControl from './SegmentedControl.jsx';
@@ -26,7 +26,9 @@ export { CONTACT_FORCE_N };
  */
 export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
   const [finger, setFinger] = useState('right');
+  const [pattern, setPattern] = useState(true);
   const state = useAsync(() => getFingerPath(sessionId, finger), [sessionId, finger]);
+  const sites = useAsync(() => getSites(sessionId, finger).catch(() => null), [sessionId, finger]);
   const t = chartTheme(isDark);
 
   const traces = useMemo(() => {
@@ -41,7 +43,7 @@ export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
         contact.t.push(d.timestamps_s[i]);
       }
     });
-    return [
+    const out = [
       {
         x: d.z_mm,
         y: d.x_mm,
@@ -89,7 +91,35 @@ export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
         hovertemplate: 'navel<br>z %{x:.1f} mm, x %{y:.1f} mm<extra></extra>',
       },
     ];
-  }, [state.data, t]);
+    if (pattern && sites.data && sites.data.sites.length) {
+      const ss = sites.data.sites;
+      const showNumbers = ss.length <= 80 ? 1 : Math.ceil(ss.length / 80);
+      out.push({
+        x: ss.map((s) => s.z_mm),
+        y: ss.map((s) => s.x_mm),
+        type: 'scatter',
+        mode: 'lines',
+        name: 'search pattern (site order)',
+        line: { color: t.textSecondary, width: 1.2, dash: 'dot' },
+        opacity: 0.8,
+        hoverinfo: 'skip',
+      });
+      out.push({
+        x: ss.map((s) => s.z_mm),
+        y: ss.map((s) => s.x_mm),
+        customdata: ss.map((s) => [s.index, s.t_start, s.duration_s, s.peak_force_n, s.band || 'light']),
+        text: ss.map((s) => (s.index % showNumbers === 0 || s.index === 1 ? String(s.index) : '')),
+        type: 'scatter',
+        mode: 'markers+text',
+        name: 'palpation sites (colour = peak band)',
+        textposition: 'middle center',
+        textfont: { size: 9, color: ss.map((s) => (s.band === 'light' || !s.band ? '#2b1424' : '#fff')) },
+        marker: { size: 16, color: ss.map((s) => BAND_COLORS[s.band] || BAND_COLORS.light), line: { color: t.surface, width: 1 }, opacity: 0.95 },
+        hovertemplate: 'site %{customdata[0]}<br>at %{customdata[1]:.1f} s for %{customdata[2]:.1f} s<br>peak %{customdata[3]:.2f} N (%{customdata[4]})<extra></extra>',
+      });
+    }
+    return out;
+  }, [state.data, sites.data, pattern, t]);
 
   const nContact = traces.length ? traces[1].x.length : 0;
 
@@ -97,9 +127,12 @@ export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
     <section className="card">
       <div className="card-head">
         <h2>
-          Finger path <span className="hint">top view · {state.data ? `${nContact.toLocaleString('en-GB')} contact frames` : 'trakSTAR frame, mm'}</span>
+          Finger path <span className="hint">top view · {state.data ? `${nContact.toLocaleString('en-GB')} contact frames` : 'trakSTAR frame, mm'}{sites.data ? ` · ${sites.data.n_sites} sites, ${sites.data.sites_per_min.toFixed(1)}/min, dwell ${sites.data.mean_dwell_s.toFixed(1)} s` : ''}</span>
         </h2>
-        <SegmentedControl options={FINGERS} value={finger} onChange={setFinger} label="Finger" />
+        <div className="toolbar">
+          <SegmentedControl options={[{ value: 'on', label: 'Search pattern' }, { value: 'off', label: 'Path only' }]} value={pattern ? 'on' : 'off'} onChange={(v) => setPattern(v === 'on')} label="Search pattern overlay" />
+          <SegmentedControl options={FINGERS} value={finger} onChange={setFinger} label="Finger" />
+        </div>
       </div>
       <StatePanel {...state} skeletonHeight={420} unavailableText="The finger path for this recording is not available yet." notFoundText={hasTracking === false ? 'This recording has no finger tracking.' : 'No path data for this finger.'}>
         {state.data && (

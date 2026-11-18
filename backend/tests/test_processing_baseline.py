@@ -23,6 +23,23 @@ def test_pressure_band_edges():
     assert baseline.pressure_band(10.0) == "deep"
 
 
+def test_strokes_and_sites_segmentation():
+    n = 60
+    forces = np.zeros((n, 2))
+    forces[5:15, 1] = 2.0  # press 1
+    forces[16:20, 1] = 1.0  # 1-frame gap (0.08 s) -> bridged into press 1
+    forces[40:50, 1] = 3.5  # press 2, elsewhere
+    pos = np.zeros((n, 2, 3))
+    pos[:, 1, 0] = np.where(np.arange(n) < 30, 0.0, 80.0)  # far apart in x
+    s = _session(n=n, with_pad=False, finger_forces=forces, finger_positions=pos)
+    assert baseline.strokes(s, 1) == [(5, 19), (40, 49)]
+    sites = baseline.palpation_sites(s, 1)
+    assert [x["index"] for x in sites] == [1, 2]
+    assert sites[0]["band"] == "medium" and sites[1]["band"] == "deep"
+    assert sites[0]["x_mm"] == 0.0 and sites[1]["x_mm"] == 80.0
+    assert baseline.strokes(s, 0) == [] and baseline.palpation_sites(s, 0) == []
+
+
 def test_pad_summaries():
     s = _session(n=4)
     assert baseline.pad_total(s).shape == (4,)

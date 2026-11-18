@@ -25,6 +25,90 @@ PRESSURE_BANDS_N: tuple[tuple[str, float, float | None], ...] = (
 )
 
 
+SITE_MERGE_GAP_S = 0.3  # contact interrupted for less than this stays one press
+SITE_SAME_PLACE_MM = 12.0  # presses closer than this within SITE_SAME_PLACE_S are one site
+SITE_SAME_PLACE_S = 1.5
+SITE_MIN_DURATION_S = 0.12
+
+
+def strokes(session: Session, finger: int) -> list[tuple[int, int]]:
+    """Contiguous runs of contact ``(start_frame, end_frame)`` (end inclusive) for one finger.
+
+    Contact is force at or above the first pressure band; interruptions
+    shorter than ``SITE_MERGE_GAP_S`` are bridged.
+    """
+    f = finger_force(session, finger)
+    t = session.timestamps
+    contact = f >= PRESSURE_BANDS_N[0][1]
+    runs: list[list[int]] = []
+    start = None
+    for i, c in enumerate(contact):
+        if c and start is None:
+            start = i
+        elif not c and start is not None:
+            runs.append([start, i - 1])
+            start = None
+    if start is not None:
+        runs.append([start, len(contact) - 1])
+    merged: list[list[int]] = []
+    for r in runs:
+        if merged and t[r[0]] - t[merged[-1][1]] < SITE_MERGE_GAP_S:
+            merged[-1][1] = r[1]
+        else:
+            merged.append(r)
+    return [(a, b) for a, b in merged]
+
+
+def palpation_sites(session: Session, finger: int) -> list[dict]:
+    """Press events of one finger in time order: the examiner's search pattern.
+
+    Each site is a stroke (see :func:`strokes`) with its force-weighted centroid,
+    timing, peak and mean force and the band of the peak. Consecutive strokes
+    at the same place (within ``SITE_SAME_PLACE_MM`` and ``SITE_SAME_PLACE_S``,
+    e.g. light / medium / deep circles at one spot) are merged into one site.
+    """
+    f = finger_force(session, finger)
+    t = session.timestamps - session.timestamps[0]
+    pos = session.finger_positions[:, finger, :]
+    sites: list[dict] = []
+    for a, b in strokes(session, finger):
+        w = f[a : b + 1]
+        if w.sum() <= 0 or t[b] - t[a] < SITE_MIN_DURATION_S:
+            continue
+        c = (pos[a : b + 1] * w[:, None]).sum(axis=0) / w.sum()
+        site = {
+            "t_start": float(t[a]),
+            "t_end": float(t[b]),
+            "x_mm": float(c[0]),
+            "y_mm": float(c[1]),
+            "z_mm": float(c[2]),
+            "peak_force_n": float(w.max()),
+            "mean_force_n": float(w.mean()),
+            "_n": int(b - a + 1),
+        }
+        if sites:
+            prev = sites[-1]
+            d = np.hypot(prev["x_mm"] - site["x_mm"], prev["z_mm"] - site["z_mm"])
+            if d < SITE_SAME_PLACE_MM and site["t_start"] - prev["t_end"] < SITE_SAME_PLACE_S:
+                n = prev["_n"] + site["_n"]
+                for k in ("x_mm", "y_mm", "z_mm"):
+                    prev[k] = (prev[k] * prev["_n"] + site[k] * site["_n"]) / n
+                prev["mean_force_n"] = (prev["mean_force_n"] * prev["_n"] + site["mean_force_n"] * site["_n"]) / n
+                prev["peak_force_n"] = max(prev["peak_force_n"], site["peak_force_n"])
+                prev["t_end"] = site["t_end"]
+                prev["_n"] = n
+                continue
+        sites.append(site)
+    out = []
+    for i, s in enumerate(sites):
+        s.pop("_n")
+        s["index"] = i + 1
+        s["duration_s"] = s["t_end"] - s["t_start"]
+        s["band"] = pressure_band(s["peak_force_n"])
+        out.append(s)
+    return out
+
+
 def pressure_band(force_n: float) -> str | None:
     """Name of the band a force falls in, or None when below contact."""
     for name, low, high in PRESSURE_BANDS_N:

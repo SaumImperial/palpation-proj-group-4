@@ -250,6 +250,78 @@ function StaticPaths({ paths, colors, showContacts }) {
   ));
 }
 
+const MAX_SITES = 600;
+
+/** The search pattern as it unfolds: visited sites as small discs (band colour) joined in order. */
+function PatternSoFar({ sites, timeRef, surface }) {
+  const meshRef = useRef();
+  const last = useRef(-1);
+  const world = useMemo(() => sites.map((s) => ({ p: toWorld(s.x_mm, s.y_mm + 1.5, s.z_mm), t: s.t_start, band: s.band || 'light' })), [sites]);
+  const line = useMemo(() => {
+    const g = new LineGeometry();
+    g.setPositions(new Float32Array(Math.max(2, MAX_SITES) * 3));
+    const m = new LineMaterial({ color: new THREE.Color(surface).lerp(new THREE.Color('#808080'), 0.6).getHex(), linewidth: 1.5, transparent: true, opacity: 0.9, dashed: false, depthWrite: false });
+    const l = new Line2(g, m);
+    l.frustumCulled = false;
+    return l;
+  }, [surface]);
+  const { size } = useThree();
+  useEffect(() => {
+    line.material.resolution.set(size.width, size.height);
+  }, [line, size.width, size.height]);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const colorTmp = useMemo(() => new THREE.Color(), []);
+
+  useFrame(() => {
+    const time = timeRef.current;
+    let n = 0;
+    while (n < world.length && world[n].t <= time) n += 1;
+    if (n === last.current) return;
+    last.current = n;
+    const inst = meshRef.current;
+    if (inst) {
+      for (let i = 0; i < Math.min(n, MAX_SITES); i += 1) {
+        const w = world[i];
+        dummy.position.set(w.p[0], w.p[1], w.p[2]);
+        dummy.scale.setScalar(i === n - 1 ? 1.4 : 1);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+        inst.setColorAt(i, colorTmp.set(BAND_COLORS[w.band]));
+      }
+      inst.count = Math.min(n, MAX_SITES);
+      inst.instanceMatrix.needsUpdate = true;
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    }
+    const buf = line.geometry.attributes.instanceStart.data;
+    const P = buf.array;
+    const segs = P.length / 6;
+    const m = Math.min(n, MAX_SITES);
+    for (let k = 0; k < segs; k += 1) {
+      const a = world[Math.min(k, Math.max(m - 1, 0))];
+      const b = world[Math.min(k + 1, Math.max(m - 1, 0))];
+      if (!a) break;
+      P[6 * k] = a.p[0];
+      P[6 * k + 1] = a.p[1];
+      P[6 * k + 2] = a.p[2];
+      P[6 * k + 3] = b.p[0];
+      P[6 * k + 4] = b.p[1];
+      P[6 * k + 5] = b.p[2];
+    }
+    buf.needsUpdate = true;
+    line.visible = m > 1;
+  });
+
+  return (
+    <group>
+      <primitive object={line} />
+      <instancedMesh ref={meshRef} args={[undefined, undefined, MAX_SITES]} frustumCulled={false}>
+        <sphereGeometry args={[3.2, 12, 12]} />
+        <meshStandardMaterial roughness={0.5} metalness={0} />
+      </instancedMesh>
+    </group>
+  );
+}
+
 function Navel({ position }) {
   return (
     <group position={position}>
@@ -298,7 +370,7 @@ function CameraRig({ preset, zoomReq, frame }) {
   return null;
 }
 
-export default function Viewer3D({ geom, paths, colors, navel, timeRef, showMesh, dent, paint, showContacts, preset, zoomReq, opacity = 1, isDark = false }) {
+export default function Viewer3D({ geom, paths, colors, navel, timeRef, showMesh, dent, paint, showContacts, preset, zoomReq, opacity = 1, isDark = false, sites = null }) {
   const surface = isDark ? '#1a1a19' : '#fcfcfb'; // page surface colours (styles.css)
   const frame = useMemo(() => (geom ? modelFrame(geom) : { center: new THREE.Vector3(0, 80, 0), radius: 220, floorY: -5 }), [geom]);
   const navelWorld = useMemo(() => toWorld(navel[0], navel[1], navel[2]), [navel.join()]);
@@ -322,6 +394,7 @@ export default function Viewer3D({ geom, paths, colors, navel, timeRef, showMesh
       {paths.map((d, idx) => (
         <FingerActor key={`${d.finger}-${colors[idx]}`} path={d} color={colors[idx]} timeRef={timeRef} surface={surface} />
       ))}
+      {sites && sites.length > 0 && <PatternSoFar sites={sites} timeRef={timeRef} surface={surface} />}
       <Navel position={navelWorld} />
       <ContactShadows position={[frame.center.x, frame.floorY - 1, frame.center.z]} scale={frame.radius * 3.2} blur={2.4} far={160} opacity={isDark ? 0.5 : 0.35} frames={1} resolution={512} />
     </Canvas>

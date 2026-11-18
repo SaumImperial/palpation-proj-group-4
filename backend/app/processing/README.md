@@ -16,6 +16,6 @@
 
 `baseline.py` holds a deliberately simple provisional implementation
 (glitch-clipped finger force, pad total, mean/peak pressure map, contact mask
-and coverage as a rise above each sensor's resting median) so the API can show real sessions. The
+and coverage as a rise above each sensor's resting median), plus `strokes()` (contiguous contact runs per finger, short gaps bridged) and `palpation_sites()` (press events with force-weighted centroid, dwell, peak and band; the search pattern served by `GET /sessions/{id}/sites`) and the `PRESSURE_BANDS_N` light/medium/deep edges so the API can show real sessions. The
 owner of `feature/processing` is expected to replace it; keep the function
 names or update `app/api/routes.py` with them.

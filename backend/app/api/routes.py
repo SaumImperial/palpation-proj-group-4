@@ -187,6 +187,30 @@ def get_finger_path(session_id: str, finger: Literal["left", "right"] = "right")
     )
 
 
+@router.get("/sessions/{session_id}/sites", response_model=schemas.SitesResponse)
+def get_sites(session_id: str, finger: Literal["left", "right", "both"] = "both") -> schemas.SitesResponse:
+    """Palpation sites in time order: the examiner's search pattern."""
+    if _fake():
+        _check_fake_id(session_id)
+        return fake.sites(session_id, finger)
+    session = store.load_session(session_id)
+    if session.finger_positions is None:
+        raise HTTPException(status_code=404, detail=f"session {session_id} has no finger tracking")
+    fingers = ("left", "right") if finger == "both" else (finger,)
+    sites = []
+    for name in fingers:
+        for s in baseline.palpation_sites(session, 0 if name == "left" else 1):
+            sites.append(schemas.PalpationSite(finger=name, **{k: (round(v, 3) if isinstance(v, float) else v) for k, v in s.items()}))
+    sites.sort(key=lambda s: s.t_start)
+    sites = [s.model_copy(update={"index": k + 1}) for k, s in enumerate(sites)]
+    duration = session.duration_s or 1.0
+    return schemas.SitesResponse(
+        session_id=session_id, finger=finger, sites=sites, n_sites=len(sites),
+        mean_dwell_s=round(float(np.mean([s.duration_s for s in sites])) if sites else 0.0, 3),
+        sites_per_min=round(60.0 * len(sites) / duration, 2),
+    )
+
+
 @router.get("/sessions/{session_id}/pad_frames", response_model=schemas.PadFramesResponse)
 def get_pad_frames(session_id: str, max_frames: int = Query(600, ge=10, le=5000)) -> schemas.PadFramesResponse:
     """Downsampled pad frames (rise above resting level, bytes) for animation."""

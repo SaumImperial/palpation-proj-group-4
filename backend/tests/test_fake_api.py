@@ -113,6 +113,18 @@ def test_pad_frames_decode_to_grid(fake_client):
     assert fake_client.get("/sessions/FAKE-012/pad_frames", params={"max_frames": 1}).status_code == 422
 
 
+def test_sites_are_ordered(fake_client):
+    r = fake_client.get("/sessions/FAKE-004/sites")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["finger"] == "both" and body["n_sites"] == len(body["sites"]) > 5
+    starts = [s["t_start"] for s in body["sites"]]
+    assert starts == sorted(starts) and [s["index"] for s in body["sites"]] == list(range(1, len(starts) + 1))
+    assert {s["finger"] for s in body["sites"]} <= {"left", "right"}
+    one = fake_client.get("/sessions/FAKE-004/sites", params={"finger": "left"}).json()
+    assert all(s["finger"] == "left" for s in one["sites"]) and one["sites_per_min"] > 0
+
+
 def test_report_fields(fake_client):
     r = fake_client.get("/sessions/FAKE-001/report")
     assert r.status_code == 200

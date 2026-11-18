@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Plotly from 'plotly.js-dist-min';
 import createPlotlyComponent from 'react-plotly.js/factory';
-import { decodePadFrames, getFingerPath, getMesh, getPadFrames, padFrameGrid } from '../api.js';
+import { decodePadFrames, getFingerPath, getMesh, getPadFrames, getSites, padFrameGrid } from '../api.js';
 import { formatDuration } from '../lib/format.js';
 import { BAND_COLORS, BAND_ORDER, CONTACT_FORCE_N, PALPATED_RADIUS_MM, bandFor, frameAt, toWorld } from '../lib/playback.js';
 import { useAsync } from '../lib/useAsync.js';
@@ -39,12 +39,14 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
   const [dent, setDent] = useState(true);
   const [paint, setPaint] = useState(true);
   const [translucent, setTranslucent] = useState(false);
+  const [showPattern, setShowPattern] = useState(true);
   const [camera, setCamera] = useState('front');
   const [zoomReq, setZoomReq] = useState({ n: 0, factor: 1 });
   const [finalCoverage, setFinalCoverage] = useState(null);
 
   const fingers = view === 'both' ? FINGER_ORDER : [view];
   const paths = useAsync(() => Promise.all(fingers.map((f) => getFingerPath(sessionId, f))), [sessionId, view]);
+  const sitesState = useAsync(() => getSites(sessionId, view).catch(() => null), [sessionId, view]);
   const mesh = useAsync(() => getMesh().catch((err) => (err.status === 404 ? null : Promise.reject(err))), []);
   const pad = useAsync(
     () => (hasPad === false ? Promise.resolve(null) : getPadFrames(sessionId).then(decodePadFrames).catch((err) => (err.status === 404 ? null : Promise.reject(err)))),
@@ -218,6 +220,7 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
           <SegmentedControl options={[{ value: 'off', label: 'Hide contacts' }, { value: 'on', label: 'All contacts' }]} value={showAllContacts ? 'on' : 'off'} onChange={(v) => setShowAllContacts(v === 'on')} label="Contact frames" />
           <SegmentedControl options={[{ value: 'on', label: 'Tissue dents' }, { value: 'off', label: 'Rigid' }]} value={dent ? 'on' : 'off'} onChange={(v) => setDent(v === 'on')} label="Tissue deformation" />
           <SegmentedControl options={[{ value: 'on', label: 'Paint palpated' }, { value: 'off', label: 'Plain' }]} value={paint ? 'on' : 'off'} onChange={(v) => setPaint(v === 'on')} label="Palpated area tint" />
+          <SegmentedControl options={[{ value: 'on', label: 'Search pattern' }, { value: 'off', label: 'No pattern' }]} value={showPattern ? 'on' : 'off'} onChange={(v) => setShowPattern(v === 'on')} label="Search pattern" />
           <SegmentedControl options={[{ value: 'front', label: 'Front' }, { value: 'oblique', label: 'Oblique' }, { value: 'side', label: 'Side' }]} value={camera} onChange={setCamera} label="Camera" />
           <span className="zoom-group" role="group" aria-label="Zoom">
             <button type="button" className="btn small" onClick={() => zoomBy(1.25)} aria-label="Zoom in">+</button>
@@ -242,7 +245,7 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
               </span>
               <SegmentedControl options={SPEEDS} value={speed} onChange={setSpeed} label="Playback speed" />
               <span className="sim-coverage" title="Share of the breast-mound surface (geometric estimate from the model) within 12 mm of a press so far">
-                palpated <b ref={coverageRef} className="tabular">0 %</b>
+                {sitesState.data && <span className="hint">{sitesState.data.n_sites} sites · </span>}palpated <b ref={coverageRef} className="tabular">0 %</b>
                 {finalCoverage !== null && <span className="hint"> of {finalCoverage.toFixed(0)} % by the end</span>}
               </span>
               <span className="sim-forces">
@@ -286,6 +289,7 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
                   zoomReq={zoomReq}
                   opacity={translucent ? 0.28 : 1}
                   isDark={isDark}
+                  sites={showPattern && sitesState.data ? sitesState.data.sites : null}
                 />
               </div>
               <div className="sim-pad">

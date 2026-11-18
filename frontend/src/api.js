@@ -118,6 +118,10 @@ export function getMesh() {
   return meshPromise;
 }
 
+export function getSites(id, finger = 'both') {
+  return getJson(`/sessions/${encodeURIComponent(id)}/sites`, { finger });
+}
+
 export function getReport(id) {
   return getJson(`/sessions/${encodeURIComponent(id)}/report`);
 }

@@ -14,7 +14,7 @@ from datetime import date, timedelta
 import numpy as np
 
 from ..data.models import NAVEL_MM, LayoutV1
-from ..processing.baseline import PRESSURE_BANDS_N
+from ..processing.baseline import PRESSURE_BANDS_N, pressure_band
 from .schemas import (
     PRESSURE_BANDS,
     QUADRANTS,
@@ -24,6 +24,8 @@ from .schemas import (
     MeshResponse,
     PadFramesResponse,
     PressureBand,
+    PalpationSite,
+    SitesResponse,
     LumpContact,
     LumpOut,
     ParticipantOut,
@@ -243,6 +245,47 @@ def pad_frames(session_id: str, max_frames: int) -> PadFramesResponse:
         vmax=1.0,
         units="pad units",
         frames_b64=base64.b64encode(frames.tobytes()).decode("ascii"),
+    )
+
+
+def _sites_for(session_id: str, finger: str) -> list[PalpationSite]:
+    """Sites from the fake path: contiguous presses, force-weighted centroids."""
+    d = finger_path(session_id, finger)
+    t = np.asarray(d.timestamps_s)
+    f = np.asarray(d.force_n)
+    pos = np.stack([d.x_mm, d.y_mm, d.z_mm], axis=1)
+    contact = f >= PRESSURE_BANDS_N[0][1]
+    out: list[PalpationSite] = []
+    i = 0
+    while i < len(f):
+        if not contact[i]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < len(f) and contact[j + 1]:
+            j += 1
+        w = f[i : j + 1]
+        c = (pos[i : j + 1] * w[:, None]).sum(axis=0) / w.sum()
+        out.append(
+            PalpationSite(
+                index=len(out) + 1, finger=finger, t_start=float(t[i]), t_end=float(t[j]), duration_s=float(t[j] - t[i]),
+                x_mm=round(float(c[0]), 2), y_mm=round(float(c[1]), 2), z_mm=round(float(c[2]), 2),
+                peak_force_n=round(float(w.max()), 3), mean_force_n=round(float(w.mean()), 3), band=pressure_band(float(w.max())),
+            )
+        )
+        i = j + 1
+    return out
+
+
+def sites(session_id: str, finger: str) -> SitesResponse:
+    fingers = ("left", "right") if finger == "both" else (finger,)
+    all_sites = sorted((s for fg in fingers for s in _sites_for(session_id, fg)), key=lambda s: s.t_start)
+    all_sites = [s.model_copy(update={"index": k + 1}) for k, s in enumerate(all_sites)]
+    duration = summary(session_id).duration_s or 1.0
+    return SitesResponse(
+        session_id=session_id, finger=finger, sites=all_sites, n_sites=len(all_sites),
+        mean_dwell_s=round(float(np.mean([s.duration_s for s in all_sites])) if all_sites else 0.0, 3),
+        sites_per_min=round(60.0 * len(all_sites) / duration, 2),
     )
 
 

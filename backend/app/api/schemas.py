@@ -115,6 +115,40 @@ class PressureBand(BaseModel):
     high: float | None = Field(default=None, description="upper edge in newtons (exclusive), None for open-ended")
 
 
+class PalpationSite(BaseModel):
+    index: int = Field(ge=1, description="order in the search pattern (1 = first press)")
+    finger: Literal["left", "right"]
+    t_start: float = Field(ge=0)
+    t_end: float = Field(ge=0)
+    duration_s: float = Field(ge=0)
+    x_mm: float
+    y_mm: float
+    z_mm: float
+    peak_force_n: float = Field(ge=0)
+    mean_force_n: float = Field(ge=0)
+    band: str | None = Field(description="band of the peak force")
+
+
+class SitesResponse(BaseModel):
+    """GET /sessions/{id}/sites?finger=left|right|both: palpation sites in time order (the search pattern)."""
+
+    session_id: str
+    finger: Literal["left", "right", "both"]
+    sites: list[PalpationSite]
+    n_sites: int = Field(ge=0)
+    mean_dwell_s: float = Field(ge=0)
+    sites_per_min: float = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "SitesResponse":
+        if self.n_sites != len(self.sites):
+            raise ValueError("n_sites must equal len(sites)")
+        starts = [s.t_start for s in self.sites]
+        if starts != sorted(starts):
+            raise ValueError("sites must be in time order")
+        return self
+
+
 class PressureBandsResponse(BaseModel):
     """GET /config/pressure_bands: the force bands used across the app."""
 

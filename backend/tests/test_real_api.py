@@ -114,6 +114,14 @@ def test_pad_frames_from_real_pipeline(client, real_data):
     assert client.get("/sessions/SAMPLE-A/pad_frames").status_code == 404  # no pad
 
 
+def test_sites_from_real_pipeline(client, real_data):
+    _ingest_all(real_data)
+    r = client.get("/sessions/SAMPLE-A/sites", params={"finger": "both"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["n_sites"] == len(body["sites"]) and body["mean_dwell_s"] >= 0
+
+
 def test_report_is_501_until_module_c(client, real_data):
     _ingest_all(real_data)
     assert client.get("/sessions/SAMPLE-B/report").status_code == 501
