@@ -61,6 +61,13 @@ def contact_mask(session: Session) -> np.ndarray:
     return rise > CONTACT_THRESHOLD_FRACTION * peak
 
 
+def pressure_rise(session: Session) -> np.ndarray:
+    """``[n_frames, n_sensors]`` reading above each sensor's resting median, clipped at 0."""
+    if session.readings is None:
+        raise ValueError(f"{session.id}: no pressure pad data")
+    return np.clip(session.readings - np.median(session.readings, axis=0), 0.0, None)
+
+
 def coverage(session: Session) -> np.ndarray:
     """Fraction of frames each sensor was in contact, ``[n_sensors]`` in [0, 1]."""
     return contact_mask(session).mean(axis=0)

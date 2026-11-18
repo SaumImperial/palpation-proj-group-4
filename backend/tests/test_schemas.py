@@ -62,6 +62,15 @@ def test_mesh_face_indices_checked():
         schemas.MeshResponse(frame="trakSTAR_mm", source="s", alignment=al, n_vertices=3, n_faces=1, vertices=[(0, 0, 0), (1, 0, 0), (0, 1, 0)], faces=[(0, 1, 5)], navel_mm=(0, 0, 0))
 
 
+def test_pad_frames_size_checked():
+    import base64
+
+    ok = schemas.PadFramesResponse(session_id="S", n_rows=2, n_cols=2, timestamps_s=[0, 1], vmax=1, units="u", frames_b64=base64.b64encode(bytes(8)).decode())
+    assert ok.encoding == "base64-uint8"
+    with pytest.raises(ValidationError):
+        schemas.PadFramesResponse(session_id="S", n_rows=2, n_cols=2, timestamps_s=[0, 1], vmax=1, units="u", frames_b64=base64.b64encode(bytes(7)).decode())
+
+
 def test_report_requires_all_quadrants():
     kw = dict(
         session_id="S1",

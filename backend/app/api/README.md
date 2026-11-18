@@ -20,6 +20,7 @@ serialises results. It never parses files itself and never does analysis.
 | GET | `/sessions/{id}/pressure` | `PressureSeriesResponse` |
 | GET | `/sessions/{id}/path?finger=left\|right` | `FingerPathResponse` |
 | GET | `/sessions/{id}/report` | `SummaryReport` |
+| GET | `/sessions/{id}/pad_frames?max_frames=600` | `PadFramesResponse` (downsampled pad frames, base64 bytes) |
 | GET | `/model/mesh` | `MeshResponse` (breast model surface, tracker frame) |
 | GET | `/health` | `{status, fake_data}` |
 

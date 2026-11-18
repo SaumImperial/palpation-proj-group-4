@@ -96,6 +96,19 @@ def test_mesh_404_without_model_then_served(client, real_data):
     assert r.status_code == 200 and r.json()["n_faces"] == 1 and r.json()["navel_mm"] == [174.5, 56.4, -16.4]
 
 
+def test_pad_frames_from_real_pipeline(client, real_data):
+    import base64
+
+    _ingest_all(real_data)
+    r = client.get("/sessions/SAMPLE-B/pad_frames", params={"max_frames": 10})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    n = len(body["timestamps_s"])
+    assert n == 6 and body["timestamps_s"][0] == 0.0  # 12 frames, step 2
+    assert len(base64.b64decode(body["frames_b64"])) == n * 2288 and body["vmax"] > 0
+    assert client.get("/sessions/SAMPLE-A/pad_frames").status_code == 404  # no pad
+
+
 def test_report_is_501_until_module_c(client, real_data):
     _ingest_all(real_data)
     assert client.get("/sessions/SAMPLE-B/report").status_code == 501

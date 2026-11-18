@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { API_URL, getFingerPath, getPressureSeries, listSessions } from './api.js';
+import { API_URL, decodePadFrames, getFingerPath, getPressureSeries, listSessions, padFrameGrid } from './api.js';
 
 function mockFetch(body, ok = true, status = 200) {
   const fn = vi.fn(async () => ({ ok, status, statusText: ok ? 'OK' : 'Error', json: async () => body }));
@@ -31,6 +31,15 @@ describe('api client', () => {
     const url = new URL(fn.mock.calls[0][0]);
     expect(url.pathname).toBe('/sessions/FAKE-003/path');
     expect(url.searchParams.get('finger')).toBe('left');
+  });
+
+  it('decodes pad frames into grids', () => {
+    const bytes = Uint8Array.from([0, 255, 51, 0, 255, 0, 0, 0]); // 2 frames of 2x2
+    const b64 = Buffer.from(bytes).toString('base64');
+    const d = decodePadFrames({ n_rows: 2, n_cols: 2, timestamps_s: [0, 1], vmax: 10, units: 'u', frames_b64: b64 });
+    expect(d.nFrames).toBe(2);
+    expect(padFrameGrid(d, 0)).toEqual([[0, 10], [2, 0]]);
+    expect(padFrameGrid(d, 1)).toEqual([[10, 0], [0, 0]]);
   });
 
   it('throws on a non-2xx response', async () => {

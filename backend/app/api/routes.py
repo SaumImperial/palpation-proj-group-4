@@ -7,6 +7,7 @@ report needs module C and returns 501 in real mode until it exists.
 
 from __future__ import annotations
 
+import base64
 import json
 import tempfile
 from datetime import date
@@ -14,7 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 import numpy as np
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 
 from .. import config
 from ..data.models import NAVEL_MM, LayoutV1
@@ -173,6 +174,35 @@ def get_finger_path(session_id: str, finger: Literal["left", "right"] = "right")
         x_mm=np.round(pos[:, 0], 2).tolist(), y_mm=np.round(pos[:, 1], 2).tolist(), z_mm=np.round(pos[:, 2], 2).tolist(),
         force_n=np.round(baseline.finger_force(session, f), 4).tolist(),
         navel_mm=NAVEL_MM,
+    )
+
+
+@router.get("/sessions/{session_id}/pad_frames", response_model=schemas.PadFramesResponse)
+def get_pad_frames(session_id: str, max_frames: int = Query(600, ge=10, le=5000)) -> schemas.PadFramesResponse:
+    """Downsampled pad frames (rise above resting level, bytes) for animation."""
+    if _fake():
+        _check_fake_id(session_id)
+        return fake.pad_frames(session_id, max_frames)
+    session = store.load_session(session_id)
+    if session.readings is None:
+        raise HTTPException(status_code=404, detail=f"session {session_id} has no pressure pad data")
+    rise = baseline.pressure_rise(session)
+    step = max(1, -(-session.n_frames // max_frames))
+    idx = np.arange(0, session.n_frames, step)
+    sub = rise[idx]
+    vmax = float(np.percentile(sub, 99.5)) if sub.size else 0.0
+    if vmax <= 0:
+        vmax = float(sub.max()) if sub.size and sub.max() > 0 else 1.0
+    frames = np.round(255 * np.clip(sub / vmax, 0, 1)).astype(np.uint8)
+    t = session.timestamps[idx] - session.timestamps[0]
+    return schemas.PadFramesResponse(
+        session_id=session_id,
+        n_rows=LayoutV1.N_ROWS,
+        n_cols=LayoutV1.N_COLS,
+        timestamps_s=np.round(t, 4).tolist(),
+        vmax=round(vmax, 6),
+        units=PAD_UNITS,
+        frames_b64=base64.b64encode(frames.tobytes()).decode("ascii"),
     )
 
 

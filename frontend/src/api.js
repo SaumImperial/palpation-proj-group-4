@@ -67,6 +67,33 @@ export function getFingerPath(id, finger = 'right') {
   return getJson(`/sessions/${encodeURIComponent(id)}/path`, { finger });
 }
 
+export function getPadFrames(id, maxFrames = 600) {
+  return getJson(`/sessions/${encodeURIComponent(id)}/pad_frames`, { max_frames: maxFrames });
+}
+
+/** Decode a PadFramesResponse's bytes once; frame k is bytes[k*n .. (k+1)*n). */
+export function decodePadFrames(body) {
+  const bin = typeof atob === 'function' ? atob(body.frames_b64) : Buffer.from(body.frames_b64, 'base64').toString('binary');
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  const n = body.n_rows * body.n_cols;
+  return { ...body, bytes, frameSize: n, nFrames: body.timestamps_s.length };
+}
+
+/** Frame k as n_rows arrays of n_cols values in `units`. */
+export function padFrameGrid(decoded, k) {
+  const { bytes, n_rows: rows, n_cols: cols, vmax } = decoded;
+  const off = k * decoded.frameSize;
+  const scale = vmax / 255;
+  const grid = new Array(rows);
+  for (let r = 0; r < rows; r += 1) {
+    const row = new Array(cols);
+    for (let c = 0; c < cols; c += 1) row[c] = bytes[off + r * cols + c] * scale;
+    grid[r] = row;
+  }
+  return grid;
+}
+
 let meshPromise = null;
 /** The breast model surface (large, fetched once per page load). */
 export function getMesh() {

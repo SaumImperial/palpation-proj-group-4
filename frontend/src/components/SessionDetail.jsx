@@ -63,7 +63,7 @@ export default function SessionDetail({ sessionId, isDark }) {
 
       <FingerPathPlot sessionId={sessionId} isDark={isDark} hasTracking={s ? s.has_finger_tracking : undefined} />
 
-      <Path3DPlot sessionId={sessionId} isDark={isDark} hasTracking={s ? s.has_finger_tracking : undefined} />
+      <Path3DPlot sessionId={sessionId} isDark={isDark} hasTracking={s ? s.has_finger_tracking : undefined} hasPad={s ? s.has_pressure_pad : undefined} />
     </>
   );
 }

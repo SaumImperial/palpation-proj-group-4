@@ -96,6 +96,19 @@ def test_fake_mesh_is_consistent(fake_client):
     assert body["alignment"]["estimated"] is True and len(body["navel_mm"]) == 3
 
 
+def test_pad_frames_decode_to_grid(fake_client):
+    import base64
+
+    r = fake_client.get("/sessions/FAKE-012/pad_frames", params={"max_frames": 50})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    n = len(body["timestamps_s"])
+    assert 10 <= n <= 50 and body["n_rows"] == 44 and body["n_cols"] == 52
+    raw = base64.b64decode(body["frames_b64"])
+    assert len(raw) == n * 44 * 52 and max(raw) > 0
+    assert fake_client.get("/sessions/FAKE-012/pad_frames", params={"max_frames": 1}).status_code == 422
+
+
 def test_report_fields(fake_client):
     r = fake_client.get("/sessions/FAKE-001/report")
     assert r.status_code == 200

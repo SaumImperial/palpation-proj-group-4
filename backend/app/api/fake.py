@@ -7,6 +7,7 @@ can assert on shapes without flakiness. Nothing here touches ``data/``.
 
 from __future__ import annotations
 
+import base64
 import zlib
 from datetime import date, timedelta
 
@@ -20,6 +21,7 @@ from .schemas import (
     HeatmapResponse,
     MeshAlignment,
     MeshResponse,
+    PadFramesResponse,
     LumpContact,
     LumpOut,
     ParticipantOut,
@@ -209,6 +211,33 @@ def mesh() -> MeshResponse:
         vertices=[tuple(np.round(v, 1)) for v in verts],
         faces=faces,
         navel_mm=NAVEL_MM,
+    )
+
+
+def pad_frames(session_id: str, max_frames: int) -> PadFramesResponse:
+    """A pressing spot that wanders over the grid, with a soft bump at each press."""
+    rng = _rng(session_id, "pad_frames")
+    n_rows, n_cols = LayoutV1.N_ROWS, LayoutV1.N_COLS
+    n = _n_frames(session_id)
+    step = max(1, -(-n // max_frames))
+    idx = np.arange(0, n, step)
+    t = idx / SAMPLE_RATE_HZ
+    yy, xx = np.mgrid[0:n_rows, 0:n_cols]
+    cy = n_rows / 2 + (n_rows / 3) * np.sin(t / 9.0)
+    cx = n_cols / 2 + (n_cols / 2.6) * np.cos(t / 13.0)
+    amp = np.clip(np.sin(t / 1.3) ** 6 + 0.2 * rng.normal(0, 0.05, t.size), 0, 1)
+    frames = np.empty((t.size, n_rows * n_cols), dtype=np.uint8)
+    for k in range(t.size):
+        bump = amp[k] * np.exp(-(((yy - cy[k]) / 3.0) ** 2 + ((xx - cx[k]) / 3.5) ** 2) / 2)
+        frames[k] = np.round(255 * np.clip(bump, 0, 1)).astype(np.uint8).ravel()
+    return PadFramesResponse(
+        session_id=session_id,
+        n_rows=n_rows,
+        n_cols=n_cols,
+        timestamps_s=np.round(t, 4).tolist(),
+        vmax=1.0,
+        units="pad units",
+        frames_b64=base64.b64encode(frames.tobytes()).decode("ascii"),
     )
 
 

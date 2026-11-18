@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Plotly from 'plotly.js-dist-min';
 import createPlotlyComponent from 'react-plotly.js/factory';
-import { getFingerPath, getMesh } from '../api.js';
+import { decodePadFrames, getFingerPath, getMesh, getPadFrames, padFrameGrid } from '../api.js';
 import { formatDuration } from '../lib/format.js';
 import { useAsync } from '../lib/useAsync.js';
-import { baseLayout, chartTheme } from '../lib/theme.js';
+import { baseLayout, chartTheme, colorscale } from '../lib/theme.js';
 import { CONTACT_FORCE_N } from './FingerPathPlot.jsx';
 import SegmentedControl from './SegmentedControl.jsx';
 import StatePanel from './StatePanel.jsx';
@@ -50,7 +50,7 @@ function frameAt(timestamps, t) {
  * path. The trail and tip traces are updated imperatively with Plotly.restyle
  * so the 30k-face mesh is never re-rendered during playback.
  */
-export default function Path3DPlot({ sessionId, isDark, hasTracking }) {
+export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
   const [view, setView] = useState('both');
   const [showMesh, setShowMesh] = useState(true);
   const [showAllContacts, setShowAllContacts] = useState(false);
@@ -59,6 +59,11 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking }) {
   const fingers = view === 'both' ? FINGER_ORDER : [view];
   const paths = useAsync(() => Promise.all(fingers.map((f) => getFingerPath(sessionId, f))), [sessionId, view]);
   const mesh = useAsync(() => getMesh().catch((err) => (err.status === 404 ? null : Promise.reject(err))), []);
+  const pad = useAsync(
+    () => (hasPad === false ? Promise.resolve(null) : getPadFrames(sessionId).then(decodePadFrames).catch((err) => (err.status === 404 ? null : Promise.reject(err)))),
+    [sessionId, hasPad],
+  );
+  const padGdRef = useRef(null);
   const t = chartTheme(isDark);
 
   const gdRef = useRef(null); // Plotly graph div
@@ -173,6 +178,10 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking }) {
       if (el) el.textContent = `${force.toFixed(2)} N`;
     });
     if (indices.length) Plotly.restyle(gd, update, indices);
+    if (pad.data && padGdRef.current) {
+      const k = frameAt(pad.data.timestamps_s, time);
+      Plotly.restyle(padGdRef.current, { z: [padFrameGrid(pad.data, k)] }, [0]);
+    }
     if (clockRef.current) clockRef.current.textContent = formatDuration(time);
     if (scrubRef.current && document.activeElement !== scrubRef.current) scrubRef.current.value = String(time);
   };
@@ -208,7 +217,7 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking }) {
   useEffect(() => {
     const id = requestAnimationFrame(() => render(timeRef.current));
     return () => cancelAnimationFrame(id);
-  }, [traces]);
+  }, [traces, pad.data]);
   const seek = (value) => {
     timeRef.current = Math.min(Math.max(0, value), duration);
     render(timeRef.current);
@@ -273,6 +282,7 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking }) {
               </span>
             </div>
             {mesh.data === null && <p className="hint" style={{ margin: '0 0 0.5rem' }}>Breast model not loaded on this backend (run scripts/make_mesh.py); showing paths only.</p>}
+            <div className="sim-grid">
             <div className="plot-wrap">
               <Plot
                 data={traces}
@@ -295,10 +305,47 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking }) {
                     bgcolor: 'rgba(0,0,0,0)',
                   },
                 })}
-                config={{ displayModeBar: false, responsive: true }}
+                config={{ displayModeBar: false, responsive: true, scrollZoom: false }}
                 useResizeHandler
                 style={{ width: '100%', height: 540 }}
               />
+            </div>
+            <div className="sim-pad">
+              <h3>
+                Pressure pad <span className="hint">{pad.data ? 'live, rise above resting level' : hasPad === false ? 'no pad in this recording' : pad.loading ? 'loading…' : 'not available'}</span>
+              </h3>
+              {pad.data ? (
+                <Plot
+                  data={[
+                    {
+                      z: padFrameGrid(pad.data, 0),
+                      type: 'heatmap',
+                      colorscale: colorscale(t.ramp),
+                      zmin: 0,
+                      zmax: pad.data.vmax,
+                      zsmooth: 'best',
+                      showscale: false,
+                      hovertemplate: `row %{y}, col %{x}<br>%{z:.4f} ${pad.data.units}<extra></extra>`,
+                    },
+                  ]}
+                  onInitialized={(_, gd) => {
+                    padGdRef.current = gd;
+                  }}
+                  layout={baseLayout(isDark, {
+                    height: 300,
+                    margin: { l: 28, r: 8, t: 8, b: 28 },
+                    xaxis: { showgrid: false, zeroline: false, constrain: 'domain', tickfont: { size: 9 } },
+                    yaxis: { showgrid: false, zeroline: false, autorange: 'reversed', scaleanchor: 'x', scaleratio: 1, constrain: 'domain', tickfont: { size: 9 } },
+                  })}
+                  config={{ displayModeBar: false, responsive: true, scrollZoom: false }}
+                  useResizeHandler
+                  style={{ width: '100%', height: 300 }}
+                />
+              ) : (
+                <div className="sim-pad-empty">{hasPad === false ? 'This recording was made before the pad was added.' : 'Pad frames are not available for this session.'}</div>
+              )}
+              <p className="hint">The pad grid is 44 × 52 sensors; its placement on the model is not yet known, so it is shown flat.</p>
+            </div>
             </div>
           </>
         )}

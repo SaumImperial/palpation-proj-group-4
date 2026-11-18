@@ -10,6 +10,12 @@ def test_finger_force_clips_glitches():
     assert f.tolist() == [1, 2, 2, 3, 0, 0]
 
 
+def test_pressure_rise_is_nonnegative_and_offset_free():
+    s = _session(n=4)
+    rise = baseline.pressure_rise(s)
+    assert rise.shape == (4, 2288) and rise.min() >= 0 and rise.max() == 0.0
+
+
 def test_pad_summaries():
     s = _session(n=4)
     assert baseline.pad_total(s).shape == (4,)

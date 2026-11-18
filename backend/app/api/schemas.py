@@ -6,6 +6,7 @@ made in the same PR. Field names are snake_case on the wire.
 
 from __future__ import annotations
 
+import base64
 from datetime import date as Date
 from typing import Literal
 
@@ -157,6 +158,32 @@ class MeshResponse(BaseModel):
             raise ValueError("n_vertices / n_faces must match the arrays")
         if self.faces and max(max(f) for f in self.faces) >= self.n_vertices:
             raise ValueError("face index out of range")
+        return self
+
+
+class PadFramesResponse(BaseModel):
+    """GET /sessions/{id}/pad_frames?max_frames=600
+
+    Time-downsampled pressure pad frames for animation. ``frames_b64`` is
+    base64 of ``len(timestamps_s) * n_rows * n_cols`` unsigned bytes, frame by
+    frame, row-major; a byte ``b`` means ``b / 255 * vmax`` in ``units``.
+    Values are the rise above each sensor's resting level (see module B).
+    """
+
+    session_id: str
+    n_rows: int = Field(gt=0)
+    n_cols: int = Field(gt=0)
+    timestamps_s: list[float]
+    vmax: float = Field(ge=0, description="value mapped to byte 255")
+    units: str
+    encoding: Literal["base64-uint8"] = "base64-uint8"
+    frames_b64: str
+
+    @model_validator(mode="after")
+    def _size_matches(self) -> "PadFramesResponse":
+        expected = len(self.timestamps_s) * self.n_rows * self.n_cols
+        if len(base64.b64decode(self.frames_b64, validate=True)) != expected:
+            raise ValueError("frames_b64 must decode to n_frames * n_rows * n_cols bytes")
         return self
 
 
