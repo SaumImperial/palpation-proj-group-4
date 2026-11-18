@@ -1,0 +1,99 @@
+"""What is currently loaded on the server, with results cached per examination."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .core import DataError, config, io, metrics, processing
+
+
+@dataclass
+class ExamData:
+    exam: object
+    proc: processing.Processed
+    metrics: dict[str, float]
+    dwell: np.ndarray
+    first_touch: np.ndarray
+
+
+class Store:
+    def __init__(self, edition: str = "full"):
+        self.edition = edition          # "full" or "team"
+        self.dataset = None
+        self.version = config.DEFAULT_VERSION
+        self.path: Path | None = None
+        self.grid = None
+        self.notes: dict[str, str] = {}
+        self._cache: dict[tuple[str, bool], ExamData] = {}
+        self._tables: dict[bool, pd.DataFrame] = {}
+        self._pads: dict[tuple[str, bool], processing.PadProcessed] = {}
+
+    def open(self, path: Path | str, version: str | None = None) -> None:
+        """Load one version of the study folder, or a single CSV."""
+        path = Path(path)
+        version = version or self.version
+        if version not in config.VERSIONS:
+            raise DataError(f"'{version}' is not one of the data versions.",
+                            "Choose raw data, high force filtered or moving average.")
+        dataset = io.load_single(path) if path.is_file() else io.load_dataset(path, version)
+        self.path, self.version = path, dataset.exams[0].version or version
+        self.dataset = dataset
+        self.grid = metrics.CoverageGrid(dataset.geometry)
+        self.notes = io.load_notes(dataset.folder)
+        self._cache.clear()
+        self._tables.clear()
+        self._pads.clear()
+
+    def require(self):
+        if self.dataset is None:
+            raise DataError("No data is loaded yet.", "Click 'Open demo data' or choose your recordings.")
+        return self.dataset
+
+    def data(self, exam_id: str, trim: bool = False) -> ExamData:
+        dataset = self.require()
+        key = (exam_id, trim)
+        if key not in self._cache:
+            try:
+                exam = dataset.exam(exam_id)
+            except KeyError:
+                raise DataError(f"There is no examination called '{exam_id}'.",
+                                "It may belong to a folder that is no longer loaded. Reload the page.") from None
+            proc = processing.process(exam, dataset.geometry, trim)
+            self._cache[key] = ExamData(exam, proc, metrics.compute_metrics(proc, dataset.geometry, self.grid),
+                                        self.grid.dwell(proc.samples), self.grid.first_touch(proc.samples))
+        return self._cache[key]
+
+    def pad(self, exam_id: str, trim: bool = False) -> processing.PadProcessed:
+        """Processed pressure-pad frames. Only a few are kept because they are large."""
+        key = (exam_id, trim)
+        if key not in self._pads:
+            d = self.data(exam_id, trim)
+            if d.exam.pad_path is None:
+                raise DataError(f"'{exam_id}' has no pressure-pad data in this version.",
+                                "Try the moving-average version, which has pad data for every subject.")
+            raw = io.load_pad(d.exam.pad_path, self.dataset.geometry.pad)
+            while len(self._pads) >= config.PAD_CACHE_SIZE:
+                self._pads.pop(next(iter(self._pads)))
+            self._pads[key] = processing.process_pad(raw, d.proc.samples)
+        return self._pads[key]
+
+    def table(self, trim: bool = False) -> pd.DataFrame:
+        if trim not in self._tables:
+            rows = [metrics.table_row(d.exam, d.metrics)
+                    for d in (self.data(e.exam_id, trim) for e in self.require().exams)]
+            self._tables[trim] = pd.DataFrame(rows)
+        return self._tables[trim]
+
+    def senior_average(self, trim: bool = False) -> dict[str, float] | None:
+        return metrics.reference_average(self.table(trim), "senior")
+
+    def set_note(self, exam_id: str, text: str) -> None:
+        if text.strip():
+            self.notes[exam_id] = text
+        else:
+            self.notes.pop(exam_id, None)
+        io.save_notes(self.require().folder, self.notes)
