@@ -25,7 +25,7 @@ receive data through `Session` getters; `Session` fields are private.
 ## Stack
 
 - Backend: Python 3.11, FastAPI, NumPy, SciPy, pandas, scikit-learn, Pydantic (modules A, B, C)
-- Frontend: React + Vite + Plotly.js (module D)
+- Frontend: React + Vite (module D). Plotly.js for 2D charts; three.js via react-three-fiber + drei for the 3D palpation viewer (`frontend/src/components/Viewer3D.jsx`), which reads a shared playback clock in `useFrame` and never re-renders React per frame
 - Interface: JSON over HTTP. `backend/app/api/schemas.py` is the contract; a
   schema change and its `frontend/src/api.js` change go in the same PR.
 - Tests: pytest (`backend/tests/`), Vitest (`frontend/src/**/*.test.js`). CI runs both on every PR to `main`.

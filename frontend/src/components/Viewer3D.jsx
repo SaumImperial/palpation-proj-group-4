@@ -1,0 +1,320 @@
+import { useEffect, useMemo, useRef } from 'react';
+import * as THREE from 'three';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { ContactShadows, Html, Line, OrbitControls, OrthographicCamera } from '@react-three/drei';
+import { Line2, LineGeometry, LineMaterial } from 'three-stdlib';
+import { CONTACT_FORCE_N, DENT_RADIUS_MM, GLOW_DEPTH_MM, TRAIL_S, dentSkirt, frameAt, toWorld } from '../lib/playback.js';
+
+/*
+ * The 3D scene of the palpation viewer, in three.js via react-three-fiber.
+ * World units are millimetres in the tracker frame (see toWorld). Everything
+ * that moves reads the shared playback clock (timeRef) inside useFrame, so
+ * React never re-renders per frame.
+ */
+
+const COLORS = {
+  base: new THREE.Color('#c6cfd9'),
+  region: new THREE.Color('#dde4ec'),
+  palpated: new THREE.Color('#7fd3c6'),
+  glow: new THREE.Color('#ff8a4a'),
+};
+const TRAIL_POINTS = 90;
+const TIP_RADIUS = 6;
+
+function modelFrame(geom) {
+  const { wx, wy, wz } = geom;
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  for (let v = 0; v < wx.length; v += 1) {
+    lo[0] = Math.min(lo[0], wx[v]);
+    hi[0] = Math.max(hi[0], wx[v]);
+    lo[1] = Math.min(lo[1], wy[v]);
+    hi[1] = Math.max(hi[1], wy[v]);
+    lo[2] = Math.min(lo[2], wz[v]);
+    hi[2] = Math.max(hi[2], wz[v]);
+  }
+  const center = new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
+  const radius = Math.max(hi[0] - lo[0], hi[2] - lo[2]) / 2;
+  return { center, radius, floorY: lo[1] };
+}
+
+/** Presses at time t: [x, y, z] world positions of fingertips above the contact force. */
+function pressesAt(paths, time) {
+  const out = [];
+  paths.forEach((d) => {
+    const i = frameAt(d.timestamps_s, time);
+    if (d.force_n[i] >= CONTACT_FORCE_N) out.push(toWorld(d.x_mm[i], d.y_mm[i], d.z_mm[i]));
+  });
+  return out;
+}
+
+function TissueModel({ geom, paths, timeRef, dent, paint, opacity }) {
+  const { geometry, pos, col } = useMemo(() => {
+    const n = geom.wx.length;
+    const positions = new Float32Array(n * 3);
+    const colors = new Float32Array(n * 3);
+    for (let v = 0; v < n; v += 1) {
+      positions[3 * v] = geom.wx[v];
+      positions[3 * v + 1] = geom.wy[v];
+      positions[3 * v + 2] = geom.wz[v];
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    g.setIndex(new THREE.BufferAttribute(geom.index, 1));
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    return { geometry: g, pos: g.attributes.position, col: g.attributes.color };
+  }, [geom]);
+
+  const last = useRef({ time: NaN, pressed: false, key: '' });
+
+  useFrame(() => {
+    const time = timeRef.current;
+    const key = `${dent}|${paint}`;
+    const presses = dent ? pressesAt(paths, time) : [];
+    const changed = time !== last.current.time || key !== last.current.key;
+    if (!changed && !presses.length && !last.current.pressed) return;
+    last.current = { time, pressed: presses.length > 0, key };
+
+    const { wx, wy, wz, firstContact, region } = geom;
+    const p = pos.array;
+    const c = col.array;
+    const n = wx.length;
+    const tmp = new THREE.Color();
+    for (let v = 0; v < n; v += 1) {
+      p[3 * v + 1] = wy[v];
+      const base = paint && firstContact[v] <= time ? COLORS.palpated : region && region[v] ? COLORS.region : COLORS.base;
+      c[3 * v] = base.r;
+      c[3 * v + 1] = base.g;
+      c[3 * v + 2] = base.b;
+    }
+    const R2 = DENT_RADIUS_MM * DENT_RADIUS_MM;
+    for (const [fx, fy, fz] of presses) {
+      for (let v = 0; v < n; v += 1) {
+        const dx = wx[v] - fx;
+        const dz = wz[v] - fz;
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= R2 || wy[v] <= fy) continue;
+        const allowed = fy + (wy[v] - fy) * dentSkirt(Math.sqrt(d2));
+        if (allowed < p[3 * v + 1]) p[3 * v + 1] = allowed;
+        const glow = Math.min(1, (wy[v] - allowed) / GLOW_DEPTH_MM);
+        tmp.setRGB(c[3 * v], c[3 * v + 1], c[3 * v + 2]).lerp(COLORS.glow, glow);
+        c[3 * v] = tmp.r;
+        c[3 * v + 1] = tmp.g;
+        c[3 * v + 2] = tmp.b;
+      }
+    }
+    pos.needsUpdate = true;
+    col.needsUpdate = true;
+    geometry.computeVertexNormals();
+  });
+
+  return (
+    <mesh geometry={geometry} castShadow receiveShadow>
+      <meshPhysicalMaterial
+        vertexColors
+        roughness={0.58}
+        metalness={0}
+        clearcoat={0.18}
+        clearcoatRoughness={0.6}
+        sheen={0.5}
+        sheenRoughness={0.85}
+        sheenColor="#f3d9cc"
+        transparent={opacity < 1}
+        opacity={opacity}
+        depthWrite={opacity >= 1}
+        side={opacity < 1 ? THREE.FrontSide : THREE.FrontSide}
+      />
+    </mesh>
+  );
+}
+
+function FingerActor({ path, color, timeRef }) {
+  const { size } = useThree();
+  const tipRef = useRef();
+  const matRef = useRef();
+  const last = useRef(NaN);
+  const bg = useMemo(() => new THREE.Color('#0e1826'), []);
+  const colorObj = useMemo(() => new THREE.Color(color), [color]);
+
+  const trail = useMemo(() => {
+    const g = new LineGeometry();
+    g.setPositions(new Float32Array(TRAIL_POINTS * 3));
+    g.setColors(new Float32Array(TRAIL_POINTS * 3));
+    const m = new LineMaterial({ linewidth: 4, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false });
+    const l = new Line2(g, m);
+    l.frustumCulled = false;
+    return l;
+  }, []);
+
+  useEffect(() => {
+    trail.material.resolution.set(size.width, size.height);
+  }, [trail, size.width, size.height]);
+
+  useEffect(() => () => {
+    trail.geometry.dispose();
+    trail.material.dispose();
+  }, [trail]);
+
+  useFrame(() => {
+    const time = timeRef.current;
+    if (time === last.current) return;
+    last.current = time;
+    const i = frameAt(path.timestamps_s, time);
+    const i0 = frameAt(path.timestamps_s, time - TRAIL_S);
+    const [tx, ty, tz] = toWorld(path.x_mm[i], path.y_mm[i], path.z_mm[i]);
+    if (tipRef.current) tipRef.current.position.set(tx, ty, tz);
+    const pressing = path.force_n[i] >= CONTACT_FORCE_N;
+    if (matRef.current) matRef.current.emissiveIntensity = pressing ? 0.9 : 0.08;
+    if (tipRef.current) tipRef.current.scale.setScalar(pressing ? 1.35 : 1);
+
+    // Resample the last TRAIL_S seconds onto TRAIL_POINTS points, fading towards the background.
+    const span = Math.max(1, i - i0);
+    const posBuf = trail.geometry.attributes.instanceStart.data;
+    const colBuf = trail.geometry.attributes.instanceColorStart.data;
+    const P = posBuf.array;
+    const C = colBuf.array;
+    for (let k = 0; k < TRAIL_POINTS - 1; k += 1) {
+      const a = i0 + Math.floor((span * k) / (TRAIL_POINTS - 1));
+      const b = i0 + Math.floor((span * (k + 1)) / (TRAIL_POINTS - 1));
+      const [ax, ay, az] = toWorld(path.x_mm[a], path.y_mm[a], path.z_mm[a]);
+      const [bx, by, bz] = toWorld(path.x_mm[b], path.y_mm[b], path.z_mm[b]);
+      P[6 * k] = ax;
+      P[6 * k + 1] = ay;
+      P[6 * k + 2] = az;
+      P[6 * k + 3] = bx;
+      P[6 * k + 4] = by;
+      P[6 * k + 5] = bz;
+      const fa = (k / (TRAIL_POINTS - 1)) ** 1.5;
+      const fb = ((k + 1) / (TRAIL_POINTS - 1)) ** 1.5;
+      const ca = bg.clone().lerp(colorObj, fa);
+      const cb = bg.clone().lerp(colorObj, fb);
+      C[6 * k] = ca.r;
+      C[6 * k + 1] = ca.g;
+      C[6 * k + 2] = ca.b;
+      C[6 * k + 3] = cb.r;
+      C[6 * k + 4] = cb.g;
+      C[6 * k + 5] = cb.b;
+    }
+    posBuf.needsUpdate = true;
+    colBuf.needsUpdate = true;
+  });
+
+  return (
+    <>
+      <primitive object={trail} />
+      <mesh ref={tipRef} castShadow>
+        <sphereGeometry args={[TIP_RADIUS, 24, 24]} />
+        <meshStandardMaterial ref={matRef} color={color} emissive={color} emissiveIntensity={0.08} roughness={0.35} metalness={0.05} />
+      </mesh>
+    </>
+  );
+}
+
+function StaticPaths({ paths, colors, showContacts }) {
+  const items = useMemo(
+    () =>
+      paths.map((d, idx) => {
+        const pts = [];
+        const contacts = [];
+        for (let i = 0; i < d.x_mm.length; i += 1) {
+          const w = toWorld(d.x_mm[i], d.y_mm[i], d.z_mm[i]);
+          pts.push(w);
+          if (d.force_n[i] >= CONTACT_FORCE_N) contacts.push(...w);
+        }
+        return { pts, contacts: new Float32Array(contacts), color: colors[idx] };
+      }),
+    [paths, colors.join()],
+  );
+  return items.map((it, idx) => (
+    <group key={idx}>
+      <Line points={it.pts} color={it.color} lineWidth={1} transparent opacity={0.16} depthWrite={false} />
+      {showContacts && it.contacts.length > 0 && (
+        <points>
+          <bufferGeometry>
+            <bufferAttribute attach="attributes-position" array={it.contacts} count={it.contacts.length / 3} itemSize={3} />
+          </bufferGeometry>
+          <pointsMaterial color={it.color} size={2.5} sizeAttenuation transparent opacity={0.6} depthWrite={false} />
+        </points>
+      )}
+    </group>
+  ));
+}
+
+function Navel({ position }) {
+  return (
+    <group position={position}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[4, 6, 32]} />
+        <meshBasicMaterial color="#dfe7f0" transparent opacity={0.9} side={THREE.DoubleSide} />
+      </mesh>
+      <Html position={[0, 0, 10]} center style={{ pointerEvents: 'none' }}>
+        <span className="viewer-label">navel</span>
+      </Html>
+    </group>
+  );
+}
+
+const PRESETS = {
+  // examiner's view: from above, slightly towards the feet so the head sits at the top
+  front: { dir: [0.03, 1, 0] },
+  oblique: { dir: [0.6, 0.8, 0.7] },
+  side: { dir: [0.05, 0.22, 1] },
+};
+
+function CameraRig({ preset, zoomReq, frame }) {
+  const { camera, size, controls } = useThree();
+  const applied = useRef(null);
+  useEffect(() => {
+    const { center, radius } = frame;
+    const d = new THREE.Vector3(...PRESETS[preset].dir).normalize().multiplyScalar(radius * 4);
+    camera.position.copy(center).add(d);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(center);
+    camera.zoom = Math.min(size.width, size.height) / (radius * 2.25);
+    camera.near = 1;
+    camera.far = radius * 20;
+    camera.updateProjectionMatrix();
+    if (controls) {
+      controls.target.copy(center);
+      controls.update();
+    }
+    applied.current = preset;
+  }, [preset, frame, camera, controls]);
+  useEffect(() => {
+    if (!zoomReq.n) return;
+    camera.zoom *= zoomReq.factor;
+    camera.updateProjectionMatrix();
+  }, [zoomReq]);
+  return null;
+}
+
+export default function Viewer3D({ geom, paths, colors, navel, timeRef, showMesh, dent, paint, showContacts, preset, zoomReq, opacity = 1 }) {
+  const frame = useMemo(() => (geom ? modelFrame(geom) : { center: new THREE.Vector3(0, 80, 0), radius: 220, floorY: -5 }), [geom]);
+  const navelWorld = useMemo(() => toWorld(navel[0], navel[1], navel[2]), [navel.join()]);
+  return (
+    <Canvas
+      shadows
+      gl={{ alpha: true, antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
+      style={{ background: 'transparent' }}
+      dpr={[1, 2]}
+    >
+      <OrthographicCamera makeDefault position={[0, 800, 0]} near={1} far={5000} zoom={1.5} />
+      <CameraRig preset={preset} zoomReq={zoomReq} frame={frame} />
+      <OrbitControls makeDefault enableZoom={false} enablePan enableDamping dampingFactor={0.12} minPolarAngle={0} maxPolarAngle={Math.PI * 0.95} />
+
+      <hemisphereLight args={['#eef3f8', '#1b2430', 0.75]} />
+      <directionalLight position={[250, 700, 350]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-camera-left={-380} shadow-camera-right={380} shadow-camera-top={380} shadow-camera-bottom={-380} shadow-camera-near={50} shadow-camera-far={2000} />
+      <directionalLight position={[-400, 300, -300]} intensity={0.45} color="#cfe0ff" />
+
+      {geom && showMesh && <TissueModel geom={geom} paths={paths} timeRef={timeRef} dent={dent} paint={paint} opacity={opacity} />}
+      <StaticPaths paths={paths} colors={colors} showContacts={showContacts} />
+      {paths.map((d, idx) => (
+        <FingerActor key={`${d.finger}-${colors[idx]}`} path={d} color={colors[idx]} timeRef={timeRef} />
+      ))}
+      <Navel position={navelWorld} />
+      <ContactShadows position={[frame.center.x, frame.floorY - 1, frame.center.z]} scale={frame.radius * 3.2} blur={2.4} far={160} opacity={0.5} frames={1} resolution={512} />
+    </Canvas>
+  );
+}

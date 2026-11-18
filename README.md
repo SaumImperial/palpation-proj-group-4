@@ -33,7 +33,7 @@ backend/app/{main.py, config.py, data/, processing/, analysis/, api/}
 backend/tests/              pytest
 backend/pyproject.toml
 frontend/src/{components/, api.js, App.jsx}
-frontend/package.json       React + Vite + Plotly.js, Vitest
+frontend/package.json       React + Vite, Plotly.js (2D charts), three.js via react-three-fiber (3D viewer), Vitest
 data/{raw/, processed/, sample/, metadata.csv}
 scripts/make_sample_data.py
 .github/workflows/ci.yml    pytest + vitest on every PR to main

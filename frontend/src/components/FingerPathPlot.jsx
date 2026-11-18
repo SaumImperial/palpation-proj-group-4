@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import Plotly from 'plotly.js-dist-min';
 import createPlotlyComponent from 'react-plotly.js/factory';
 import { getFingerPath } from '../api.js';
+import { CONTACT_FORCE_N } from '../lib/playback.js';
 import { useAsync } from '../lib/useAsync.js';
 import { baseLayout, chartTheme, colorscale } from '../lib/theme.js';
 import SegmentedControl from './SegmentedControl.jsx';
@@ -15,7 +16,7 @@ const FINGERS = [
 ];
 
 /** Force above which a frame counts as contact (same spirit as the processing baseline). */
-export const CONTACT_FORCE_N = 0.5;
+export { CONTACT_FORCE_N };
 
 /**
  * Top view of the model in the trakSTAR frame: z runs across the body (plot x),
