@@ -30,7 +30,7 @@ const FINGER_ORDER = ['left', 'right']; // fixed categorical order: left = serie
  * panel. The 3D scene itself is Viewer3D (three.js); it reads the shared
  * clock (timeRef) every frame, so playback never re-renders React.
  */
-export default function Path3DPlot({ sessionId, hasTracking, hasPad }) {
+export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
   const [view, setView] = useState('both');
   const [showMesh, setShowMesh] = useState(true);
   const [showAllContacts, setShowAllContacts] = useState(false);
@@ -50,7 +50,7 @@ export default function Path3DPlot({ sessionId, hasTracking, hasPad }) {
     () => (hasPad === false ? Promise.resolve(null) : getPadFrames(sessionId).then(decodePadFrames).catch((err) => (err.status === 404 ? null : Promise.reject(err)))),
     [sessionId, hasPad],
   );
-  const t = chartTheme(true); // the viewer is always dark, like a radiology workstation
+  const t = chartTheme(isDark); // follows the page theme
 
   const timeRef = useRef(0);
   const rafRef = useRef(0);
@@ -246,7 +246,7 @@ export default function Path3DPlot({ sessionId, hasTracking, hasPad }) {
                 ))}
               </span>
             </div>
-            <ForceTimeline ref={timelineRef} series={paths.data} duration={duration} colors={colors} onSeek={(v) => { setPlaying(false); seek(v); }} />
+            <ForceTimeline ref={timelineRef} series={paths.data} duration={duration} colors={colors} isDark={isDark} onSeek={(v) => { setPlaying(false); seek(v); }} />
             {mesh.data === null && <p className="hint" style={{ margin: '0 0 0.5rem' }}>Breast model not loaded on this backend (run scripts/make_mesh.py); showing paths only.</p>}
             <div className="sim-grid">
               <div className="viewer-canvas">
@@ -263,6 +263,7 @@ export default function Path3DPlot({ sessionId, hasTracking, hasPad }) {
                   preset={camera}
                   zoomReq={zoomReq}
                   opacity={translucent ? 0.28 : 1}
+                  isDark={isDark}
                 />
               </div>
               <div className="sim-pad">
@@ -289,7 +290,7 @@ export default function Path3DPlot({ sessionId, hasTracking, hasPad }) {
                     onPurge={() => {
                       padGdRef.current = null;
                     }}
-                    layout={baseLayout(true, {
+                    layout={baseLayout(isDark, {
                       height: 300,
                       margin: { l: 28, r: 8, t: 8, b: 28 },
                       xaxis: { showgrid: false, zeroline: false, constrain: 'domain', tickfont: { size: 9 } },

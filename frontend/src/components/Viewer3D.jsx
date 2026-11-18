@@ -130,12 +130,12 @@ function TissueModel({ geom, paths, timeRef, dent, paint, opacity }) {
   );
 }
 
-function FingerActor({ path, color, timeRef }) {
+function FingerActor({ path, color, timeRef, surface }) {
   const { size } = useThree();
   const tipRef = useRef();
   const matRef = useRef();
   const last = useRef(NaN);
-  const bg = useMemo(() => new THREE.Color('#0e1826'), []);
+  const bg = useMemo(() => new THREE.Color(surface), [surface]);
   const colorObj = useMemo(() => new THREE.Color(color), [color]);
 
   const trail = useMemo(() => {
@@ -290,7 +290,8 @@ function CameraRig({ preset, zoomReq, frame }) {
   return null;
 }
 
-export default function Viewer3D({ geom, paths, colors, navel, timeRef, showMesh, dent, paint, showContacts, preset, zoomReq, opacity = 1 }) {
+export default function Viewer3D({ geom, paths, colors, navel, timeRef, showMesh, dent, paint, showContacts, preset, zoomReq, opacity = 1, isDark = false }) {
+  const surface = isDark ? '#1a1a19' : '#fcfcfb'; // page surface colours (styles.css)
   const frame = useMemo(() => (geom ? modelFrame(geom) : { center: new THREE.Vector3(0, 80, 0), radius: 220, floorY: -5 }), [geom]);
   const navelWorld = useMemo(() => toWorld(navel[0], navel[1], navel[2]), [navel.join()]);
   return (
@@ -304,17 +305,17 @@ export default function Viewer3D({ geom, paths, colors, navel, timeRef, showMesh
       <CameraRig preset={preset} zoomReq={zoomReq} frame={frame} />
       <OrbitControls makeDefault enableZoom={false} enablePan enableDamping dampingFactor={0.12} minPolarAngle={0} maxPolarAngle={Math.PI * 0.95} />
 
-      <hemisphereLight args={['#eef3f8', '#1b2430', 0.75]} />
+      <hemisphereLight args={isDark ? ['#eef3f8', '#1b2430', 0.75] : ['#ffffff', '#b8c0c8', 0.85]} />
       <directionalLight position={[250, 700, 350]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-camera-left={-380} shadow-camera-right={380} shadow-camera-top={380} shadow-camera-bottom={-380} shadow-camera-near={50} shadow-camera-far={2000} />
       <directionalLight position={[-400, 300, -300]} intensity={0.45} color="#cfe0ff" />
 
       {geom && showMesh && <TissueModel geom={geom} paths={paths} timeRef={timeRef} dent={dent} paint={paint} opacity={opacity} />}
       <StaticPaths paths={paths} colors={colors} showContacts={showContacts} />
       {paths.map((d, idx) => (
-        <FingerActor key={`${d.finger}-${colors[idx]}`} path={d} color={colors[idx]} timeRef={timeRef} />
+        <FingerActor key={`${d.finger}-${colors[idx]}`} path={d} color={colors[idx]} timeRef={timeRef} surface={surface} />
       ))}
       <Navel position={navelWorld} />
-      <ContactShadows position={[frame.center.x, frame.floorY - 1, frame.center.z]} scale={frame.radius * 3.2} blur={2.4} far={160} opacity={0.5} frames={1} resolution={512} />
+      <ContactShadows position={[frame.center.x, frame.floorY - 1, frame.center.z]} scale={frame.radius * 3.2} blur={2.4} far={160} opacity={isDark ? 0.5 : 0.35} frames={1} resolution={512} />
     </Canvas>
   );
 }

@@ -9,7 +9,9 @@ const PAD = { l: 4, r: 4, t: 6, b: 4 };
  * cursor. Click or drag to seek. The cursor is drawn on its own canvas so the
  * curves are painted once per session.
  */
-const ForceTimeline = forwardRef(function ForceTimeline({ series, duration, colors, onSeek }, ref) {
+const ForceTimeline = forwardRef(function ForceTimeline({ series, duration, colors, onSeek, isDark = false }, ref) {
+  const ink = isDark ? 'rgba(240,239,236,0.85)' : 'rgba(11,11,11,0.75)';
+  const faint = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)';
   const curvesRef = useRef(null);
   const cursorRef = useRef(null);
   const timeRef = useRef(0);
@@ -23,7 +25,7 @@ const ForceTimeline = forwardRef(function ForceTimeline({ series, duration, colo
     ctx.clearRect(0, 0, w, h);
     if (!duration) return;
     const x = PAD.l + ((w - PAD.l - PAD.r) * timeRef.current) / duration;
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.strokeStyle = ink;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(x, PAD.t - 3);
@@ -57,7 +59,7 @@ const ForceTimeline = forwardRef(function ForceTimeline({ series, duration, colo
       const fmax = Math.max(1, ...series.map((s) => Math.max(...s.force_n)));
       const ymax = Math.min(fmax, 6); // clip the rare spikes so presses stay readable
       // contact threshold line
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.strokeStyle = faint;
       ctx.lineWidth = 1;
       const yThr = PAD.t + plotH * (1 - CONTACT_FORCE_N / ymax);
       ctx.beginPath();
@@ -86,7 +88,7 @@ const ForceTimeline = forwardRef(function ForceTimeline({ series, duration, colo
     const ro = new ResizeObserver(draw);
     ro.observe(c);
     return () => ro.disconnect();
-  }, [series, duration, colors.join()]);
+  }, [series, duration, colors.join(), isDark]);
 
   const seekFromEvent = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
