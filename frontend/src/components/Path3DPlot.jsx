@@ -6,6 +6,7 @@ import { formatDuration } from '../lib/format.js';
 import { useAsync } from '../lib/useAsync.js';
 import { baseLayout, chartTheme, colorscale } from '../lib/theme.js';
 import { CONTACT_FORCE_N } from './FingerPathPlot.jsx';
+import ForceTimeline from './ForceTimeline.jsx';
 import SegmentedControl from './SegmentedControl.jsx';
 import StatePanel from './StatePanel.jsx';
 
@@ -28,6 +29,15 @@ const TIP_SIZE = 7;
 const TIP_SIZE_CONTACT = 12;
 const MODEL_COLOR = '#aac4dc'; // cool grey-blue, radiology-viewer look
 const MODEL_OPACITY = 0.55;
+// mesh intensity: 0 = untouched tissue, PALPATED_LEVEL = already palpated, 1 = being pressed now
+const PALPATED_LEVEL = 0.45;
+const MESH_COLORSCALE = [
+  [0, MODEL_COLOR],
+  [PALPATED_LEVEL, '#7fd3c6'],
+  [1, '#ff9a5c'],
+];
+const GLOW_DEPTH_MM = 25; // dent depth shown as full glow
+const PALPATED_RADIUS_MM = 12; // a press marks the tissue within this radius as palpated
 const FINGER_RADIUS_MM = 9; // flat core of the dent under the fingertip
 const DENT_RADIUS_MM = 34; // where the dent skirt rejoins the surface
 const CAMERAS = {
@@ -68,6 +78,8 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
   const [speed, setSpeed] = useState(4);
   const [dent, setDent] = useState(true);
   const [camera, setCamera] = useState('front');
+  const [paint, setPaint] = useState(true);
+  const timelineRef = useRef(null);
   const fingers = view === 'both' ? FINGER_ORDER : [view];
   const paths = useAsync(() => Promise.all(fingers.map((f) => getFingerPath(sessionId, f))), [sessionId, view]);
   const mesh = useAsync(() => getMesh().catch((err) => (err.status === 404 ? null : Promise.reject(err))), []);
@@ -107,7 +119,11 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
         i: m.faces.map((f) => f[0]),
         j: m.faces.map((f) => f[1]),
         k: m.faces.map((f) => f[2]),
-        color: MODEL_COLOR,
+        intensity: new Array(m.vertices.length).fill(0),
+        colorscale: MESH_COLORSCALE,
+        cmin: 0,
+        cmax: 1,
+        showscale: false,
         opacity: MODEL_OPACITY,
         flatshading: false,
         lighting: { ambient: 0.6, diffuse: 0.6, specular: 0.15, roughness: 0.7, fresnel: 0.25 },
@@ -179,9 +195,49 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
       return;
     }
     const vs = mesh.data.vertices;
-    meshGeomRef.current = { px: vs.map((v) => v[2] + offset[2]), py: vs.map((v) => v[0] + offset[0]), z0: vs.map((v) => v[1] + offset[1]) };
+    const px = vs.map((v) => v[2] + offset[2]);
+    const py = vs.map((v) => v[0] + offset[0]);
+    const z0 = vs.map((v) => v[1] + offset[1]);
+    // When was each vertex first palpated? Spatial hash over the top view, then
+    // one pass over the contact frames of the fingers shown.
+    const cell = PALPATED_RADIUS_MM;
+    const buckets = new Map();
+    for (let v = 0; v < px.length; v += 1) {
+      const key = `${Math.floor(px[v] / cell)},${Math.floor(py[v] / cell)}`;
+      let b = buckets.get(key);
+      if (!b) buckets.set(key, (b = []));
+      b.push(v);
+    }
+    const firstContact = new Float32Array(px.length).fill(Infinity);
+    if (paths.data) {
+      const r2 = PALPATED_RADIUS_MM * PALPATED_RADIUS_MM;
+      paths.data.forEach((d) => {
+        for (let i = 0; i < d.force_n.length; i += 1) {
+          if (d.force_n[i] < CONTACT_FORCE_N) continue;
+          const fx = d.z_mm[i];
+          const fy = d.x_mm[i];
+          const fz = d.y_mm[i];
+          const t = d.timestamps_s[i];
+          const cx = Math.floor(fx / cell);
+          const cy = Math.floor(fy / cell);
+          for (let a = -1; a <= 1; a += 1) {
+            for (let b = -1; b <= 1; b += 1) {
+              const bucket = buckets.get(`${cx + a},${cy + b}`);
+              if (!bucket) continue;
+              for (const v of bucket) {
+                if (firstContact[v] <= t) continue;
+                const dx = px[v] - fx;
+                const dy = py[v] - fy;
+                if (dx * dx + dy * dy <= r2 && z0[v] >= fz - 10) firstContact[v] = t;
+              }
+            }
+          }
+        }
+      });
+    }
+    meshGeomRef.current = { px, py, z0, firstContact };
     dentedRef.current = false;
-  }, [mesh.data, offsetKey]);
+  }, [mesh.data, offsetKey, paths.data]);
 
   // ---- imperative playback ----
   const render = (time) => {
@@ -217,10 +273,12 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
           if (d.force_n[i] >= CONTACT_FORCE_N) presses.push([d.z_mm[i], d.x_mm[i], d.y_mm[i]]);
         });
       }
-      if (presses.length || dentedRef.current) {
-        const { px, py, z0 } = geom;
+      if (presses.length || dentedRef.current || paint) {
+        const { px, py, z0, firstContact } = geom;
         const z = z0.slice();
+        const intensity = new Array(z.length);
         const R2 = DENT_RADIUS_MM * DENT_RADIUS_MM;
+        for (let v = 0; v < z.length; v += 1) intensity[v] = paint && firstContact[v] <= time ? PALPATED_LEVEL : 0;
         for (const [fx, fy, fz] of presses) {
           for (let v = 0; v < z.length; v += 1) {
             const dx = px[v] - fx;
@@ -232,9 +290,12 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
             s = s <= 0 ? 0 : s >= 1 ? 1 : s * s * (3 - 2 * s);
             const allowed = fz + (z0[v] - fz) * s;
             if (allowed < z[v]) z[v] = allowed;
+            const glow = Math.min(1, (z0[v] - allowed) / GLOW_DEPTH_MM);
+            const level = PALPATED_LEVEL + (1 - PALPATED_LEVEL) * glow;
+            if (level > intensity[v]) intensity[v] = level;
           }
         }
-        Plotly.restyle(gd, { z: [z] }, [0]);
+        Plotly.restyle(gd, { z: [z], intensity: [intensity] }, [0]);
         dentedRef.current = presses.length > 0;
       }
     }
@@ -243,6 +304,7 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
       Plotly.restyle(padGdRef.current, { z: [padFrameGrid(pad.data, k)] }, [0]);
     }
     if (clockRef.current) clockRef.current.textContent = formatDuration(time);
+    if (timelineRef.current) timelineRef.current.setTime(time);
     if (scrubRef.current && document.activeElement !== scrubRef.current) scrubRef.current.value = String(time);
   };
 
@@ -263,7 +325,7 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
     };
     rafRef.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [playing, speed, duration, traces, dent]);
+  }, [playing, speed, duration, traces, dent, paint]);
 
   useEffect(() => {
     timeRef.current = 0;
@@ -277,19 +339,28 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
   useEffect(() => {
     const id = requestAnimationFrame(() => render(timeRef.current));
     return () => cancelAnimationFrame(id);
-  }, [traces, pad.data, dent]);
+  }, [traces, pad.data, dent, paint]);
+  const relayoutCamera = (cam) => {
+    const gd = gdRef.current;
+    if (!gd || !gd._fullLayout) return;
+    try {
+      Plotly.relayout(gd, { 'scene.camera': cam });
+    } catch {
+      /* plot being rebuilt; the layout prop carries the camera anyway */
+    }
+  };
+  const zoomBy = (factor) => {
+    const gd = gdRef.current;
+    const cur = gd && gd._fullLayout && gd._fullLayout.scene ? gd._fullLayout.scene.camera : CAMERAS[camera];
+    const c = cur.center || { x: 0, y: 0, z: 0 };
+    const eye = { x: c.x + (cur.eye.x - c.x) * factor, y: c.y + (cur.eye.y - c.y) * factor, z: c.z + (cur.eye.z - c.z) * factor };
+    relayoutCamera({ ...cur, eye });
+  };
   const cameraRef = useRef(camera);
   useEffect(() => {
     if (cameraRef.current === camera) return; // initial camera comes from the layout
     cameraRef.current = camera;
-    const gd = gdRef.current;
-    if (gd && gd._fullLayout) {
-      try {
-        Plotly.relayout(gd, { 'scene.camera': CAMERAS[camera] });
-      } catch {
-        /* plot being rebuilt; the layout prop carries the camera anyway */
-      }
-    }
+    relayoutCamera(CAMERAS[camera]);
   }, [camera]);
 
   const seek = (value) => {
@@ -330,7 +401,13 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
           />
           <SegmentedControl options={[{ value: 'off', label: 'Hide contacts' }, { value: 'on', label: 'All contacts' }]} value={showAllContacts ? 'on' : 'off'} onChange={(v) => setShowAllContacts(v === 'on')} label="Contact frames" />
           <SegmentedControl options={[{ value: 'on', label: 'Tissue dents' }, { value: 'off', label: 'Rigid' }]} value={dent ? 'on' : 'off'} onChange={(v) => setDent(v === 'on')} label="Tissue deformation" />
+          <SegmentedControl options={[{ value: 'on', label: 'Paint palpated' }, { value: 'off', label: 'Plain' }]} value={paint ? 'on' : 'off'} onChange={(v) => setPaint(v === 'on')} label="Palpated area tint" />
           <SegmentedControl options={[{ value: 'front', label: 'Front' }, { value: 'oblique', label: 'Oblique' }, { value: 'side', label: 'Side' }]} value={camera} onChange={setCamera} label="Camera" />
+          <span className="zoom-group" role="group" aria-label="Zoom">
+            <button type="button" className="btn small" onClick={() => zoomBy(0.8)} aria-label="Zoom in">+</button>
+            <button type="button" className="btn small" onClick={() => zoomBy(1.25)} aria-label="Zoom out">−</button>
+            <button type="button" className="btn small" onClick={() => relayoutCamera(CAMERAS[camera])} aria-label="Reset view">Fit</button>
+          </span>
         </div>
       </div>
       <StatePanel {...paths} skeletonHeight={560} unavailableText="The 3D path for this recording is not available yet." notFoundText={hasTracking === false ? 'This recording has no finger tracking.' : 'No path data for this recording.'}>
@@ -357,6 +434,7 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
                 ))}
               </span>
             </div>
+            <ForceTimeline ref={timelineRef} series={paths.data} duration={duration} colors={fingers.map((f) => t.series[FINGER_ORDER.indexOf(f)])} onSeek={(v) => { setPlaying(false); seek(v); }} />
             {mesh.data === null && <p className="hint" style={{ margin: '0 0 0.5rem' }}>Breast model not loaded on this backend (run scripts/make_mesh.py); showing paths only.</p>}
             <div className="sim-grid">
             <div className="plot-wrap">

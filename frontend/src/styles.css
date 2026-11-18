@@ -832,3 +832,23 @@ dialog.upload::backdrop {
   border-color: var(--border);
   color: var(--muted);
 }
+
+.force-timeline {
+  position: relative;
+  height: 56px;
+  margin: 0 0 0.6rem;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  user-select: none;
+}
+.force-timeline canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  display: block;
+}
+.zoom-group {
+  display: inline-flex;
+  gap: 0.25rem;
+}
