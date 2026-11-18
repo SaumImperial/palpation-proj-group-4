@@ -16,7 +16,7 @@ import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from .. import config
-from ..data.models import LayoutV1
+from ..data.models import NAVEL_MM, LayoutV1
 from ..processing import baseline
 from . import fake, schemas, store
 
@@ -152,6 +152,26 @@ def get_pressure_series(
     return schemas.PressureSeriesResponse(
         session_id=session_id, source=source,
         timestamps_s=np.round(t, 4).tolist(), pressure=np.round(values, 5).tolist(), units=units,
+    )
+
+
+@router.get("/sessions/{session_id}/path", response_model=schemas.FingerPathResponse)
+def get_finger_path(session_id: str, finger: Literal["left", "right"] = "right") -> schemas.FingerPathResponse:
+    if _fake():
+        _check_fake_id(session_id)
+        return fake.finger_path(session_id, finger)
+    session = store.load_session(session_id)
+    if session.finger_positions is None:
+        raise HTTPException(status_code=404, detail=f"session {session_id} has no finger tracking")
+    f = 0 if finger == "left" else 1
+    pos = session.finger_positions[:, f, :]
+    t = session.timestamps - session.timestamps[0]
+    return schemas.FingerPathResponse(
+        session_id=session_id, finger=finger,
+        timestamps_s=np.round(t, 4).tolist(),
+        x_mm=np.round(pos[:, 0], 2).tolist(), y_mm=np.round(pos[:, 1], 2).tolist(), z_mm=np.round(pos[:, 2], 2).tolist(),
+        force_n=np.round(baseline.finger_force(session, f), 4).tolist(),
+        navel_mm=NAVEL_MM,
     )
 
 

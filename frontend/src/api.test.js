@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { API_URL, getPressureSeries, listSessions } from './api.js';
+import { API_URL, getFingerPath, getPressureSeries, listSessions } from './api.js';
 
 function mockFetch(body, ok = true, status = 200) {
   const fn = vi.fn(async () => ({ ok, status, statusText: ok ? 'OK' : 'Error', json: async () => body }));
@@ -23,6 +23,14 @@ describe('api client', () => {
     const url = new URL(fn.mock.calls[0][0]);
     expect(url.pathname).toBe('/sessions/FAKE-002/pressure');
     expect(url.searchParams.get('source')).toBe('finger_force_left');
+  });
+
+  it('passes the finger query parameter for the path', async () => {
+    const fn = mockFetch({ x_mm: [0], z_mm: [0] });
+    await getFingerPath('FAKE-003', 'left');
+    const url = new URL(fn.mock.calls[0][0]);
+    expect(url.pathname).toBe('/sessions/FAKE-003/path');
+    expect(url.searchParams.get('finger')).toBe('left');
   });
 
   it('throws on a non-2xx response', async () => {

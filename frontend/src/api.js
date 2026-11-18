@@ -63,6 +63,10 @@ export function getPressureSeries(id, source = 'pad_total') {
   return getJson(`/sessions/${encodeURIComponent(id)}/pressure`, { source });
 }
 
+export function getFingerPath(id, finger = 'right') {
+  return getJson(`/sessions/${encodeURIComponent(id)}/path`, { finger });
+}
+
 export function getReport(id) {
   return getJson(`/sessions/${encodeURIComponent(id)}/report`);
 }

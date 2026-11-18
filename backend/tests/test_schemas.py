@@ -47,6 +47,13 @@ def test_pressure_series_lengths_must_match():
         schemas.PressureSeriesResponse(session_id="S1", source="pad_total", timestamps_s=[0, 1], pressure=[1], units="N")
 
 
+def test_finger_path_lengths_must_match():
+    ok = schemas.FingerPathResponse(session_id="S1", finger="left", timestamps_s=[0, 1], x_mm=[0, 1], y_mm=[0, 1], z_mm=[0, 1], force_n=[0, 1], navel_mm=(1, 2, 3))
+    assert ok.finger == "left"
+    with pytest.raises(ValidationError):
+        schemas.FingerPathResponse(session_id="S1", finger="left", timestamps_s=[0, 1], x_mm=[0], y_mm=[0, 1], z_mm=[0, 1], force_n=[0, 1], navel_mm=(1, 2, 3))
+
+
 def test_report_requires_all_quadrants():
     kw = dict(
         session_id="S1",

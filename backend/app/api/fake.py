@@ -12,10 +12,11 @@ from datetime import date, timedelta
 
 import numpy as np
 
-from ..data.models import LayoutV1
+from ..data.models import NAVEL_MM, LayoutV1
 from .schemas import (
     PRESSURE_BANDS,
     QUADRANTS,
+    FingerPathResponse,
     HeatmapResponse,
     LumpContact,
     LumpOut,
@@ -152,6 +153,35 @@ def pressure_series(session_id: str, source: str) -> PressureSeriesResponse:
         timestamps_s=np.round(t, 4).tolist(),
         pressure=np.round(p, 4).tolist(),
         units=PRESSURE_UNITS,
+    )
+
+
+def finger_path(session_id: str, finger: str) -> FingerPathResponse:
+    """Smooth random walk over the model's top view with occasional presses."""
+    rng = _rng(session_id, f"path:{finger}")
+    n = _n_frames(session_id)
+    t = np.arange(n) / SAMPLE_RATE_HZ
+    steps = rng.normal(0, 1.0, (n, 3)).cumsum(axis=0)
+    kernel = np.ones(25) / 25
+    smooth = np.stack([np.convolve(steps[:, k], kernel, mode="same") for k in range(3)], axis=1)
+    smooth -= smooth.mean(axis=0)
+    scale = np.array([60.0, 25.0, 120.0])  # x (inferior), y (height), z (lateral)
+    centre = np.array([0.0, 120.0, 0.0])
+    pos = centre + smooth / (np.abs(smooth).max(axis=0) + 1e-9) * scale
+    force = np.zeros(n)
+    for _ in range(int(rng.integers(15, 40))):
+        c, w, a = rng.uniform(0, t[-1]), rng.uniform(0.4, 1.5), rng.uniform(0.5, 4.5)
+        force += a * np.exp(-(((t - c) / w) ** 2) / 2)
+    pos[:, 1] -= 20.0 * np.clip(force / (force.max() + 1e-9), 0, 1)  # finger dips when pressing
+    return FingerPathResponse(
+        session_id=session_id,
+        finger=finger,  # type: ignore[arg-type]
+        timestamps_s=np.round(t, 4).tolist(),
+        x_mm=np.round(pos[:, 0], 2).tolist(),
+        y_mm=np.round(pos[:, 1], 2).tolist(),
+        z_mm=np.round(pos[:, 2], 2).tolist(),
+        force_n=np.round(force, 4).tolist(),
+        navel_mm=NAVEL_MM,
     )
 
 

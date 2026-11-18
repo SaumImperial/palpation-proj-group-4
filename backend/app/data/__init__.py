@@ -10,11 +10,12 @@ from .io import (
     parse_session,
     validate,
 )
-from .models import FINGER_NAMES, N_FINGERS, LayoutV1, Lump, Participant, SensorLayout, Session
+from .models import FINGER_NAMES, N_FINGERS, NAVEL_MM, LayoutV1, Lump, Participant, SensorLayout, Session
 
 __all__ = [
     "FINGER_NAMES",
     "N_FINGERS",
+    "NAVEL_MM",
     "N_PAD_COLUMNS",
     "N_TRACKER_COLUMNS",
     "LayoutV1",

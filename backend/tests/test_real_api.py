@@ -73,6 +73,17 @@ def test_pressure_and_heatmap_from_real_pipeline(client, real_data):
     assert client.get("/sessions/SAMPLE-A/heatmap").status_code == 404
 
 
+def test_finger_path_from_real_pipeline(client, real_data):
+    _ingest_all(real_data)
+    r = client.get("/sessions/SAMPLE-A/path", params={"finger": "left"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert len(body["x_mm"]) == 24 and body["timestamps_s"][0] == 0.0
+    assert body["navel_mm"] == [174.5, 56.4, -16.4]
+    assert client.get("/sessions/SAMPLE-A/path").status_code == 200  # default finger
+    assert client.get("/sessions/SAMPLE-B/path", params={"finger": "right"}).status_code == 200
+
+
 def test_report_is_501_until_module_c(client, real_data):
     _ingest_all(real_data)
     assert client.get("/sessions/SAMPLE-B/report").status_code == 501

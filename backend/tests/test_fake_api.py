@@ -75,6 +75,18 @@ def test_pressure_series_matches_session_length(fake_client):
     assert body["timestamps_s"][0] == 0.0 and min(body["pressure"]) >= 0
 
 
+def test_finger_path_matches_session_length(fake_client):
+    n_frames = fake_client.get("/sessions/FAKE-007").json()["n_frames"]
+    for finger in ("left", "right"):
+        r = fake_client.get("/sessions/FAKE-007/path", params={"finger": finger})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["finger"] == finger
+        assert len(body["timestamps_s"]) == len(body["x_mm"]) == len(body["z_mm"]) == len(body["force_n"]) == n_frames
+        assert min(body["force_n"]) >= 0 and len(body["navel_mm"]) == 3
+    assert fake_client.get("/sessions/FAKE-007/path", params={"finger": "thumb"}).status_code == 422
+
+
 def test_report_fields(fake_client):
     r = fake_client.get("/sessions/FAKE-001/report")
     assert r.status_code == 200

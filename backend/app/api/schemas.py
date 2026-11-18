@@ -108,6 +108,30 @@ class PressureSeriesResponse(BaseModel):
         return self
 
 
+class FingerPathResponse(BaseModel):
+    """GET /sessions/{id}/path?finger=left|right
+
+    Positions are in the trakSTAR frame in mm (y up; top view: z right, x down).
+    ``force_n`` is the glitch-clipped finger force so the UI can mark contact.
+    """
+
+    session_id: str
+    finger: Literal["left", "right"]
+    timestamps_s: list[float]
+    x_mm: list[float]
+    y_mm: list[float]
+    z_mm: list[float]
+    force_n: list[float]
+    navel_mm: tuple[float, float, float] = Field(description="reference point of the model, same frame")
+
+    @model_validator(mode="after")
+    def _same_length(self) -> "FingerPathResponse":
+        n = len(self.timestamps_s)
+        if not (len(self.x_mm) == len(self.y_mm) == len(self.z_mm) == len(self.force_n) == n):
+            raise ValueError("timestamps_s, x_mm, y_mm, z_mm and force_n must have the same length")
+        return self
+
+
 class PressureBandTime(BaseModel):
     band: str = Field(description="one of PRESSURE_BANDS")
     low: float = Field(ge=0, description="band lower bound, pressure units")

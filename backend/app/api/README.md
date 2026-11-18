@@ -18,6 +18,7 @@ serialises results. It never parses files itself and never does analysis.
 | POST | `/sessions` (multipart: `file` + metadata fields) | `SessionCreateResponse` |
 | GET | `/sessions/{id}/heatmap` | `HeatmapResponse` |
 | GET | `/sessions/{id}/pressure` | `PressureSeriesResponse` |
+| GET | `/sessions/{id}/path?finger=left\|right` | `FingerPathResponse` |
 | GET | `/sessions/{id}/report` | `SummaryReport` |
 | GET | `/health` | `{status, fake_data}` |
 

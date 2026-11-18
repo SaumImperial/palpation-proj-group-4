@@ -29,6 +29,10 @@ import numpy as np
 FINGER_NAMES: tuple[str, ...] = ("left_index", "right_index")
 N_FINGERS = len(FINGER_NAMES)
 
+# Model geometry in the trakSTAR frame (mm): y points up out of the model, the
+# top view has z running right and x running down (lab readme and Coordinate.PNG).
+NAVEL_MM: tuple[float, float, float] = (174.5, 56.4, -16.4)
+
 
 def _readonly(array: np.ndarray, dtype: Any = np.float64) -> np.ndarray:
     """Copy ``array`` to a contiguous read-only array of ``dtype``."""

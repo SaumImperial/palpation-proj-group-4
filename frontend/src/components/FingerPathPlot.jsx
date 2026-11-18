@@ -1,0 +1,126 @@
+import { useMemo, useState } from 'react';
+import Plotly from 'plotly.js-dist-min';
+import createPlotlyComponent from 'react-plotly.js/factory';
+import { getFingerPath } from '../api.js';
+import { useAsync } from '../lib/useAsync.js';
+import { baseLayout, chartTheme, colorscale } from '../lib/theme.js';
+import SegmentedControl from './SegmentedControl.jsx';
+import StatePanel from './StatePanel.jsx';
+
+const Plot = createPlotlyComponent(Plotly);
+
+const FINGERS = [
+  { value: 'right', label: 'Right index' },
+  { value: 'left', label: 'Left index' },
+];
+
+/** Force above which a frame counts as contact (same spirit as the processing baseline). */
+export const CONTACT_FORCE_N = 0.5;
+
+/**
+ * Top view of the model in the trakSTAR frame: z runs across the body (plot x),
+ * x runs head-to-feet (plot y, increasing downwards), matching the lab's
+ * Coordinate figure. The full path is a thin neutral line; frames in contact
+ * are marked and coloured by force; the navel is the fixed reference point.
+ */
+export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
+  const [finger, setFinger] = useState('right');
+  const state = useAsync(() => getFingerPath(sessionId, finger), [sessionId, finger]);
+  const t = chartTheme(isDark);
+
+  const traces = useMemo(() => {
+    const d = state.data;
+    if (!d) return [];
+    const contact = { x: [], y: [], f: [], t: [] };
+    d.force_n.forEach((f, i) => {
+      if (f >= CONTACT_FORCE_N) {
+        contact.x.push(d.z_mm[i]);
+        contact.y.push(d.x_mm[i]);
+        contact.f.push(f);
+        contact.t.push(d.timestamps_s[i]);
+      }
+    });
+    return [
+      {
+        x: d.z_mm,
+        y: d.x_mm,
+        customdata: d.timestamps_s,
+        type: 'scatter',
+        mode: 'lines',
+        name: 'finger path',
+        line: { color: t.axis, width: 1.5 },
+        hovertemplate: 'z %{x:.0f} mm, x %{y:.0f} mm<extra>%{customdata:.1f} s</extra>',
+      },
+      {
+        x: contact.x,
+        y: contact.y,
+        customdata: contact.t,
+        type: 'scatter',
+        mode: 'markers',
+        name: `contact (≥ ${CONTACT_FORCE_N} N)`,
+        marker: {
+          size: 8,
+          color: contact.f,
+          colorscale: colorscale(t.ramp),
+          cmin: 0,
+          cmax: Math.max(CONTACT_FORCE_N, ...contact.f),
+          line: { color: t.surface, width: 1 },
+          colorbar: {
+            thickness: 10,
+            len: 0.8,
+            outlinewidth: 0,
+            tickfont: { color: t.muted, size: 10 },
+            title: { text: 'force (N)', side: 'right', font: { color: t.textSecondary, size: 11 } },
+          },
+        },
+        hovertemplate: '%{marker.color:.2f} N<br>z %{x:.0f} mm, x %{y:.0f} mm<extra>%{customdata:.1f} s</extra>',
+      },
+      {
+        x: [d.navel_mm[2]],
+        y: [d.navel_mm[0]],
+        type: 'scatter',
+        mode: 'markers+text',
+        name: 'navel (reference)',
+        text: ['navel'],
+        textposition: 'bottom center',
+        textfont: { color: t.textSecondary, size: 11 },
+        marker: { symbol: 'x', size: 10, color: t.textSecondary, line: { width: 1.5 } },
+        hovertemplate: 'navel<br>z %{x:.1f} mm, x %{y:.1f} mm<extra></extra>',
+      },
+    ];
+  }, [state.data, t]);
+
+  const nContact = traces.length ? traces[1].x.length : 0;
+
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2>
+          Finger path <span className="hint">top view · {state.data ? `${nContact.toLocaleString('en-GB')} contact frames` : 'trakSTAR frame, mm'}</span>
+        </h2>
+        <SegmentedControl options={FINGERS} value={finger} onChange={setFinger} label="Finger" />
+      </div>
+      <StatePanel {...state} skeletonHeight={420} unavailableText="The finger path for this recording is not available yet." notFoundText={hasTracking === false ? 'This recording has no finger tracking.' : 'No path data for this finger.'}>
+        {state.data && (
+          <div className="plot-wrap">
+            <Plot
+              data={traces}
+              layout={baseLayout(isDark, {
+                height: 420,
+                margin: { l: 56, r: 16, t: 8, b: 44 },
+                showlegend: true,
+                legend: { orientation: 'h', x: 0, y: 1.08, font: { color: t.textSecondary, size: 11 }, bgcolor: 'rgba(0,0,0,0)' },
+                hovermode: 'closest',
+                xaxis: { title: { text: 'z, across the body (mm)' }, zeroline: false, constrain: 'domain' },
+                yaxis: { title: { text: 'x, head to feet (mm)' }, autorange: 'reversed', zeroline: false, scaleanchor: 'x', scaleratio: 1, constrain: 'domain' },
+              })}
+              config={{ displayModeBar: false, responsive: true }}
+              useResizeHandler
+              style={{ width: '100%', height: 420 }}
+            />
+          </div>
+        )}
+      </StatePanel>
+    </section>
+  );
+}
