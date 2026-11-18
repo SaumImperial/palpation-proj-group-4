@@ -21,8 +21,12 @@ serialises results. It never parses files itself and never does analysis.
 | GET | `/sessions/{id}/report` | `SummaryReport` |
 | GET | `/health` | `{status, fake_data}` |
 
-## Fake mode
+## Modes
 
 With `FAKE_DATA=1` every endpoint serves deterministic random data for 14
-sessions (`fake.py`). Without it the endpoints return HTTP 501 until the real
-pipeline is wired in.
+sessions (`fake.py`). Without it, `store.py` lists `data/metadata.csv` and
+loads ingested sessions from `data/processed/` (small in-memory cache);
+`POST /sessions` stores the upload in `data/raw/`, appends a metadata row and
+ingests it. Real-mode status codes: 404 unknown session or no pad data,
+409 listed but not ingested, 503 no metadata file, 501 for `/report` until
+module C exists.

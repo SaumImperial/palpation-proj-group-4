@@ -6,7 +6,7 @@ made in the same PR. Field names are snake_case on the wire.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date as Date
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -33,7 +33,7 @@ class SessionSummary(BaseModel):
 
     id: str
     participant: ParticipantOut
-    date: date
+    date: Date | None = Field(default=None, description="None when the recording date is unknown")
     sample_rate_hz: float = Field(gt=0)
     n_frames: int = Field(ge=0)
     n_sensors: int = Field(ge=0, description="0 when the session has no pressure pad data")

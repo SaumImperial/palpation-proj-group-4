@@ -32,7 +32,20 @@ leave the 2288 pad columns empty; later ones (ID014 onward) fill them.
 variants also exist (`high force filtered`: impulses above 5 N removed;
 `Moving average filter`: window 3) but module A reads the raw files only.
 
+Known quirks of the raw files:
+
+- Six recordings (ID002, ID014 to ID019) carry no date anywhere; `Session.date`
+  is `None` for them until the lab supplies one via `metadata.csv`.
+- The force channels contain impulsive glitches (up to ~150 N, one of ~10 kN
+  in ID016). `validate()` accepts them; module B filters them (the lab's own
+  "high force filtered" export uses a 5 N threshold).
+- Pad readings are small floats in `[0, 0.007]` with unknown units.
+- Participant role and experience level are not in the data; `metadata.csv`
+  holds `unknown` until the lab tells us.
+
 ## Status
 
-`models.py` is complete. Every function in `io.py` raises `NotImplementedError`
-until implemented on `feature/data`.
+`models.py` and `io.py` are implemented and tested against `data/sample/`.
+Workflow: `scripts/make_metadata.py` writes the metadata template from
+`data/raw/`, `scripts/ingest_all.py` parses, validates and caches every
+session, and the API reads the cache via `app/api/store.py`.

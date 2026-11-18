@@ -43,9 +43,10 @@ scripts/make_sample_data.py   .github/workflows/ci.yml
 ## Fake mode
 
 `FAKE_DATA=1` makes every endpoint return correctly shaped deterministic
-random data for 14 sessions (`backend/app/api/fake.py`). Use it to build the
-frontend and to run tests. Without it, data endpoints return 501 until the
-real pipeline is wired in.
+random data for 14 sessions (`backend/app/api/fake.py`). CI and teammates
+without the recordings use it. Without it the backend serves the real
+recordings: copy the raw CSVs to `data/raw/`, run `scripts/make_metadata.py`
+then `scripts/ingest_all.py`. `/report` is 501 in real mode until module C.
 
 Run: `cd backend && FAKE_DATA=1 uvicorn app.main:app --reload --port 8000`
 and `cd frontend && npm run dev`. Tests: `cd backend && FAKE_DATA=1 pytest`,
@@ -61,6 +62,8 @@ synthetic files in `data/sample/` (regenerate with `scripts/make_sample_data.py`
 Raw format (see `backend/app/data/README.md`): headerless CSV at ~12 Hz;
 17 tracker columns (time, left/right index position, quaternion, force), then
 2288 pressure pad columns (44 x 52 grid, row-major) in later recordings.
+Force channels have impulsive glitches; six recordings have no date; roles
+and experience levels are still `unknown` in metadata.
 
 ## Branches, PRs, commits
 

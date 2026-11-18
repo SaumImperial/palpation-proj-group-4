@@ -1,33 +1,76 @@
 import { useEffect, useState } from 'react';
-import { listSessions } from './api.js';
+import { API_URL, getHealth, listSessions } from './api.js';
+import Header from './components/Header.jsx';
+import SessionDetail from './components/SessionDetail.jsx';
 import SessionList from './components/SessionList.jsx';
-import PressurePlot from './components/PressurePlot.jsx';
+import UploadDialog from './components/UploadDialog.jsx';
+import { classifyError } from './lib/format.js';
+import { usePrefersDark } from './lib/theme.js';
+import { useAsync } from './lib/useAsync.js';
 
 export default function App() {
-  const [sessions, setSessions] = useState([]);
+  const isDark = usePrefersDark();
+  const health = useAsync(getHealth, []);
+  const sessions = useAsync(listSessions, []);
   const [selectedId, setSelectedId] = useState(null);
-  const [error, setError] = useState(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   useEffect(() => {
-    listSessions()
-      .then((body) => {
-        setSessions(body.sessions);
-        if (body.sessions.length > 0) setSelectedId(body.sessions[0].id);
-      })
-      .catch((err) => setError(err.message));
-  }, []);
+    if (sessions.status === 'ok' && sessions.data.sessions.length > 0 && !selectedId) {
+      setSelectedId(sessions.data.sessions[0].id);
+    }
+  }, [sessions.status, sessions.data, selectedId]);
+
+  const list = sessions.status === 'ok' ? sessions.data.sessions : [];
+  const retryAll = () => {
+    health.retry();
+    sessions.retry();
+  };
 
   return (
-    <main style={{ fontFamily: 'sans-serif', padding: '1rem', display: 'flex', flexWrap: 'wrap', gap: '2rem' }}>
-      <section>
-        <h1>Palpation sessions</h1>
-        {error && <p role="alert">Could not reach the backend: {error}</p>}
-        <SessionList sessions={sessions} selectedId={selectedId} onSelect={setSelectedId} />
-      </section>
-      <section style={{ flex: 1, minWidth: '480px' }}>
-        <h2>Pressure vs time</h2>
-        {selectedId ? <PressurePlot sessionId={selectedId} /> : <p>Select a session.</p>}
-      </section>
-    </main>
+    <div className="shell">
+      <Header health={health} onUpload={() => setUploadOpen(true)} />
+      <div className="layout">
+        <aside className="sidebar">
+          {sessions.status === 'loading' && (
+            <div style={{ padding: 14, display: 'grid', gap: 8 }}>
+              <div className="skeleton" style={{ height: 32 }} />
+              {[...Array(8)].map((_, i) => (
+                <div className="skeleton" key={i} style={{ height: 52 }} />
+              ))}
+            </div>
+          )}
+          {sessions.status === 'error' && (
+            <div className="empty">
+              {classifyError(sessions.error) === 'unavailable' ? 'The session list is not available yet: the data layer has not been wired in.' : sessions.error.message}
+              <div style={{ marginTop: 10 }}>
+                <button type="button" className="btn small" onClick={retryAll}>
+                  Retry
+                </button>
+              </div>
+            </div>
+          )}
+          {sessions.status === 'ok' && <SessionList sessions={list} selectedId={selectedId} onSelect={setSelectedId} />}
+        </aside>
+        <main className="main">
+          {health.status === 'error' && (
+            <div className="banner" role="alert">
+              <span>
+                Backend unreachable at <code>{API_URL || window.location.origin}</code>. Start it with <code>FAKE_DATA=1 uvicorn app.main:app --port 8000</code> from <code>backend/</code>.
+              </span>
+              <button type="button" className="btn small" onClick={retryAll}>
+                Retry
+              </button>
+            </div>
+          )}
+          {selectedId ? (
+            <SessionDetail key={selectedId} sessionId={selectedId} isDark={isDark} />
+          ) : (
+            sessions.status === 'ok' && <div className="empty">No sessions yet. Upload one to get started.</div>
+          )}
+        </main>
+      </div>
+      <UploadDialog open={uploadOpen} onClose={() => setUploadOpen(false)} onUploaded={() => sessions.retry()} />
+    </div>
   );
 }

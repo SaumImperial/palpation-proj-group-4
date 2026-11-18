@@ -87,10 +87,5 @@ def test_report_fields(fake_client):
     assert sum(body["time_per_quadrant_s"].values()) <= body["duration_s"] + 1e-6
 
 
-def test_real_mode_returns_501_until_wired(real_client):
-    for path in ("/sessions", "/sessions/FAKE-001", "/sessions/FAKE-001/heatmap", "/sessions/FAKE-001/pressure", "/sessions/FAKE-001/report"):
-        assert real_client.get(path).status_code == 501, path
-
-
 def test_fake_ids_are_stable():
     assert fake.fake_ids()[0] == "FAKE-001" and fake.fake_ids()[-1] == "FAKE-014"

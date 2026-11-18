@@ -91,8 +91,25 @@ FAKE_DATA=1 uvicorn app.main:app --reload --port 8000
 $env:FAKE_DATA = "1"; uvicorn app.main:app --reload --port 8000
 ```
 
-Interactive API docs: http://localhost:8000/docs. Without `FAKE_DATA=1` the
-data endpoints return HTTP 501 until modules A to C are wired in.
+Interactive API docs: http://localhost:8000/docs.
+
+**Real data.** Without `FAKE_DATA=1` the backend serves the recordings in
+`data/raw/`. One-time setup after copying the raw CSVs there (see Data below):
+
+```bash
+python scripts/make_metadata.py     # writes data/metadata.csv (fill in roles and levels by hand)
+```
+
+```bash
+python scripts/ingest_all.py        # parses, validates and caches every session into data/processed/
+```
+
+```bash
+uvicorn app.main:app --reload --port 8000
+```
+
+The summary report endpoint returns 501 in real mode until module C exists;
+the frontend shows a "not available yet" notice for it.
 
 **Frontend** (from `frontend/`):
 
@@ -117,8 +134,10 @@ CI runs both on every pull request to `main`.
 
 The recordings (`Data.zip` from the lab) stay **out of git** until the
 supervisor confirms they may leave Imperial systems. Unzip locally and copy
-the raw CSVs into `data/raw/` (ignored). `data/sample/` holds tiny synthetic
-files in the same format for tests and demos; regenerate them with
+the 14 raw CSVs from `Data/Sensors/Backup/raw data/` into `data/raw/`
+(ignored), then run the two scripts above. `data/metadata.csv` and
+`data/processed/` are ignored too. `data/sample/` holds tiny synthetic files
+in the same format for tests and demos; regenerate them with
 `python scripts/make_sample_data.py`. The raw format is documented in
 `backend/app/data/README.md`.
 

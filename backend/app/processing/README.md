@@ -14,4 +14,8 @@
 
 ## Status
 
-Empty package. Implement on `feature/processing`.
+`baseline.py` holds a deliberately simple provisional implementation
+(glitch-clipped finger force, pad total, mean/peak pressure map, contact mask
+and coverage as a rise above each sensor's resting median) so the API can show real sessions. The
+owner of `feature/processing` is expected to replace it; keep the function
+names or update `app/api/routes.py` with them.

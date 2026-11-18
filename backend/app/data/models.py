@@ -220,7 +220,7 @@ class Session:
         self,
         id: str,
         participant: Participant,
-        date: _date,
+        date: _date | None,
         sample_rate_hz: float,
         readings: np.ndarray | None,
         timestamps: np.ndarray,
@@ -236,8 +236,8 @@ class Session:
             raise ValueError("Session id must not be empty")
         if not isinstance(participant, Participant):
             raise TypeError("participant must be a Participant")
-        if not isinstance(date, _date):
-            raise TypeError("date must be a datetime.date")
+        if date is not None and not isinstance(date, _date):
+            raise TypeError("date must be a datetime.date or None")
         if sample_rate_hz <= 0:
             raise ValueError("sample_rate_hz must be positive")
 
@@ -294,7 +294,8 @@ class Session:
         return self._participant
 
     @property
-    def date(self) -> _date:
+    def date(self) -> _date | None:
+        """Recording date, None when neither the filename nor metadata gives one."""
         return self._date
 
     @property
@@ -374,6 +375,6 @@ class Session:
 
     def __repr__(self) -> str:
         return (
-            f"Session(id={self._id!r}, participant={self._participant.id!r}, date={self._date.isoformat()}, "
+            f"Session(id={self._id!r}, participant={self._participant.id!r}, date={self._date}, "
             f"n_frames={self.n_frames}, n_sensors={self.n_sensors}, sample_rate_hz={self._sample_rate_hz})"
         )

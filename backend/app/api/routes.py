@@ -1,24 +1,33 @@
-"""HTTP routes. In fake mode every route answers from ``fake.py``; otherwise
-they return 501 until modules A, B and C are wired in."""
+"""HTTP routes.
+
+Fake mode (``FAKE_DATA=1``) answers from ``fake.py``. Real mode serves the
+ingested sessions in ``data/processed`` through modules A and B. The summary
+report needs module C and returns 501 in real mode until it exists.
+"""
 
 from __future__ import annotations
 
+import tempfile
 from datetime import date
+from pathlib import Path
 from typing import Literal
 
+import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from .. import config
-from . import fake, schemas
+from ..data.models import LayoutV1
+from ..processing import baseline
+from . import fake, schemas, store
 
 router = APIRouter()
 
-_NOT_WIRED = "Real data pipeline not wired yet; run the backend with FAKE_DATA=1"
+PRESSURE_UNITS = "N"
+PAD_UNITS = "pad units"
 
 
-def _fake_or_501() -> None:
-    if not config.fake_mode_enabled():
-        raise HTTPException(status_code=501, detail=_NOT_WIRED)
+def _fake() -> bool:
+    return config.fake_mode_enabled()
 
 
 def _check_fake_id(session_id: str) -> None:
@@ -26,22 +35,47 @@ def _check_fake_id(session_id: str) -> None:
         raise HTTPException(status_code=404, detail=f"unknown session {session_id!r}")
 
 
+def _summary_from_entry(entry: dict) -> schemas.SessionSummary:
+    ingested = entry["ingested"]
+    return schemas.SessionSummary(
+        id=entry["session_id"],
+        participant=schemas.ParticipantOut(id=entry["participant_id"], role=entry["role"], experience_level=entry["experience_level"]),
+        date=entry["date"],
+        sample_rate_hz=entry.get("sample_rate_hz", 1.0) if ingested else 1.0,
+        n_frames=entry.get("n_frames", 0) if ingested else 0,
+        n_sensors=entry.get("n_sensors", 0) if ingested else 0,
+        duration_s=entry.get("duration_s", 0.0) if ingested else 0.0,
+        has_pressure_pad=bool(entry.get("n_sensors", 0)) if ingested else False,
+        has_finger_tracking=ingested,
+    )
+
+
 @router.get("/health", response_model=schemas.HealthResponse)
 def health() -> schemas.HealthResponse:
-    return schemas.HealthResponse(status="ok", fake_data=config.fake_mode_enabled())
+    return schemas.HealthResponse(status="ok", fake_data=_fake())
 
 
 @router.get("/sessions", response_model=schemas.SessionList)
 def list_sessions() -> schemas.SessionList:
-    _fake_or_501()
-    return fake.session_list()
+    if _fake():
+        return fake.session_list()
+    items = [_summary_from_entry(e) for e in store.list_sessions()]
+    return schemas.SessionList(sessions=items, total=len(items))
 
 
 @router.get("/sessions/{session_id}", response_model=schemas.SessionDetail)
 def get_session(session_id: str) -> schemas.SessionDetail:
-    _fake_or_501()
-    _check_fake_id(session_id)
-    return fake.detail(session_id)
+    if _fake():
+        _check_fake_id(session_id)
+        return fake.detail(session_id)
+    entry = store.session_entry(session_id)
+    return schemas.SessionDetail(
+        **_summary_from_entry(entry).model_dump(),
+        lumps=[],  # data/lumps.csv not provided by the lab yet
+        source_file=entry["raw_file"],
+        notes=entry.get("notes") or None,
+        ingested=entry["ingested"],
+    )
 
 
 @router.post("/sessions", response_model=schemas.SessionCreateResponse, status_code=201)
@@ -53,11 +87,27 @@ async def create_session(
     date: date = Form(...),
     notes: str | None = Form(None),
 ) -> schemas.SessionCreateResponse:
-    _fake_or_501()
+    filename = Path(file.filename or "upload.csv").name
     n_bytes = 0
-    while chunk := await file.read(1 << 20):
-        n_bytes += len(chunk)
-    return fake.create(file.filename or "upload.csv", n_bytes, participant_id)
+    if _fake():
+        while chunk := await file.read(1 << 20):
+            n_bytes += len(chunk)
+        return fake.create(filename, n_bytes, participant_id)
+
+    if not filename.lower().endswith(".csv"):
+        raise HTTPException(status_code=422, detail="only .csv recordings are accepted")
+    with tempfile.NamedTemporaryFile("wb", suffix=".csv", delete=False) as tmp:
+        while chunk := await file.read(1 << 20):
+            tmp.write(chunk)
+            n_bytes += len(chunk)
+        tmp_path = Path(tmp.name)
+    try:
+        session = store.add_upload(tmp_path, filename, participant_id, role, experience_level, date, notes)
+    finally:
+        tmp_path.unlink(missing_ok=True)
+    return schemas.SessionCreateResponse(
+        id=session.id, filename=filename, n_bytes=n_bytes, status="ingested", message=f"stored as data/raw/{filename} and cached"
+    )
 
 
 @router.get("/sessions/{session_id}/heatmap", response_model=schemas.HeatmapResponse)
@@ -65,9 +115,22 @@ def get_heatmap(
     session_id: str,
     kind: Literal["coverage", "mean_pressure", "peak_pressure"] = "coverage",
 ) -> schemas.HeatmapResponse:
-    _fake_or_501()
-    _check_fake_id(session_id)
-    return fake.heatmap(session_id, kind)
+    if _fake():
+        _check_fake_id(session_id)
+        return fake.heatmap(session_id, kind)
+    session = store.load_session(session_id)
+    if session.readings is None:
+        raise HTTPException(status_code=404, detail=f"session {session_id} has no pressure pad data")
+    if kind == "coverage":
+        values, units = baseline.coverage(session), "fraction"
+    else:
+        mean, peak = baseline.pressure_map(session)
+        values, units = (mean if kind == "mean_pressure" else peak), PAD_UNITS
+    grid = values.reshape(LayoutV1.N_ROWS, LayoutV1.N_COLS)
+    return schemas.HeatmapResponse(
+        session_id=session_id, kind=kind, n_rows=LayoutV1.N_ROWS, n_cols=LayoutV1.N_COLS,
+        values=np.round(grid, 6).tolist(), units=units,
+    )
 
 
 @router.get("/sessions/{session_id}/pressure", response_model=schemas.PressureSeriesResponse)
@@ -75,13 +138,27 @@ def get_pressure_series(
     session_id: str,
     source: Literal["pad_total", "finger_force_left", "finger_force_right"] = "pad_total",
 ) -> schemas.PressureSeriesResponse:
-    _fake_or_501()
-    _check_fake_id(session_id)
-    return fake.pressure_series(session_id, source)
+    if _fake():
+        _check_fake_id(session_id)
+        return fake.pressure_series(session_id, source)
+    session = store.load_session(session_id)
+    if source == "pad_total":
+        if session.readings is None:
+            raise HTTPException(status_code=404, detail=f"session {session_id} has no pressure pad data")
+        values, units = baseline.pad_total(session), PAD_UNITS
+    else:
+        values, units = baseline.finger_force(session, 0 if source.endswith("left") else 1), PRESSURE_UNITS
+    t = session.timestamps - session.timestamps[0]
+    return schemas.PressureSeriesResponse(
+        session_id=session_id, source=source,
+        timestamps_s=np.round(t, 4).tolist(), pressure=np.round(values, 5).tolist(), units=units,
+    )
 
 
 @router.get("/sessions/{session_id}/report", response_model=schemas.SummaryReport)
 def get_report(session_id: str) -> schemas.SummaryReport:
-    _fake_or_501()
-    _check_fake_id(session_id)
-    return fake.report(session_id)
+    if _fake():
+        _check_fake_id(session_id)
+        return fake.report(session_id)
+    store.session_entry(session_id)
+    raise HTTPException(status_code=501, detail="summary report needs module C (analysis), not implemented yet")
