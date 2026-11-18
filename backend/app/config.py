@@ -44,6 +44,11 @@ def lumps_csv() -> Path:
     return data_dir() / "lumps.csv"
 
 
+def model_mesh_json() -> Path:
+    """Decimated breast model in the tracker frame, written by scripts/make_mesh.py."""
+    return data_dir() / "model" / "breast_mesh.json"
+
+
 def layout_v1_csv() -> Path:
     return data_dir() / "layout_v1.csv"
 

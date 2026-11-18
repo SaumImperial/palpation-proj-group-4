@@ -54,6 +54,14 @@ def test_finger_path_lengths_must_match():
         schemas.FingerPathResponse(session_id="S1", finger="left", timestamps_s=[0, 1], x_mm=[0], y_mm=[0, 1], z_mm=[0, 1], force_n=[0, 1], navel_mm=(1, 2, 3))
 
 
+def test_mesh_face_indices_checked():
+    al = {"method": "m", "median_residual_mm": 1, "p90_residual_mm": 2, "estimated": True}
+    ok = schemas.MeshResponse(frame="trakSTAR_mm", source="s", alignment=al, n_vertices=3, n_faces=1, vertices=[(0, 0, 0), (1, 0, 0), (0, 1, 0)], faces=[(0, 1, 2)], navel_mm=(0, 0, 0))
+    assert ok.n_faces == 1
+    with pytest.raises(ValidationError):
+        schemas.MeshResponse(frame="trakSTAR_mm", source="s", alignment=al, n_vertices=3, n_faces=1, vertices=[(0, 0, 0), (1, 0, 0), (0, 1, 0)], faces=[(0, 1, 5)], navel_mm=(0, 0, 0))
+
+
 def test_report_requires_all_quadrants():
     kw = dict(
         session_id="S1",

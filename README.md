@@ -105,6 +105,10 @@ python scripts/ingest_all.py        # parses, validates and caches every session
 ```
 
 ```bash
+python scripts/make_mesh.py "../Data/3D Breast Model/full_breast model.obj"   # optional: breast model for the 3D view
+```
+
+```bash
 uvicorn app.main:app --reload --port 8000
 ```
 

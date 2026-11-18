@@ -7,6 +7,7 @@ report needs module C and returns 501 in real mode until it exists.
 
 from __future__ import annotations
 
+import json
 import tempfile
 from datetime import date
 from pathlib import Path
@@ -173,6 +174,18 @@ def get_finger_path(session_id: str, finger: Literal["left", "right"] = "right")
         force_n=np.round(baseline.finger_force(session, f), 4).tolist(),
         navel_mm=NAVEL_MM,
     )
+
+
+@router.get("/model/mesh", response_model=schemas.MeshResponse)
+def get_model_mesh() -> schemas.MeshResponse:
+    """The breast model surface in the tracker frame, decimated for the browser."""
+    if _fake():
+        return fake.mesh()
+    path = config.model_mesh_json()
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="breast model not available; run scripts/make_mesh.py on the lab's OBJ file")
+    payload = json.loads(path.read_text())
+    return schemas.MeshResponse(**payload, navel_mm=NAVEL_MM)
 
 
 @router.get("/sessions/{session_id}/report", response_model=schemas.SummaryReport)

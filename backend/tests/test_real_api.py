@@ -84,6 +84,18 @@ def test_finger_path_from_real_pipeline(client, real_data):
     assert client.get("/sessions/SAMPLE-B/path", params={"finger": "right"}).status_code == 200
 
 
+def test_mesh_404_without_model_then_served(client, real_data):
+    assert client.get("/model/mesh").status_code == 404
+    model = real_data / "model"
+    model.mkdir()
+    (model / "breast_mesh.json").write_text(
+        '{"frame":"trakSTAR_mm","source":"t.obj","alignment":{"method":"m","median_residual_mm":1,"p90_residual_mm":2,"estimated":true},'
+        '"n_vertices":3,"n_faces":1,"vertices":[[0,0,0],[1,0,0],[0,1,0]],"faces":[[0,1,2]]}'
+    )
+    r = client.get("/model/mesh")
+    assert r.status_code == 200 and r.json()["n_faces"] == 1 and r.json()["navel_mm"] == [174.5, 56.4, -16.4]
+
+
 def test_report_is_501_until_module_c(client, real_data):
     _ingest_all(real_data)
     assert client.get("/sessions/SAMPLE-B/report").status_code == 501

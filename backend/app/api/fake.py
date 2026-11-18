@@ -18,6 +18,8 @@ from .schemas import (
     QUADRANTS,
     FingerPathResponse,
     HeatmapResponse,
+    MeshAlignment,
+    MeshResponse,
     LumpContact,
     LumpOut,
     ParticipantOut,
@@ -181,6 +183,31 @@ def finger_path(session_id: str, finger: str) -> FingerPathResponse:
         y_mm=np.round(pos[:, 1], 2).tolist(),
         z_mm=np.round(pos[:, 2], 2).tolist(),
         force_n=np.round(force, 4).tolist(),
+        navel_mm=NAVEL_MM,
+    )
+
+
+def mesh() -> MeshResponse:
+    """A smooth torso-like surface with two bumps, on a 36 x 40 grid (tracker frame)."""
+    xs = np.linspace(-120, 220, 36)  # head to feet
+    zs = np.linspace(-230, 230, 40)  # across the body
+    X, Z = np.meshgrid(xs, zs, indexing="ij")
+    Y = 25 + 90 * np.exp(-(((X - 0) / 70) ** 2 + ((np.abs(Z) - 110) / 60) ** 2)) + 10 * np.cos(Z / 160)
+    verts = np.stack([X.ravel(), Y.ravel(), Z.ravel()], axis=1)
+    n_z = len(zs)
+    faces = []
+    for i in range(len(xs) - 1):
+        for j in range(n_z - 1):
+            a, b, c, d = i * n_z + j, i * n_z + j + 1, (i + 1) * n_z + j, (i + 1) * n_z + j + 1
+            faces += [(a, b, c), (b, d, c)]
+    return MeshResponse(
+        frame="trakSTAR_mm",
+        source="synthetic (FAKE_DATA=1)",
+        alignment=MeshAlignment(method="synthetic surface, no alignment", median_residual_mm=0.0, p90_residual_mm=0.0, estimated=True),
+        n_vertices=len(verts),
+        n_faces=len(faces),
+        vertices=[tuple(np.round(v, 1)) for v in verts],
+        faces=faces,
         navel_mm=NAVEL_MM,
     )
 

@@ -34,3 +34,4 @@ Thumbs.db
 
 # ---- local Claude Code launch config ----
 .claude/
+data/model/

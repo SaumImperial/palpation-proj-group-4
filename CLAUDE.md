@@ -65,6 +65,12 @@ Raw format (see `backend/app/data/README.md`): headerless CSV at ~12 Hz;
 Force channels have impulsive glitches; six recordings have no date; roles
 and experience levels are still `unknown` in metadata.
 
+The lab's breast model (OBJ, captured with the same tracker) is converted by
+`scripts/make_mesh.py` into `data/model/breast_mesh.json` (gitignored) in the
+tracker frame: `tracker = (-(mesh_y - 1649.2), -(mesh_z + 58.2), mesh_x + 5.0)`,
+an estimate fitted to finger contact points (median residual 5.9 mm) until the
+lab confirms it. `GET /model/mesh` serves it for the 3D view.
+
 ## Branches, PRs, commits
 
 - `main` is protected. No direct pushes; PRs only, reviewed by someone other than the author.

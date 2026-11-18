@@ -7,6 +7,7 @@
 | `metadata.csv` | **no** | one row per session: `session_id,participant_id,role,experience_level,date,raw_file,notes` |
 | `lumps.csv` | yes (once provided) | `lump_id,x,y,z,radius` in mm |
 | `layout_v1.csv` | yes (once provided) | `sensor_id,x,y,z` for the 2288 pad sensors |
+| `model/` | **no** | `breast_mesh.json`, the lab's breast model decimated and moved into the tracker frame by `scripts/make_mesh.py` |
 | `sample/` | yes | tiny **synthetic** files in the real format, for tests and demos |
 
 **Data rule:** nothing recorded on real participants is committed until the

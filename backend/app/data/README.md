@@ -43,6 +43,14 @@ Known quirks of the raw files:
 - Participant role and experience level are not in the data; `metadata.csv`
   holds `unknown` until the lab tells us.
 
+## Breast model
+
+`Data/3D Breast Model/full_breast model.obj` (Blender export, mm) was captured
+with the same trakSTAR system. Its frame differs from the recordings by an axis
+swap and an offset, fitted on 18 Nov 2026 by matching finger contact points to
+the surface (`scripts/make_mesh.py` has the numbers and the residuals). Treat
+it as an estimate until the lab confirms the transform.
+
 ## Status
 
 `models.py` and `io.py` are implemented and tested against `data/sample/`.

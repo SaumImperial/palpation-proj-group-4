@@ -87,6 +87,15 @@ def test_finger_path_matches_session_length(fake_client):
     assert fake_client.get("/sessions/FAKE-007/path", params={"finger": "thumb"}).status_code == 422
 
 
+def test_fake_mesh_is_consistent(fake_client):
+    r = fake_client.get("/model/mesh")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["frame"] == "trakSTAR_mm" and body["n_faces"] == len(body["faces"]) > 1000
+    assert max(max(f) for f in body["faces"]) < body["n_vertices"]
+    assert body["alignment"]["estimated"] is True and len(body["navel_mm"]) == 3
+
+
 def test_report_fields(fake_client):
     r = fake_client.get("/sessions/FAKE-001/report")
     assert r.status_code == 200

@@ -67,6 +67,18 @@ export function getFingerPath(id, finger = 'right') {
   return getJson(`/sessions/${encodeURIComponent(id)}/path`, { finger });
 }
 
+let meshPromise = null;
+/** The breast model surface (large, fetched once per page load). */
+export function getMesh() {
+  if (!meshPromise) {
+    meshPromise = getJson('/model/mesh').catch((err) => {
+      meshPromise = null;
+      throw err;
+    });
+  }
+  return meshPromise;
+}
+
 export function getReport(id) {
   return getJson(`/sessions/${encodeURIComponent(id)}/report`);
 }

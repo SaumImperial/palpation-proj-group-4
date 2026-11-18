@@ -2,6 +2,7 @@ import { getSession } from '../api.js';
 import { formatDate, formatDuration, formatNumber } from '../lib/format.js';
 import { useAsync } from '../lib/useAsync.js';
 import FingerPathPlot from './FingerPathPlot.jsx';
+import Path3DPlot from './Path3DPlot.jsx';
 import HeatmapPlot from './HeatmapPlot.jsx';
 import PressurePlot from './PressurePlot.jsx';
 import ReportCard from './ReportCard.jsx';
@@ -61,6 +62,8 @@ export default function SessionDetail({ sessionId, isDark }) {
       </div>
 
       <FingerPathPlot sessionId={sessionId} isDark={isDark} hasTracking={s ? s.has_finger_tracking : undefined} />
+
+      <Path3DPlot sessionId={sessionId} isDark={isDark} hasTracking={s ? s.has_finger_tracking : undefined} />
     </>
   );
 }

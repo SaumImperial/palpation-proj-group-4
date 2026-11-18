@@ -132,6 +132,34 @@ class FingerPathResponse(BaseModel):
         return self
 
 
+class MeshAlignment(BaseModel):
+    method: str
+    median_residual_mm: float = Field(ge=0)
+    p90_residual_mm: float = Field(ge=0)
+    estimated: bool = Field(description="True until the lab confirms the mesh-to-tracker transform")
+
+
+class MeshResponse(BaseModel):
+    """GET /model/mesh: the breast model surface in the tracker frame (mm)."""
+
+    frame: Literal["trakSTAR_mm"]
+    source: str
+    alignment: MeshAlignment
+    n_vertices: int = Field(gt=0)
+    n_faces: int = Field(gt=0)
+    vertices: list[tuple[float, float, float]]
+    faces: list[tuple[int, int, int]]
+    navel_mm: tuple[float, float, float]
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "MeshResponse":
+        if len(self.vertices) != self.n_vertices or len(self.faces) != self.n_faces:
+            raise ValueError("n_vertices / n_faces must match the arrays")
+        if self.faces and max(max(f) for f in self.faces) >= self.n_vertices:
+            raise ValueError("face index out of range")
+        return self
+
+
 class PressureBandTime(BaseModel):
     band: str = Field(description="one of PRESSURE_BANDS")
     low: float = Field(ge=0, description="band lower bound, pressure units")
