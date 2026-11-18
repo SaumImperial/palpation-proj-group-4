@@ -3,7 +3,7 @@ import Plotly from 'plotly.js-dist-min';
 import createPlotlyComponent from 'react-plotly.js/factory';
 import { decodePadFrames, getFingerPath, getMesh, getPadFrames, padFrameGrid } from '../api.js';
 import { formatDuration } from '../lib/format.js';
-import { CONTACT_FORCE_N, PALPATED_RADIUS_MM, frameAt, toWorld } from '../lib/playback.js';
+import { BAND_COLORS, BAND_ORDER, CONTACT_FORCE_N, PALPATED_RADIUS_MM, bandFor, frameAt, toWorld } from '../lib/playback.js';
 import { useAsync } from '../lib/useAsync.js';
 import { baseLayout, chartTheme, colorscale } from '../lib/theme.js';
 import ForceTimeline from './ForceTimeline.jsx';
@@ -57,6 +57,7 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
   const scrubRef = useRef(null);
   const clockRef = useRef(null);
   const forceRefs = useRef({});
+  const bandRefs = useRef({});
   const timelineRef = useRef(null);
   const coverageRef = useRef(null);
   const padGdRef = useRef(null);
@@ -139,6 +140,13 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
       const i = frameAt(d.timestamps_s, time);
       const el = forceRefs.current[finger];
       if (el) el.textContent = `${d.force_n[i].toFixed(2)} N`;
+      const bel = bandRefs.current[finger];
+      if (bel) {
+        const band = bandFor(d.force_n[i], d.pressure_bands);
+        bel.textContent = band || 'no contact';
+        bel.style.background = band ? BAND_COLORS[band] : 'transparent';
+        bel.style.color = band ? (band === 'light' ? '#2b1424' : '#fff') : 'var(--muted)';
+      }
     });
     if (pad.data && padGdRef.current && padGdRef.current._fullLayout) {
       const k = frameAt(pad.data.timestamps_s, time);
@@ -242,11 +250,25 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
                   <span key={f} className="sim-force">
                     <i style={{ background: t.series[FINGER_ORDER.indexOf(f)] }} />
                     {f} <b ref={(el) => { forceRefs.current[f] = el; }} className="tabular">0.00 N</b>
+                    <em ref={(el) => { bandRefs.current[f] = el; }} className="band-chip">no contact</em>
                   </span>
                 ))}
               </span>
             </div>
-            <ForceTimeline ref={timelineRef} series={paths.data} duration={duration} colors={colors} isDark={isDark} onSeek={(v) => { setPlaying(false); seek(v); }} />
+            <div className="band-legend" aria-label="Pressure bands">
+              {BAND_ORDER.map((b) => {
+                const def = paths.data[0].pressure_bands.find((x) => x.band === b);
+                return (
+                  <span key={b} className="band-key">
+                    <i style={{ background: BAND_COLORS[b] }} />
+                    {b}
+                    {def && <span className="hint"> {def.high == null ? `≥ ${def.low} N` : `${def.low}–${def.high} N`}</span>}
+                  </span>
+                );
+              })}
+              <span className="hint">provisional edges</span>
+            </div>
+            <ForceTimeline ref={timelineRef} series={paths.data} duration={duration} colors={colors} isDark={isDark} bands={paths.data[0].pressure_bands} onSeek={(v) => { setPlaying(false); seek(v); }} />
             {mesh.data === null && <p className="hint" style={{ margin: '0 0 0.5rem' }}>Breast model not loaded on this backend (run scripts/make_mesh.py); showing paths only.</p>}
             <div className="sim-grid">
               <div className="viewer-canvas">

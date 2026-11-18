@@ -109,6 +109,20 @@ class PressureSeriesResponse(BaseModel):
         return self
 
 
+class PressureBand(BaseModel):
+    band: str = Field(description="light | medium | deep")
+    low: float = Field(ge=0, description="lower edge in newtons (inclusive)")
+    high: float | None = Field(default=None, description="upper edge in newtons (exclusive), None for open-ended")
+
+
+class PressureBandsResponse(BaseModel):
+    """GET /config/pressure_bands: the force bands used across the app."""
+
+    units: Literal["N"] = "N"
+    bands: list[PressureBand]
+    provisional: bool = Field(description="True until the lab provides calibrated edges")
+
+
 class FingerPathResponse(BaseModel):
     """GET /sessions/{id}/path?finger=left|right
 
@@ -127,6 +141,7 @@ class FingerPathResponse(BaseModel):
     model_offset_mm: tuple[float, float, float] | None = Field(
         default=None, description="shift to apply to the breast model for this session (fitted), None = shared alignment"
     )
+    pressure_bands: list[PressureBand] = Field(default_factory=list, description="force bands, ascending; below the first low is no contact")
 
     @model_validator(mode="after")
     def _same_length(self) -> "FingerPathResponse":

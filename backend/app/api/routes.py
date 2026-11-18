@@ -57,6 +57,14 @@ def health() -> schemas.HealthResponse:
     return schemas.HealthResponse(status="ok", fake_data=_fake())
 
 
+@router.get("/config/pressure_bands", response_model=schemas.PressureBandsResponse)
+def get_pressure_bands() -> schemas.PressureBandsResponse:
+    """Light / medium / deep finger-force bands (same in fake and real mode)."""
+    return schemas.PressureBandsResponse(
+        bands=[schemas.PressureBand(band=b, low=lo, high=hi) for b, lo, hi in baseline.PRESSURE_BANDS_N], provisional=True
+    )
+
+
 @router.get("/sessions", response_model=schemas.SessionList)
 def list_sessions() -> schemas.SessionList:
     if _fake():
@@ -175,6 +183,7 @@ def get_finger_path(session_id: str, finger: Literal["left", "right"] = "right")
         force_n=np.round(baseline.finger_force(session, f), 4).tolist(),
         navel_mm=NAVEL_MM,
         model_offset_mm=store.model_offset(session_id),
+        pressure_bands=[schemas.PressureBand(band=b, low=lo, high=hi) for b, lo, hi in baseline.PRESSURE_BANDS_N],
     )
 
 

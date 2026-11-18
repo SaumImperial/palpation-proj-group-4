@@ -16,6 +16,13 @@ def test_pressure_rise_is_nonnegative_and_offset_free():
     assert rise.shape == (4, 2288) and rise.min() >= 0 and rise.max() == 0.0
 
 
+def test_pressure_band_edges():
+    assert baseline.pressure_band(0.1) is None
+    assert baseline.pressure_band(0.5) == "light"
+    assert baseline.pressure_band(2.0) == "medium"
+    assert baseline.pressure_band(10.0) == "deep"
+
+
 def test_pad_summaries():
     s = _session(n=4)
     assert baseline.pad_total(s).shape == (4,)

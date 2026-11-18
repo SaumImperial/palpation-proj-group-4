@@ -13,6 +13,25 @@ from ..data.models import Session
 CONTACT_THRESHOLD_FRACTION = 0.1  # of the session's peak reading, per sensor
 FORCE_GLITCH_N = 5.0  # the lab's own impulse threshold (readme in Data.zip)
 
+# Finger-force bands used across the app (light / medium / deep, as clinical
+# breast-exam trainers report them). Provisional edges in newtons chosen from
+# the distribution of the glitch-clipped FingerTPS forces; below the first
+# edge the finger is not in contact. Replace with calibrated values when the
+# lab provides them.
+PRESSURE_BANDS_N: tuple[tuple[str, float, float | None], ...] = (
+    ("light", 0.5, 1.5),
+    ("medium", 1.5, 3.0),
+    ("deep", 3.0, None),
+)
+
+
+def pressure_band(force_n: float) -> str | None:
+    """Name of the band a force falls in, or None when below contact."""
+    for name, low, high in PRESSURE_BANDS_N:
+        if force_n >= low and (high is None or force_n < high):
+            return name
+    return None
+
 
 def finger_force(session: Session, finger: int) -> np.ndarray:
     """Force of one finger (0 left, 1 right) with impulsive glitches clipped.

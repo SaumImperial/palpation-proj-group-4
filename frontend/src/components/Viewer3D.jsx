@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Html, Line, OrbitControls, OrthographicCamera } from '@react-three/drei';
 import { Line2, LineGeometry, LineMaterial } from 'three-stdlib';
-import { CONTACT_FORCE_N, DENT_RADIUS_MM, GLOW_DEPTH_MM, TRAIL_S, dentSkirt, frameAt, toWorld } from '../lib/playback.js';
+import { BAND_COLORS, CONTACT_FORCE_N, DENT_RADIUS_MM, GLOW_DEPTH_MM, TRAIL_S, bandFor, dentSkirt, frameAt, toWorld } from '../lib/playback.js';
 
 /*
  * The 3D scene of the palpation viewer, in three.js via react-three-fiber.
@@ -17,6 +17,9 @@ const COLORS = {
   region: new THREE.Color('#dde4ec'),
   palpated: new THREE.Color('#7fd3c6'),
   glow: new THREE.Color('#ff8a4a'),
+  light: new THREE.Color(BAND_COLORS.light),
+  medium: new THREE.Color(BAND_COLORS.medium),
+  deep: new THREE.Color(BAND_COLORS.deep),
 };
 const TRAIL_POINTS = 90;
 const TIP_RADIUS = 6;
@@ -43,7 +46,10 @@ function pressesAt(paths, time) {
   const out = [];
   paths.forEach((d) => {
     const i = frameAt(d.timestamps_s, time);
-    if (d.force_n[i] >= CONTACT_FORCE_N) out.push(toWorld(d.x_mm[i], d.y_mm[i], d.z_mm[i]));
+    if (d.force_n[i] >= CONTACT_FORCE_N) {
+      const band = bandFor(d.force_n[i], d.pressure_bands) || 'light';
+      out.push([...toWorld(d.x_mm[i], d.y_mm[i], d.z_mm[i]), band]);
+    }
   });
   return out;
 }
@@ -90,7 +96,8 @@ function TissueModel({ geom, paths, timeRef, dent, paint, opacity }) {
       c[3 * v + 2] = base.b;
     }
     const R2 = DENT_RADIUS_MM * DENT_RADIUS_MM;
-    for (const [fx, fy, fz] of presses) {
+    for (const [fx, fy, fz, band] of presses) {
+      const bandColor = COLORS[band] || COLORS.glow;
       for (let v = 0; v < n; v += 1) {
         const dx = wx[v] - fx;
         const dz = wz[v] - fz;
@@ -98,8 +105,9 @@ function TissueModel({ geom, paths, timeRef, dent, paint, opacity }) {
         if (d2 >= R2 || wy[v] <= fy) continue;
         const allowed = fy + (wy[v] - fy) * dentSkirt(Math.sqrt(d2));
         if (allowed < p[3 * v + 1]) p[3 * v + 1] = allowed;
-        const glow = Math.min(1, (wy[v] - allowed) / GLOW_DEPTH_MM);
-        tmp.setRGB(c[3 * v], c[3 * v + 1], c[3 * v + 2]).lerp(COLORS.glow, glow);
+        // band colour carries the pressure level; depth only modulates how solid it is
+        const glow = 0.55 + 0.45 * Math.min(1, (wy[v] - allowed) / GLOW_DEPTH_MM);
+        tmp.setRGB(c[3 * v], c[3 * v + 1], c[3 * v + 2]).lerp(bandColor, glow);
         c[3 * v] = tmp.r;
         c[3 * v + 1] = tmp.g;
         c[3 * v + 2] = tmp.b;

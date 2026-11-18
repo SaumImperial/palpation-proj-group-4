@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import Plotly from 'plotly.js-dist-min';
 import createPlotlyComponent from 'react-plotly.js/factory';
-import { getPressureSeries } from '../api.js';
+import { getPressureBands, getPressureSeries } from '../api.js';
+import { BAND_COLORS } from '../lib/playback.js';
 import { useAsync } from '../lib/useAsync.js';
 import { baseLayout, chartTheme } from '../lib/theme.js';
 import SegmentedControl from './SegmentedControl.jsx';
@@ -18,7 +19,30 @@ const SOURCES = [
 export default function PressurePlot({ sessionId, isDark, hasPad }) {
   const [source, setSource] = useState(hasPad === false ? 'finger_force_right' : 'pad_total');
   const state = useAsync(() => getPressureSeries(sessionId, source), [sessionId, source]);
+  const bands = useAsync(() => getPressureBands().catch(() => null), []);
   const t = chartTheme(isDark);
+  const isForce = source !== 'pad_total';
+  const yTop = state.data ? Math.max(1, ...state.data.pressure) * 1.04 : 1; // open-ended band stops at the data, not at infinity
+  const bandShapes =
+    isForce && bands.data && state.data
+      ? bands.data.bands.map((b) => ({
+          type: 'rect',
+          xref: 'paper',
+          x0: 0,
+          x1: 1,
+          yref: 'y',
+          y0: b.low,
+          y1: Math.min(b.high == null ? yTop : b.high, yTop),
+          fillcolor: BAND_COLORS[b.band],
+          opacity: 0.12,
+          line: { width: 0 },
+          layer: 'below',
+        }))
+      : [];
+  const bandLabels =
+    isForce && bands.data && state.data
+      ? bands.data.bands.filter((b) => b.low < yTop).map((b) => ({ xref: 'paper', x: 0.995, xanchor: 'right', yref: 'y', y: b.low, yanchor: 'bottom', text: b.band, showarrow: false, font: { size: 10, color: t.muted } }))
+      : [];
 
   return (
     <section className="card">
@@ -47,6 +71,8 @@ export default function PressurePlot({ sessionId, isDark, hasPad }) {
                 height: 340,
                 hovermode: 'x unified',
                 showlegend: false,
+                shapes: bandShapes,
+                annotations: bandLabels,
                 xaxis: { title: { text: 'time (s)' }, showspikes: true, spikemode: 'across', spikethickness: 1, spikecolor: t.axis, spikedash: 'solid', rangemode: 'tozero' },
                 yaxis: { title: { text: `pressure (${state.data.units})` }, rangemode: 'tozero' },
               })}

@@ -31,3 +31,16 @@ export function dentSkirt(d) {
   if (s >= 1) return 1;
   return s * s * (3 - 2 * s);
 }
+
+/** Fixed colours for the force bands: one hue, three steps, distinct from the finger colours and the palpated tint. */
+export const BAND_COLORS = { light: '#e3b4d6', medium: '#b84f9a', deep: '#6a1a58' };
+export const BAND_ORDER = ['light', 'medium', 'deep'];
+
+/** Name of the band a force falls in (bands ascending, [{band, low, high}]), or null below contact. */
+export function bandFor(force, bands) {
+  if (!bands || !bands.length) return null;
+  for (const b of bands) {
+    if (force >= b.low && (b.high == null || force < b.high)) return b.band;
+  }
+  return null;
+}

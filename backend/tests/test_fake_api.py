@@ -84,6 +84,9 @@ def test_finger_path_matches_session_length(fake_client):
         assert body["finger"] == finger
         assert len(body["timestamps_s"]) == len(body["x_mm"]) == len(body["z_mm"]) == len(body["force_n"]) == n_frames
         assert min(body["force_n"]) >= 0 and len(body["navel_mm"]) == 3
+        bands = body["pressure_bands"]
+        assert [b["band"] for b in bands] == ["light", "medium", "deep"]
+        assert bands[0]["low"] < bands[1]["low"] < bands[2]["low"] and bands[2]["high"] is None
     assert fake_client.get("/sessions/FAKE-007/path", params={"finger": "thumb"}).status_code == 422
 
 
@@ -120,6 +123,13 @@ def test_report_fields(fake_client):
     assert set(body["time_per_quadrant_s"]) == {"upper_outer", "upper_inner", "lower_outer", "lower_inner"}
     assert {c["lump_id"] for c in body["lump_contacts"]} == {"L1", "L2", "L3"}
     assert sum(body["time_per_quadrant_s"].values()) <= body["duration_s"] + 1e-6
+
+
+def test_pressure_bands_config(fake_client, real_client):
+    for c in (fake_client, real_client):
+        body = c.get("/config/pressure_bands").json()
+        assert body["units"] == "N" and body["provisional"] is True
+        assert [b["band"] for b in body["bands"]] == ["light", "medium", "deep"]
 
 
 def test_fake_ids_are_stable():

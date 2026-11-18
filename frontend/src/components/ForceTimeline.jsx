@@ -9,7 +9,7 @@ const PAD = { l: 4, r: 4, t: 6, b: 4 };
  * cursor. Click or drag to seek. The cursor is drawn on its own canvas so the
  * curves are painted once per session.
  */
-const ForceTimeline = forwardRef(function ForceTimeline({ series, duration, colors, onSeek, isDark = false }, ref) {
+const ForceTimeline = forwardRef(function ForceTimeline({ series, duration, colors, onSeek, isDark = false, bands = null }, ref) {
   const ink = isDark ? 'rgba(240,239,236,0.85)' : 'rgba(11,11,11,0.75)';
   const faint = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)';
   const curvesRef = useRef(null);
@@ -58,14 +58,18 @@ const ForceTimeline = forwardRef(function ForceTimeline({ series, duration, colo
       const plotH = HEIGHT - PAD.t - PAD.b;
       const fmax = Math.max(1, ...series.map((s) => Math.max(...s.force_n)));
       const ymax = Math.min(fmax, 6); // clip the rare spikes so presses stay readable
-      // contact threshold line
+      // band edges (or the contact threshold when bands are unknown)
+      const edges = bands && bands.length ? bands.map((b) => b.low) : [CONTACT_FORCE_N];
       ctx.strokeStyle = faint;
       ctx.lineWidth = 1;
-      const yThr = PAD.t + plotH * (1 - CONTACT_FORCE_N / ymax);
-      ctx.beginPath();
-      ctx.moveTo(PAD.l, yThr);
-      ctx.lineTo(w - PAD.r, yThr);
-      ctx.stroke();
+      edges.forEach((e) => {
+        if (e > ymax) return;
+        const yThr = PAD.t + plotH * (1 - e / ymax);
+        ctx.beginPath();
+        ctx.moveTo(PAD.l, yThr);
+        ctx.lineTo(w - PAD.r, yThr);
+        ctx.stroke();
+      });
       series.forEach((s, idx) => {
         ctx.strokeStyle = colors[idx];
         ctx.lineWidth = 1.2;
@@ -88,7 +92,7 @@ const ForceTimeline = forwardRef(function ForceTimeline({ series, duration, colo
     const ro = new ResizeObserver(draw);
     ro.observe(c);
     return () => ro.disconnect();
-  }, [series, duration, colors.join(), isDark]);
+  }, [series, duration, colors.join(), isDark, bands]);
 
   const seekFromEvent = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();

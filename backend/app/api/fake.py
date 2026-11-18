@@ -14,6 +14,7 @@ from datetime import date, timedelta
 import numpy as np
 
 from ..data.models import NAVEL_MM, LayoutV1
+from ..processing.baseline import PRESSURE_BANDS_N
 from .schemas import (
     PRESSURE_BANDS,
     QUADRANTS,
@@ -22,6 +23,7 @@ from .schemas import (
     MeshAlignment,
     MeshResponse,
     PadFramesResponse,
+    PressureBand,
     LumpContact,
     LumpOut,
     ParticipantOut,
@@ -186,6 +188,7 @@ def finger_path(session_id: str, finger: str) -> FingerPathResponse:
         z_mm=np.round(pos[:, 2], 2).tolist(),
         force_n=np.round(force, 4).tolist(),
         navel_mm=NAVEL_MM,
+        pressure_bands=[PressureBand(band=b, low=lo, high=hi) for b, lo, hi in PRESSURE_BANDS_N],
     )
 
 
@@ -248,7 +251,7 @@ def report(session_id: str) -> SummaryReport:
     s = summary(session_id)
     duration = s.duration_s
     band_times = rng.dirichlet(np.ones(len(PRESSURE_BANDS))) * duration * rng.uniform(0.4, 0.8)
-    edges = [(0.0, 1.0), (1.0, 4.0), (4.0, None)]
+    edges = [(lo, hi) for _, lo, hi in PRESSURE_BANDS_N]
     quad = rng.dirichlet(np.ones(len(QUADRANTS))) * duration * rng.uniform(0.5, 0.9)
     contacts = []
     for lump in FAKE_LUMPS:

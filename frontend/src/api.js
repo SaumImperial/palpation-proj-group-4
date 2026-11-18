@@ -94,6 +94,18 @@ export function padFrameGrid(decoded, k) {
   return grid;
 }
 
+let bandsPromise = null;
+/** Light / medium / deep force bands (fetched once). */
+export function getPressureBands() {
+  if (!bandsPromise) {
+    bandsPromise = getJson('/config/pressure_bands').catch((err) => {
+      bandsPromise = null;
+      throw err;
+    });
+  }
+  return bandsPromise;
+}
+
 let meshPromise = null;
 /** The breast model surface (large, fetched once per page load). */
 export function getMesh() {
