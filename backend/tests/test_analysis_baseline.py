@@ -60,3 +60,22 @@ def test_lump_contacts_and_report():
     rep = analysis.session_report("S", timestamps=t, positions=pos, forces=forces, lumps=lumps)
     assert set(rep["time_per_quadrant_s"]) == set(analysis.QUADRANTS) and rep["pressure_units"] == "N"
     assert any("lumps" not in n for n in rep["notes"]) and rep["duration_s"] > 9
+
+
+def test_features_and_group_stats():
+    t, pos, forces = _data()
+    rep = analysis.session_report("S1", timestamps=t, positions=pos, forces=forces)
+    row = analysis.session_features(rep, {"n_sites": 3, "sites_per_min": 18.0, "mean_dwell_s": 1.5}, {"participant_id": "P1", "role": "student", "experience_level": "novice", "has_pressure_pad": True})
+    assert set(analysis.FEATURE_NAMES) <= set(row) and abs(row["light_frac"] + row["medium_frac"] + row["deep_frac"] - 1) < 1e-6
+    row2 = dict(row, session_id="S2", experience_level="expert", mean_pressure=3.0, has_pressure_pad=False)
+    groups = analysis.group_stats([row, row2, dict(row2, session_id="S3", mean_pressure=1.0)], "experience_level")
+    assert [g["group"] for g in groups] == ["expert", "novice"]
+    expert = groups[0]
+    assert expert["n"] == 2 and expert["means"]["mean_pressure"] == 2.0 and expert["sds"]["mean_pressure"] > 1.0
+    assert groups[1]["sds"]["mean_pressure"] == 0.0
+    pad = analysis.group_stats([row, row2], "has_pressure_pad")
+    assert [g["group"] for g in pad] == ["no pad", "pad"]
+    import pytest
+
+    with pytest.raises(ValueError):
+        analysis.group_stats([row], "date")

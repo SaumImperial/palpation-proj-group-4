@@ -49,6 +49,8 @@ recordings: copy the raw CSVs to `data/raw/`, run `scripts/make_metadata.py`
 then `scripts/ingest_all.py`. `/report` comes from the provisional module C
 baseline (`backend/app/analysis/baseline.py`), which consumes module B outputs
 only and lists its estimates in `notes`.
+`GET /analysis/features` and `/analysis/groups` give the per-session feature
+table and group means (the frontend's Compare view).
 
 Run: `cd backend && FAKE_DATA=1 uvicorn app.main:app --reload --port 8000`
 and `cd frontend && npm run dev`. Tests: `cd backend && FAKE_DATA=1 pytest`,

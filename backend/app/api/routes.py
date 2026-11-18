@@ -254,11 +254,7 @@ def get_model_mesh() -> schemas.MeshResponse:
     return schemas.MeshResponse(**payload, navel_mm=NAVEL_MM)
 
 
-@router.get("/sessions/{session_id}/report", response_model=schemas.SummaryReport)
-def get_report(session_id: str) -> schemas.SummaryReport:
-    if _fake():
-        _check_fake_id(session_id)
-        return fake.report(session_id)
+def _real_report(session_id: str) -> dict:
     session = store.load_session(session_id)
     if session.finger_positions is None:
         raise HTTPException(status_code=404, detail=f"session {session_id} has no finger tracking")
@@ -271,7 +267,7 @@ def get_report(session_id: str) -> schemas.SummaryReport:
             offset = np.asarray(store.model_offset(session_id) or (0.0, 0.0, 0.0))
             mesh_vertices = np.asarray(payload["vertices"], dtype=float) + offset
             breast_region = np.asarray(payload["breast_region"], dtype=bool)
-    report = analysis.session_report(
+    return analysis.session_report(
         session_id,
         timestamps=session.timestamps,
         positions=session.finger_positions,
@@ -280,4 +276,54 @@ def get_report(session_id: str) -> schemas.SummaryReport:
         breast_region=breast_region,
         lumps=data_io.load_lumps(config.lumps_csv()),
     )
-    return schemas.SummaryReport(**report)
+
+
+def _real_sites_summary(session_id: str) -> dict:
+    session = store.load_session(session_id)
+    sites = [s for f in (0, 1) for s in baseline.palpation_sites(session, f)]
+    duration = session.duration_s or 1.0
+    return {
+        "n_sites": len(sites),
+        "sites_per_min": 60.0 * len(sites) / duration,
+        "mean_dwell_s": float(np.mean([s["duration_s"] for s in sites])) if sites else 0.0,
+    }
+
+
+def _real_feature_row(entry: dict) -> dict:
+    sid = entry["session_id"]
+    meta = {
+        "participant_id": entry["participant_id"],
+        "role": entry["role"],
+        "experience_level": entry["experience_level"],
+        "has_pressure_pad": bool(entry.get("n_sensors", 0)),
+    }
+    return analysis.session_features(_real_report(sid), _real_sites_summary(sid), meta)
+
+
+@router.get("/analysis/features", response_model=schemas.FeaturesResponse)
+def get_features() -> schemas.FeaturesResponse:
+    """Per-session feature table (module C) for every ingested session."""
+    if _fake():
+        return fake.features_response()
+    rows = store.features_table(_real_feature_row)
+    notes = ["estimates as in each session's report notes"]
+    if rows and all(r["role"] == "unknown" for r in rows):
+        notes.append("role and experience level are 'unknown' until data/metadata.csv is filled in")
+    return schemas.FeaturesResponse(features=[schemas.SessionFeatures(**r) for r in rows], n=len(rows), feature_names=list(analysis.FEATURE_NAMES), notes=notes)
+
+
+@router.get("/analysis/groups", response_model=schemas.GroupsResponse)
+def get_groups(by: Literal["role", "experience_level", "has_pressure_pad"] = "experience_level") -> schemas.GroupsResponse:
+    """Mean and standard deviation of every feature per group."""
+    if _fake():
+        return fake.groups_response(by)
+    rows = store.features_table(_real_feature_row)
+    return schemas.GroupsResponse(by=by, groups=[schemas.GroupStat(**g) for g in analysis.group_stats(rows, by)], feature_names=list(analysis.FEATURE_NAMES))
+
+
+@router.get("/sessions/{session_id}/report", response_model=schemas.SummaryReport)
+def get_report(session_id: str) -> schemas.SummaryReport:
+    if _fake():
+        _check_fake_id(session_id)
+        return fake.report(session_id)
+    return schemas.SummaryReport(**_real_report(session_id))

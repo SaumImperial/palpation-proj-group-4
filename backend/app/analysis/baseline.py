@@ -189,3 +189,76 @@ def session_report(
         "lump_contacts": lump_contacts(positions, forces, timestamps, lumps),
         "notes": notes,
     }
+
+
+# ---------------------------------------------------------------------------
+# Feature table and group statistics
+# ---------------------------------------------------------------------------
+
+FEATURE_NAMES: tuple[str, ...] = (
+    "duration_s",
+    "area_palpated_pct",
+    "mean_pressure",
+    "peak_pressure",
+    "light_frac",
+    "medium_frac",
+    "deep_frac",
+    "n_sites",
+    "sites_per_min",
+    "mean_dwell_s",
+    "upper_outer_s",
+    "upper_inner_s",
+    "lower_outer_s",
+    "lower_inner_s",
+)
+
+GROUP_KEYS: tuple[str, ...] = ("role", "experience_level", "has_pressure_pad")
+
+
+def session_features(report: dict, sites: dict, meta: dict) -> dict:
+    """One flat feature row per session from its report, sites summary and metadata."""
+    bands = {b["band"]: b["time_s"] for b in report["time_per_pressure_band"]}
+    contact = sum(bands.values()) or 1.0
+    q = report["time_per_quadrant_s"]
+    return {
+        "session_id": report["session_id"],
+        "participant_id": meta.get("participant_id", ""),
+        "role": meta.get("role", "unknown") or "unknown",
+        "experience_level": meta.get("experience_level", "unknown") or "unknown",
+        "has_pressure_pad": bool(meta.get("has_pressure_pad", False)),
+        "duration_s": round(float(report["duration_s"]), 2),
+        "area_palpated_pct": round(float(report["area_palpated_pct"]), 1),
+        "mean_pressure": round(float(report["mean_pressure"]), 3),
+        "peak_pressure": round(float(report["peak_pressure"]), 3),
+        "light_frac": round(bands.get("light", 0.0) / contact, 3),
+        "medium_frac": round(bands.get("medium", 0.0) / contact, 3),
+        "deep_frac": round(bands.get("deep", 0.0) / contact, 3),
+        "n_sites": int(sites.get("n_sites", 0)),
+        "sites_per_min": round(float(sites.get("sites_per_min", 0.0)), 2),
+        "mean_dwell_s": round(float(sites.get("mean_dwell_s", 0.0)), 3),
+        "upper_outer_s": round(float(q.get("upper_outer", 0.0)), 2),
+        "upper_inner_s": round(float(q.get("upper_inner", 0.0)), 2),
+        "lower_outer_s": round(float(q.get("lower_outer", 0.0)), 2),
+        "lower_inner_s": round(float(q.get("lower_inner", 0.0)), 2),
+    }
+
+
+def group_stats(features: list[dict], by: str) -> list[dict]:
+    """Mean and sample standard deviation of every feature per group value."""
+    if by not in GROUP_KEYS:
+        raise ValueError(f"group by must be one of {GROUP_KEYS}")
+    groups: dict[str, list[dict]] = {}
+    for f in features:
+        key = f[by]
+        key = ("pad" if key else "no pad") if by == "has_pressure_pad" else str(key)
+        groups.setdefault(key, []).append(f)
+    out = []
+    for name in sorted(groups):
+        rows = groups[name]
+        means, sds = {}, {}
+        for feat in FEATURE_NAMES:
+            vals = np.asarray([r[feat] for r in rows], dtype=float)
+            means[feat] = round(float(vals.mean()), 3)
+            sds[feat] = round(float(vals.std(ddof=1)), 3) if len(vals) > 1 else 0.0
+        out.append({"group": name, "n": len(rows), "session_ids": [r["session_id"] for r in rows], "means": means, "sds": sds})
+    return out

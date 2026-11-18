@@ -122,6 +122,14 @@ export function getSites(id, finger = 'both') {
   return getJson(`/sessions/${encodeURIComponent(id)}/sites`, { finger });
 }
 
+export function getFeatures() {
+  return getJson('/analysis/features');
+}
+
+export function getGroups(by = 'experience_level') {
+  return getJson('/analysis/groups', { by });
+}
+
 export function getReport(id) {
   return getJson(`/sessions/${encodeURIComponent(id)}/report`);
 }

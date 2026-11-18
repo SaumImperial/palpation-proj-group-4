@@ -279,6 +279,55 @@ class SummaryReport(BaseModel):
         return self
 
 
+class SessionFeatures(BaseModel):
+    """One row of the per-session feature table (module C)."""
+
+    session_id: str
+    participant_id: str
+    role: str
+    experience_level: str
+    has_pressure_pad: bool
+    duration_s: float = Field(ge=0)
+    area_palpated_pct: float = Field(ge=0, le=100)
+    mean_pressure: float = Field(ge=0)
+    peak_pressure: float = Field(ge=0)
+    light_frac: float = Field(ge=0, le=1)
+    medium_frac: float = Field(ge=0, le=1)
+    deep_frac: float = Field(ge=0, le=1)
+    n_sites: int = Field(ge=0)
+    sites_per_min: float = Field(ge=0)
+    mean_dwell_s: float = Field(ge=0)
+    upper_outer_s: float = Field(ge=0)
+    upper_inner_s: float = Field(ge=0)
+    lower_outer_s: float = Field(ge=0)
+    lower_inner_s: float = Field(ge=0)
+
+
+class FeaturesResponse(BaseModel):
+    """GET /analysis/features"""
+
+    features: list[SessionFeatures]
+    n: int = Field(ge=0)
+    feature_names: list[str]
+    notes: list[str] = Field(default_factory=list)
+
+
+class GroupStat(BaseModel):
+    group: str
+    n: int = Field(ge=1)
+    session_ids: list[str]
+    means: dict[str, float]
+    sds: dict[str, float]
+
+
+class GroupsResponse(BaseModel):
+    """GET /analysis/groups?by=role|experience_level|has_pressure_pad"""
+
+    by: Literal["role", "experience_level", "has_pressure_pad"]
+    groups: list[GroupStat]
+    feature_names: list[str]
+
+
 class HealthResponse(BaseModel):
     status: Literal["ok"]
     fake_data: bool

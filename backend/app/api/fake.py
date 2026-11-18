@@ -14,6 +14,7 @@ from datetime import date, timedelta
 import numpy as np
 
 from ..data.models import NAVEL_MM, LayoutV1
+from ..analysis.baseline import FEATURE_NAMES, group_stats, session_features
 from ..processing.baseline import PRESSURE_BANDS_N, pressure_band
 from .schemas import (
     PRESSURE_BANDS,
@@ -25,6 +26,10 @@ from .schemas import (
     PadFramesResponse,
     PressureBand,
     PalpationSite,
+    FeaturesResponse,
+    GroupsResponse,
+    GroupStat,
+    SessionFeatures,
     SitesResponse,
     LumpContact,
     LumpOut,
@@ -287,6 +292,26 @@ def sites(session_id: str, finger: str) -> SitesResponse:
         mean_dwell_s=round(float(np.mean([s.duration_s for s in all_sites])) if all_sites else 0.0, 3),
         sites_per_min=round(60.0 * len(all_sites) / duration, 2),
     )
+
+
+def features() -> list[dict]:
+    rows = []
+    for sid in fake_ids():
+        s = summary(sid)
+        rep = report(sid).model_dump()
+        st = sites(sid, "both")
+        meta = {"participant_id": s.participant.id, "role": s.participant.role, "experience_level": s.participant.experience_level, "has_pressure_pad": s.has_pressure_pad}
+        rows.append(session_features(rep, {"n_sites": st.n_sites, "sites_per_min": st.sites_per_min, "mean_dwell_s": st.mean_dwell_s}, meta))
+    return rows
+
+
+def features_response() -> FeaturesResponse:
+    rows = features()
+    return FeaturesResponse(features=[SessionFeatures(**r) for r in rows], n=len(rows), feature_names=list(FEATURE_NAMES), notes=["synthetic sessions (FAKE_DATA=1)"])
+
+
+def groups_response(by: str) -> GroupsResponse:
+    return GroupsResponse(by=by, groups=[GroupStat(**g) for g in group_stats(features(), by)], feature_names=list(FEATURE_NAMES))
 
 
 def report(session_id: str) -> SummaryReport:

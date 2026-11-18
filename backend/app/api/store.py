@@ -29,6 +29,24 @@ def _stamp(session_id: str) -> float:
     return pq.stat().st_mtime if pq.is_file() else -1.0
 
 
+_features_cache: dict[str, object] = {"stamp": None, "rows": None}
+
+
+def features_table(compute_row) -> list[dict]:
+    """Per-session feature rows for every ingested session, cached until the
+    processed cache, metadata, model or lumps change. ``compute_row(entry)``
+    builds one row (routes supply it so the pipeline stays in one place)."""
+    paths = [config.metadata_csv(), config.model_mesh_json(), config.session_offsets_json(), config.lumps_csv()]
+    stamp = tuple(p.stat().st_mtime if p.is_file() else -1 for p in paths) + tuple(
+        sorted(p.stat().st_mtime for p in config.processed_dir().glob("*.parquet")) if config.processed_dir().is_dir() else ()
+    )
+    if _features_cache["stamp"] == stamp and _features_cache["rows"] is not None:
+        return _features_cache["rows"]  # type: ignore[return-value]
+    rows = [compute_row(e) for e in list_sessions() if e["ingested"]]
+    _features_cache.update(stamp=stamp, rows=rows)
+    return rows
+
+
 def model_offset(session_id: str) -> tuple[float, float, float] | None:
     """Per-session model shift from data/model/session_offsets.json, if fitted."""
     path = config.session_offsets_json()

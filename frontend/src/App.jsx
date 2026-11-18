@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { API_URL, getHealth, listSessions } from './api.js';
 import Header from './components/Header.jsx';
+import CompareView from './components/CompareView.jsx';
 import SessionDetail from './components/SessionDetail.jsx';
 import SessionList from './components/SessionList.jsx';
 import UploadDialog from './components/UploadDialog.jsx';
@@ -14,6 +15,7 @@ export default function App() {
   const sessions = useAsync(listSessions, []);
   const [selectedId, setSelectedId] = useState(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [view, setView] = useState('sessions');
 
   useEffect(() => {
     if (sessions.status === 'ok' && sessions.data.sessions.length > 0 && !selectedId) {
@@ -29,7 +31,7 @@ export default function App() {
 
   return (
     <div className="shell">
-      <Header health={health} onUpload={() => setUploadOpen(true)} />
+      <Header health={health} onUpload={() => setUploadOpen(true)} view={view} onView={setView} />
       <div className="layout">
         <aside className="sidebar">
           {sessions.status === 'loading' && (
@@ -50,7 +52,16 @@ export default function App() {
               </div>
             </div>
           )}
-          {sessions.status === 'ok' && <SessionList sessions={list} selectedId={selectedId} onSelect={setSelectedId} />}
+          {sessions.status === 'ok' && (
+            <SessionList
+              sessions={list}
+              selectedId={view === 'sessions' ? selectedId : null}
+              onSelect={(id) => {
+                setSelectedId(id);
+                setView('sessions');
+              }}
+            />
+          )}
         </aside>
         <main className="main">
           {health.status === 'error' && (
@@ -63,7 +74,9 @@ export default function App() {
               </button>
             </div>
           )}
-          {selectedId ? (
+          {view === 'compare' ? (
+            <CompareView isDark={isDark} onOpenSession={(id) => { setSelectedId(id); setView('sessions'); }} />
+          ) : selectedId ? (
             <SessionDetail key={selectedId} sessionId={selectedId} isDark={isDark} />
           ) : (
             sessions.status === 'ok' && <div className="empty">No sessions yet. Upload one to get started.</div>

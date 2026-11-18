@@ -870,3 +870,45 @@ dialog.upload::backdrop {
   color: var(--muted);
   line-height: 1.5;
 }
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+@media (max-width: 1100px) {
+  .compare-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .compare-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.table-wrap {
+  overflow-x: auto;
+}
+table.data.compare td,
+table.data.compare th {
+  white-space: nowrap;
+}
+table.data.compare .sub {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+table.data tr.clickable {
+  cursor: pointer;
+}
+table.data tr.clickable:hover td {
+  background: var(--accent-soft);
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 0.25rem;
+  vertical-align: middle;
+}

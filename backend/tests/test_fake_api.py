@@ -144,5 +144,14 @@ def test_pressure_bands_config(fake_client, real_client):
         assert [b["band"] for b in body["bands"]] == ["light", "medium", "deep"]
 
 
+def test_features_and_groups(fake_client):
+    f = fake_client.get("/analysis/features").json()
+    assert f["n"] == 14 and len(f["features"]) == 14 and "area_palpated_pct" in f["feature_names"]
+    g = fake_client.get("/analysis/groups", params={"by": "experience_level"}).json()
+    assert g["by"] == "experience_level" and sum(x["n"] for x in g["groups"]) == 14
+    assert all(set(x["means"]) == set(f["feature_names"]) for x in g["groups"])
+    assert fake_client.get("/analysis/groups", params={"by": "date"}).status_code == 422
+
+
 def test_fake_ids_are_stable():
     assert fake.fake_ids()[0] == "FAKE-001" and fake.fake_ids()[-1] == "FAKE-014"

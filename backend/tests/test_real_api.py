@@ -122,6 +122,16 @@ def test_sites_from_real_pipeline(client, real_data):
     assert body["n_sites"] == len(body["sites"]) and body["mean_dwell_s"] >= 0
 
 
+def test_features_table_real(client, real_data):
+    assert client.get("/analysis/features").json()["n"] == 0  # nothing ingested yet
+    _ingest_all(real_data)
+    f = client.get("/analysis/features").json()
+    assert f["n"] == 2 and {r["session_id"] for r in f["features"]} == {"SAMPLE-A", "SAMPLE-B"}
+    assert any("metadata" not in n for n in f["notes"])  # roles are set in the sample metadata
+    g = client.get("/analysis/groups", params={"by": "has_pressure_pad"}).json()
+    assert [x["group"] for x in g["groups"]] == ["no pad", "pad"]
+
+
 def test_report_from_module_c_baseline(client, real_data):
     _ingest_all(real_data)
     r = client.get("/sessions/SAMPLE-B/report")

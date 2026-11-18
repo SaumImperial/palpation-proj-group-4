@@ -1,4 +1,6 @@
-export default function Header({ health, onUpload }) {
+import SegmentedControl from './SegmentedControl.jsx';
+
+export default function Header({ health, onUpload, view = 'sessions', onView }) {
   const status = health.status === 'ok' ? (health.data.fake_data ? 'fake data' : 'live data') : health.status === 'loading' ? 'connecting…' : 'backend offline';
   const cls = health.status === 'ok' ? 'ok' : health.status === 'error' ? 'down' : '';
   return (
@@ -16,6 +18,9 @@ export default function Header({ health, onUpload }) {
         </div>
       </div>
       <div className="spacer" />
+      {onView && (
+        <SegmentedControl options={[{ value: 'sessions', label: 'Sessions' }, { value: 'compare', label: 'Compare' }]} value={view} onChange={onView} label="View" />
+      )}
       <span className={`status-dot ${cls}`} title="Backend status">
         {status}
       </span>

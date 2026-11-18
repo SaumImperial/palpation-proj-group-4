@@ -22,6 +22,10 @@ mean/peak force over contact, % area palpated (breast-mound vertices of the
 model within 12 mm of a press, or a disc-over-hull estimate without the
 model), time per quadrant (split at each mound's centroid as a nipple proxy)
 and lump contacts (empty until `data/lumps.csv` exists). Every estimate is
-listed in the report's `notes`. Group statistics and models are not started.
+listed in the report's `notes`. `session_features()` flattens a report + sites summary + metadata into one
+row (`FEATURE_NAMES`) and `group_stats()` gives mean ± sd per group
+(`role`, `experience_level`, `has_pressure_pad`); served by
+`GET /analysis/features` and `GET /analysis/groups` (cached per data state in
+`app/api/store.py`). Models (e.g. novice vs expert) are not started.
 The owner of `feature/analysis` is expected to replace this; keep
 `session_report()`'s signature or update `app/api/routes.py`.
