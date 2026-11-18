@@ -862,3 +862,11 @@ dialog.upload::backdrop {
   border-radius: 3px;
   display: inline-block;
 }
+
+.report-notes {
+  margin: 0.9rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.5;
+}

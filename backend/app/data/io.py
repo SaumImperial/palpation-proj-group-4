@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .models import N_FINGERS, LayoutV1, Participant, Session
+from .models import N_FINGERS, LayoutV1, Lump, Participant, Session
 
 N_TRACKER_COLUMNS = 17
 N_PAD_COLUMNS = LayoutV1.N_ROWS * LayoutV1.N_COLS  # 2288
@@ -151,6 +151,26 @@ def parse_session(
         layout=LayoutV1() if readings is not None else None,
         source_file=path.name,
     )
+
+
+def load_lumps(path: str | Path) -> list[Lump]:
+    """Load ``data/lumps.csv`` (``lump_id,x,y,z,radius`` in mm, tracker frame).
+
+    Returns an empty list when the file does not exist yet.
+
+    Raises
+    ------
+    ValueError
+        Missing columns.
+    """
+    path = Path(path)
+    if not path.is_file():
+        return []
+    df = pd.read_csv(path)
+    expected = {"lump_id", "x", "y", "z", "radius"}
+    if not expected.issubset(df.columns):
+        raise ValueError(f"{path.name}: expected columns {sorted(expected)}, got {list(df.columns)}")
+    return [Lump(str(r.lump_id), (float(r.x), float(r.y), float(r.z)), float(r.radius)) for r in df.itertuples(index=False)]
 
 
 def load_metadata(path: str | Path) -> pd.DataFrame:

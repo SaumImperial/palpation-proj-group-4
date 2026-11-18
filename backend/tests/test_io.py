@@ -75,6 +75,16 @@ def test_load_metadata_sample_and_errors(tmp_path):
         data_io.load_metadata(bad)
 
 
+def test_load_lumps(tmp_path):
+    lumps = data_io.load_lumps(SAMPLE / "lumps.csv")
+    assert [l.id for l in lumps] == ["L1", "L2", "L3"] and lumps[0].radius == 8.0
+    assert data_io.load_lumps(tmp_path / "missing.csv") == []
+    bad = tmp_path / "lumps.csv"
+    bad.write_text("id,x\nL1,1\n")
+    with pytest.raises(ValueError):
+        data_io.load_lumps(bad)
+
+
 def test_ingest_load_list_roundtrip(tmp_path):
     processed = tmp_path / "processed"
     listing = data_io.list_sessions(SAMPLE / "metadata.csv", processed)

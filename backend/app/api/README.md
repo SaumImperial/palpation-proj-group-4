@@ -33,5 +33,6 @@ sessions (`fake.py`). Without it, `store.py` lists `data/metadata.csv` and
 loads ingested sessions from `data/processed/` (small in-memory cache);
 `POST /sessions` stores the upload in `data/raw/`, appends a metadata row and
 ingests it. Real-mode status codes: 404 unknown session or no pad data,
-409 listed but not ingested, 503 no metadata file, 501 for `/report` until
-module C exists.
+409 listed but not ingested, 503 no metadata file. `/report` is computed by
+the provisional module C baseline (`app/analysis/baseline.py`) and lists in
+`notes` how estimated fields were obtained.

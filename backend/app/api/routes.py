@@ -19,6 +19,8 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 
 from .. import config
 from ..data.models import NAVEL_MM, LayoutV1
+from ..analysis import baseline as analysis
+from ..data import io as data_io
 from ..processing import baseline
 from . import fake, schemas, store
 
@@ -257,5 +259,25 @@ def get_report(session_id: str) -> schemas.SummaryReport:
     if _fake():
         _check_fake_id(session_id)
         return fake.report(session_id)
-    store.session_entry(session_id)
-    raise HTTPException(status_code=501, detail="summary report needs module C (analysis), not implemented yet")
+    session = store.load_session(session_id)
+    if session.finger_positions is None:
+        raise HTTPException(status_code=404, detail=f"session {session_id} has no finger tracking")
+    forces = np.stack([baseline.finger_force(session, f) for f in range(2)], axis=1)
+    mesh_vertices = breast_region = None
+    mesh_path = config.model_mesh_json()
+    if mesh_path.is_file():
+        payload = json.loads(mesh_path.read_text())
+        if payload.get("breast_region"):
+            offset = np.asarray(store.model_offset(session_id) or (0.0, 0.0, 0.0))
+            mesh_vertices = np.asarray(payload["vertices"], dtype=float) + offset
+            breast_region = np.asarray(payload["breast_region"], dtype=bool)
+    report = analysis.session_report(
+        session_id,
+        timestamps=session.timestamps,
+        positions=session.finger_positions,
+        forces=forces,
+        mesh_vertices=mesh_vertices,
+        breast_region=breast_region,
+        lumps=data_io.load_lumps(config.lumps_csv()),
+    )
+    return schemas.SummaryReport(**report)

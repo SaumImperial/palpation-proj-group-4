@@ -122,9 +122,18 @@ def test_sites_from_real_pipeline(client, real_data):
     assert body["n_sites"] == len(body["sites"]) and body["mean_dwell_s"] >= 0
 
 
-def test_report_is_501_until_module_c(client, real_data):
+def test_report_from_module_c_baseline(client, real_data):
     _ingest_all(real_data)
-    assert client.get("/sessions/SAMPLE-B/report").status_code == 501
+    r = client.get("/sessions/SAMPLE-B/report")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["pressure_units"] == "N" and body["duration_s"] > 0
+    assert [b["band"] for b in body["time_per_pressure_band"]] == ["light", "medium", "deep"]
+    assert set(body["time_per_quadrant_s"]) == {"upper_outer", "upper_inner", "lower_outer", "lower_inner"}
+    assert body["lump_contacts"] == [] and any("lumps" in n for n in body["notes"])
+    (real_data / "lumps.csv").write_text("lump_id,x,y,z,radius\nL1,200,100,0,8\n")
+    body = client.get("/sessions/SAMPLE-B/report").json()
+    assert body["lump_contacts"][0]["lump_id"] == "L1"
 
 
 def test_upload_ingests_into_data_dir(client, real_data):

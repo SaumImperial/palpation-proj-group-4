@@ -270,6 +270,7 @@ class SummaryReport(BaseModel):
     time_per_pressure_band: list[PressureBandTime]
     time_per_quadrant_s: dict[str, float] = Field(description="keys are QUADRANTS")
     lump_contacts: list[LumpContact]
+    notes: list[str] = Field(default_factory=list, description="how estimated fields were computed and what is still missing")
 
     @model_validator(mode="after")
     def _quadrants(self) -> "SummaryReport":

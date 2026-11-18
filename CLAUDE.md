@@ -46,7 +46,9 @@ scripts/make_sample_data.py   .github/workflows/ci.yml
 random data for 14 sessions (`backend/app/api/fake.py`). CI and teammates
 without the recordings use it. Without it the backend serves the real
 recordings: copy the raw CSVs to `data/raw/`, run `scripts/make_metadata.py`
-then `scripts/ingest_all.py`. `/report` is 501 in real mode until module C.
+then `scripts/ingest_all.py`. `/report` comes from the provisional module C
+baseline (`backend/app/analysis/baseline.py`), which consumes module B outputs
+only and lists its estimates in `notes`.
 
 Run: `cd backend && FAKE_DATA=1 uvicorn app.main:app --reload --port 8000`
 and `cd frontend && npm run dev`. Tests: `cd backend && FAKE_DATA=1 pytest`,

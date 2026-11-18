@@ -116,8 +116,8 @@ python scripts/fit_session_offsets.py   # optional: per-session model shift (the
 uvicorn app.main:app --reload --port 8000
 ```
 
-The summary report endpoint returns 501 in real mode until module C exists;
-the frontend shows a "not available yet" notice for it.
+The summary report is computed by a provisional module C baseline; its
+`notes` say how each estimated figure was obtained.
 
 **Frontend** (from `frontend/`):
 

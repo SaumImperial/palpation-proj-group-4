@@ -119,6 +119,13 @@ function ReportBody({ report }) {
           </table>
         </section>
       </div>
+      {report.notes && report.notes.length > 0 && (
+        <ul className="report-notes" aria-label="How these figures were computed">
+          {report.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }
