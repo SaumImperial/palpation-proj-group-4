@@ -1,0 +1,36 @@
+# ---- data rule: nothing recorded on real participants is committed ----
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/metadata.csv
+*.zip
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# ---- Node ----
+node_modules/
+frontend/dist/
+npm-debug.log*
+.env
+.env.local
+.env.*.local
+
+# ---- editors / OS ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---- local Claude Code launch config ----
+.claude/

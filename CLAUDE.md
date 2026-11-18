@@ -1,0 +1,78 @@
+# CLAUDE.md
+
+Conventions for anyone (and any Claude Code session) working in this repo.
+Read `README.md` and `CONTRIBUTING.md` for the long version.
+
+## Project
+
+Web tool for loading, processing, analysing and visualising palpation data
+from the SiMMS sensorised breast model (Imperial BIOE70071, Group 4,
+supervisor Prof Fernando Bello).
+
+## Architecture (fixed; do not change without asking the team)
+
+Four modules, forward-only pipeline:
+
+- **A data** (`backend/app/data/`): raw files -> validated typed `Session` objects
+- **B processing** (`backend/app/processing/`): `Session` -> strokes, contact mask, surface pressure map
+- **C analysis** (`backend/app/analysis/`): B's output -> feature vector per session, group stats, model results
+- **D visualisation** (`frontend/`): shows everything in the web app
+
+Rules: data only flows forward. D never parses files. C never touches raw
+sensor arrays (`Session.readings`). B never reads metadata. Modules only
+receive data through `Session` getters; `Session` fields are private.
+
+## Stack
+
+- Backend: Python 3.11, FastAPI, NumPy, SciPy, pandas, scikit-learn, Pydantic (modules A, B, C)
+- Frontend: React + Vite + Plotly.js (module D)
+- Interface: JSON over HTTP. `backend/app/api/schemas.py` is the contract; a
+  schema change and its `frontend/src/api.js` change go in the same PR.
+- Tests: pytest (`backend/tests/`), Vitest (`frontend/src/**/*.test.js`). CI runs both on every PR to `main`.
+
+## Layout
+
+```
+backend/app/{main.py, config.py, data/, processing/, analysis/, api/}
+backend/tests/   backend/pyproject.toml
+frontend/src/{components/, api.js, App.jsx}   frontend/package.json
+data/{raw/, processed/, sample/, metadata.csv, lumps.csv, layout_v1.csv}
+scripts/make_sample_data.py   .github/workflows/ci.yml
+```
+
+## Fake mode
+
+`FAKE_DATA=1` makes every endpoint return correctly shaped deterministic
+random data for 14 sessions (`backend/app/api/fake.py`). Use it to build the
+frontend and to run tests. Without it, data endpoints return 501 until the
+real pipeline is wired in.
+
+Run: `cd backend && FAKE_DATA=1 uvicorn app.main:app --reload --port 8000`
+and `cd frontend && npm run dev`. Tests: `cd backend && FAKE_DATA=1 pytest`,
+`cd frontend && npm test`.
+
+## Data rule
+
+Participant recordings never go into git until the supervisor confirms the
+data may leave Imperial systems. `data/raw/`, `data/processed/`,
+`data/metadata.csv`, `*.zip` and everything outside `data/sample/` are gitignored. Commit only the
+synthetic files in `data/sample/` (regenerate with `scripts/make_sample_data.py`).
+
+Raw format (see `backend/app/data/README.md`): headerless CSV at ~12 Hz;
+17 tracker columns (time, left/right index position, quaternion, force), then
+2288 pressure pad columns (44 x 52 grid, row-major) in later recordings.
+
+## Branches, PRs, commits
+
+- `main` is protected. No direct pushes; PRs only, reviewed by someone other than the author.
+- One branch per module: `feature/data`, `feature/processing`, `feature/analysis`, `feature/viz`.
+- Only edit your own module on your branch. Never modify a teammate's code; ask them instead.
+- Small PRs. Conventional commit messages: `feat(data): ...`, `fix(api): ...`, `test(frontend): ...`, `chore(ci): ...`.
+- Commits are authored by the person only: no `Co-Authored-By` or other AI attribution lines.
+
+## Working in this repo with Claude Code
+
+- Keep the forward-only rule when adding code: check the module README for allowed inputs.
+- Add or update a test with every change; run both test suites before committing.
+- Never commit anything from `Data/` or `data/raw/`.
+- Do not change `schemas.py` without updating `frontend/src/api.js` and the tests.

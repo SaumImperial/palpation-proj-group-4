@@ -1,0 +1,146 @@
+"""Pydantic response schemas: the contract between backend and frontend.
+
+Any change here is a breaking change for ``frontend/src/api.js`` and must be
+made in the same PR. Field names are snake_case on the wire.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, Field, model_validator
+
+QUADRANTS: tuple[str, ...] = ("upper_outer", "upper_inner", "lower_outer", "lower_inner")
+
+PRESSURE_BANDS: tuple[str, ...] = ("light", "medium", "deep")
+
+
+class ParticipantOut(BaseModel):
+    id: str
+    role: str = Field(description="e.g. student, clinician")
+    experience_level: str = Field(description="e.g. novice, intermediate, expert")
+
+
+class LumpOut(BaseModel):
+    id: str
+    position: tuple[float, float, float] = Field(description="centre (x, y, z) in mm")
+    radius: float = Field(gt=0, description="mm")
+
+
+class SessionSummary(BaseModel):
+    """One row of GET /sessions."""
+
+    id: str
+    participant: ParticipantOut
+    date: date
+    sample_rate_hz: float = Field(gt=0)
+    n_frames: int = Field(ge=0)
+    n_sensors: int = Field(ge=0, description="0 when the session has no pressure pad data")
+    duration_s: float = Field(ge=0)
+    has_pressure_pad: bool
+    has_finger_tracking: bool
+
+
+class SessionList(BaseModel):
+    """GET /sessions"""
+
+    sessions: list[SessionSummary]
+    total: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _total_matches(self) -> "SessionList":
+        if self.total != len(self.sessions):
+            raise ValueError("total must equal len(sessions)")
+        return self
+
+
+class SessionDetail(SessionSummary):
+    """GET /sessions/{id}"""
+
+    lumps: list[LumpOut] = Field(default_factory=list)
+    source_file: str | None = None
+    notes: str | None = None
+    ingested: bool = Field(description="True when a parquet cache entry exists")
+
+
+class SessionCreateResponse(BaseModel):
+    """POST /sessions (multipart: ``file`` + ``participant_id``, ``role``,
+    ``experience_level``, ``date``, optional ``notes``)."""
+
+    id: str
+    filename: str
+    n_bytes: int = Field(ge=0)
+    status: Literal["accepted", "ingested", "rejected"]
+    message: str = ""
+
+
+class HeatmapResponse(BaseModel):
+    """GET /sessions/{id}/heatmap?kind=coverage|mean_pressure|peak_pressure"""
+
+    session_id: str
+    kind: Literal["coverage", "mean_pressure", "peak_pressure"]
+    n_rows: int = Field(gt=0)
+    n_cols: int = Field(gt=0)
+    values: list[list[float]] = Field(description="n_rows lists of n_cols floats, row 0 at the top")
+    units: str = Field(description="'fraction' for coverage, pressure units otherwise")
+
+    @model_validator(mode="after")
+    def _shape_matches(self) -> "HeatmapResponse":
+        if len(self.values) != self.n_rows or any(len(r) != self.n_cols for r in self.values):
+            raise ValueError("values must be n_rows x n_cols")
+        return self
+
+
+class PressureSeriesResponse(BaseModel):
+    """GET /sessions/{id}/pressure?source=pad_total|finger_force_left|finger_force_right"""
+
+    session_id: str
+    source: Literal["pad_total", "finger_force_left", "finger_force_right"]
+    timestamps_s: list[float]
+    pressure: list[float]
+    units: str
+
+    @model_validator(mode="after")
+    def _same_length(self) -> "PressureSeriesResponse":
+        if len(self.timestamps_s) != len(self.pressure):
+            raise ValueError("timestamps_s and pressure must have the same length")
+        return self
+
+
+class PressureBandTime(BaseModel):
+    band: str = Field(description="one of PRESSURE_BANDS")
+    low: float = Field(ge=0, description="band lower bound, pressure units")
+    high: float | None = Field(default=None, description="band upper bound, None for open-ended")
+    time_s: float = Field(ge=0)
+
+
+class LumpContact(BaseModel):
+    lump_id: str
+    time_near_lump_s: float = Field(ge=0, description="time with a finger within the lump radius + margin")
+    time_to_first_contact_s: float | None = Field(default=None, ge=0, description="None if never contacted")
+
+
+class SummaryReport(BaseModel):
+    """GET /sessions/{id}/report: the per-session summary."""
+
+    session_id: str
+    duration_s: float = Field(ge=0)
+    area_palpated_pct: float = Field(ge=0, le=100)
+    mean_pressure: float = Field(ge=0)
+    peak_pressure: float = Field(ge=0)
+    pressure_units: str
+    time_per_pressure_band: list[PressureBandTime]
+    time_per_quadrant_s: dict[str, float] = Field(description="keys are QUADRANTS")
+    lump_contacts: list[LumpContact]
+
+    @model_validator(mode="after")
+    def _quadrants(self) -> "SummaryReport":
+        if set(self.time_per_quadrant_s) != set(QUADRANTS):
+            raise ValueError(f"time_per_quadrant_s keys must be exactly {QUADRANTS}")
+        return self
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok"]
+    fake_data: bool

@@ -1,0 +1,96 @@
+import io
+
+from app.api import fake
+from app.data.models import LayoutV1
+
+N_PAD = LayoutV1.N_ROWS * LayoutV1.N_COLS
+
+
+def test_health_reports_fake_mode_on(fake_client):
+    assert fake_client.get("/health").json() == {"status": "ok", "fake_data": True}
+
+
+def test_health_reports_fake_mode_off(real_client):
+    assert real_client.get("/health").json() == {"status": "ok", "fake_data": False}
+
+
+def test_list_sessions_returns_14(fake_client):
+    r = fake_client.get("/sessions")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["total"] == 14 and len(body["sessions"]) == 14
+    first = body["sessions"][0]
+    assert first["id"] == "FAKE-001"
+    assert set(first) >= {"id", "participant", "date", "sample_rate_hz", "n_frames", "n_sensors", "duration_s"}
+    assert first["sample_rate_hz"] == 12.0
+
+
+def test_list_is_deterministic(fake_client):
+    assert fake_client.get("/sessions").json() == fake_client.get("/sessions").json()
+
+
+def test_get_session_detail(fake_client):
+    r = fake_client.get("/sessions/FAKE-010")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["id"] == "FAKE-010"
+    assert body["has_pressure_pad"] is True and body["n_sensors"] == N_PAD
+    assert len(body["lumps"]) == 3
+    assert fake_client.get("/sessions/FAKE-003").json()["n_sensors"] == 0
+
+
+def test_unknown_session_is_404(fake_client):
+    assert fake_client.get("/sessions/NOPE").status_code == 404
+    assert fake_client.get("/sessions/NOPE/report").status_code == 404
+
+
+def test_upload_session(fake_client):
+    r = fake_client.post(
+        "/sessions",
+        files={"file": ("ID099.csv", io.BytesIO(b"0,1,2\n"), "text/csv")},
+        data={"participant_id": "P99", "role": "student", "experience_level": "novice", "date": "2026-11-18"},
+    )
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["filename"] == "ID099.csv" and body["n_bytes"] == 6 and body["status"] == "accepted"
+
+
+def test_heatmap_shape(fake_client):
+    for kind in ("coverage", "mean_pressure", "peak_pressure"):
+        r = fake_client.get(f"/sessions/FAKE-012/heatmap", params={"kind": kind})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["n_rows"] == 44 and body["n_cols"] == 52
+        assert len(body["values"]) == 44 and all(len(row) == 52 for row in body["values"])
+        assert all(v >= 0 for row in body["values"] for v in row)
+    assert fake_client.get("/sessions/FAKE-012/heatmap", params={"kind": "bogus"}).status_code == 422
+
+
+def test_pressure_series_matches_session_length(fake_client):
+    n_frames = fake_client.get("/sessions/FAKE-005").json()["n_frames"]
+    r = fake_client.get("/sessions/FAKE-005/pressure")
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body["timestamps_s"]) == len(body["pressure"]) == n_frames
+    assert body["timestamps_s"][0] == 0.0 and min(body["pressure"]) >= 0
+
+
+def test_report_fields(fake_client):
+    r = fake_client.get("/sessions/FAKE-001/report")
+    assert r.status_code == 200
+    body = r.json()
+    assert 0 <= body["area_palpated_pct"] <= 100
+    assert body["peak_pressure"] >= body["mean_pressure"] >= 0
+    assert [b["band"] for b in body["time_per_pressure_band"]] == ["light", "medium", "deep"]
+    assert set(body["time_per_quadrant_s"]) == {"upper_outer", "upper_inner", "lower_outer", "lower_inner"}
+    assert {c["lump_id"] for c in body["lump_contacts"]} == {"L1", "L2", "L3"}
+    assert sum(body["time_per_quadrant_s"].values()) <= body["duration_s"] + 1e-6
+
+
+def test_real_mode_returns_501_until_wired(real_client):
+    for path in ("/sessions", "/sessions/FAKE-001", "/sessions/FAKE-001/heatmap", "/sessions/FAKE-001/pressure", "/sessions/FAKE-001/report"):
+        assert real_client.get(path).status_code == 501, path
+
+
+def test_fake_ids_are_stable():
+    assert fake.fake_ids()[0] == "FAKE-001" and fake.fake_ids()[-1] == "FAKE-014"

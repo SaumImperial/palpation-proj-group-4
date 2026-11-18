@@ -1,0 +1,184 @@
+"""Deterministic fake data for ``FAKE_DATA=1``.
+
+Fourteen sessions with ids ``FAKE-001`` .. ``FAKE-014``. Every array is seeded
+from the session id, so the same id always returns the same numbers and tests
+can assert on shapes without flakiness. Nothing here touches ``data/``.
+"""
+
+from __future__ import annotations
+
+import zlib
+from datetime import date, timedelta
+
+import numpy as np
+
+from ..data.models import LayoutV1
+from .schemas import (
+    PRESSURE_BANDS,
+    QUADRANTS,
+    HeatmapResponse,
+    LumpContact,
+    LumpOut,
+    ParticipantOut,
+    PressureBandTime,
+    PressureSeriesResponse,
+    SessionCreateResponse,
+    SessionDetail,
+    SessionList,
+    SessionSummary,
+    SummaryReport,
+)
+
+N_FAKE_SESSIONS = 14
+SAMPLE_RATE_HZ = 12.0
+PRESSURE_UNITS = "N"
+
+_ROLES = ("student", "clinician")
+_LEVELS = ("novice", "intermediate", "expert")
+
+FAKE_LUMPS = [
+    LumpOut(id="L1", position=(160.0, 80.0, 40.0), radius=8.0),
+    LumpOut(id="L2", position=(210.0, 95.0, -10.0), radius=6.0),
+    LumpOut(id="L3", position=(190.0, 70.0, 20.0), radius=10.0),
+]
+
+
+def fake_ids() -> list[str]:
+    return [f"FAKE-{i:03d}" for i in range(1, N_FAKE_SESSIONS + 1)]
+
+
+def _rng(session_id: str, salt: str = "") -> np.random.Generator:
+    """Generator seeded from a stable digest of (session_id, salt)."""
+    seed = zlib.crc32(f"{session_id}|{salt}".encode())
+    return np.random.default_rng(seed)
+
+
+def _n_frames(session_id: str) -> int:
+    return int(_rng(session_id, "frames").integers(1_000, 3_600))
+
+
+def summary(session_id: str) -> SessionSummary:
+    i = int(session_id.split("-")[-1])
+    rng = _rng(session_id, "summary")
+    n_frames = _n_frames(session_id)
+    has_pad = i > 7  # mirrors the real set: earlier recordings have no pad
+    return SessionSummary(
+        id=session_id,
+        participant=ParticipantOut(
+            id=f"P{i:02d}",
+            role=_ROLES[int(rng.integers(0, len(_ROLES)))],
+            experience_level=_LEVELS[int(rng.integers(0, len(_LEVELS)))],
+        ),
+        date=date(2021, 9, 8) + timedelta(days=i // 5),
+        sample_rate_hz=SAMPLE_RATE_HZ,
+        n_frames=n_frames,
+        n_sensors=LayoutV1.N_ROWS * LayoutV1.N_COLS if has_pad else 0,
+        duration_s=round((n_frames - 1) / SAMPLE_RATE_HZ, 3),
+        has_pressure_pad=has_pad,
+        has_finger_tracking=True,
+    )
+
+
+def session_list() -> SessionList:
+    items = [summary(sid) for sid in fake_ids()]
+    return SessionList(sessions=items, total=len(items))
+
+
+def detail(session_id: str) -> SessionDetail:
+    s = summary(session_id)
+    return SessionDetail(
+        **s.model_dump(),
+        lumps=FAKE_LUMPS,
+        source_file=f"data/raw/{session_id}.csv",
+        notes="synthetic session served by FAKE_DATA=1",
+        ingested=True,
+    )
+
+
+def create(filename: str, n_bytes: int, participant_id: str) -> SessionCreateResponse:
+    return SessionCreateResponse(
+        id=f"FAKE-UPLOAD-{participant_id}",
+        filename=filename,
+        n_bytes=n_bytes,
+        status="accepted",
+        message="fake mode: file discarded, nothing written to data/",
+    )
+
+
+def _blobs(rng: np.random.Generator, n_rows: int, n_cols: int, k: int) -> np.ndarray:
+    """Sum of k Gaussian bumps on an n_rows x n_cols grid, scaled to [0, 1]."""
+    yy, xx = np.mgrid[0:n_rows, 0:n_cols]
+    out = np.zeros((n_rows, n_cols))
+    for _ in range(k):
+        cy, cx = rng.uniform(0, n_rows), rng.uniform(0, n_cols)
+        sy, sx = rng.uniform(3, 8), rng.uniform(3, 8)
+        out += rng.uniform(0.3, 1.0) * np.exp(-(((yy - cy) / sy) ** 2 + ((xx - cx) / sx) ** 2) / 2)
+    return out / out.max()
+
+
+def heatmap(session_id: str, kind: str) -> HeatmapResponse:
+    rng = _rng(session_id, f"heatmap:{kind}")
+    n_rows, n_cols = LayoutV1.N_ROWS, LayoutV1.N_COLS
+    values = _blobs(rng, n_rows, n_cols, k=int(rng.integers(4, 9)))
+    if kind == "coverage":
+        units = "fraction"
+    else:
+        scale = 3.0 if kind == "mean_pressure" else 9.0
+        values = values * scale
+        units = PRESSURE_UNITS
+    return HeatmapResponse(
+        session_id=session_id,
+        kind=kind,  # type: ignore[arg-type]
+        n_rows=n_rows,
+        n_cols=n_cols,
+        values=np.round(values, 4).tolist(),
+        units=units,
+    )
+
+
+def pressure_series(session_id: str, source: str) -> PressureSeriesResponse:
+    rng = _rng(session_id, f"pressure:{source}")
+    n = _n_frames(session_id)
+    t = np.arange(n) / SAMPLE_RATE_HZ
+    p = np.zeros(n)
+    for _ in range(int(rng.integers(15, 40))):  # palpation presses
+        c, w, a = rng.uniform(0, t[-1]), rng.uniform(0.4, 1.5), rng.uniform(1.0, 8.0)
+        p += a * np.exp(-(((t - c) / w) ** 2) / 2)
+    p += rng.normal(0, 0.05, n)
+    p = np.clip(p, 0, None)
+    return PressureSeriesResponse(
+        session_id=session_id,
+        source=source,  # type: ignore[arg-type]
+        timestamps_s=np.round(t, 4).tolist(),
+        pressure=np.round(p, 4).tolist(),
+        units=PRESSURE_UNITS,
+    )
+
+
+def report(session_id: str) -> SummaryReport:
+    rng = _rng(session_id, "report")
+    s = summary(session_id)
+    duration = s.duration_s
+    band_times = rng.dirichlet(np.ones(len(PRESSURE_BANDS))) * duration * rng.uniform(0.4, 0.8)
+    edges = [(0.0, 1.0), (1.0, 4.0), (4.0, None)]
+    quad = rng.dirichlet(np.ones(len(QUADRANTS))) * duration * rng.uniform(0.5, 0.9)
+    contacts = []
+    for lump in FAKE_LUMPS:
+        first = float(rng.uniform(5, duration * 0.8)) if rng.random() > 0.15 else None
+        near = float(rng.uniform(2, 25)) if first is not None else 0.0
+        contacts.append(LumpContact(lump_id=lump.id, time_near_lump_s=round(near, 2), time_to_first_contact_s=first and round(first, 2)))
+    mean_p = float(rng.uniform(0.8, 3.0))
+    return SummaryReport(
+        session_id=session_id,
+        duration_s=duration,
+        area_palpated_pct=round(float(rng.uniform(35, 95)), 1),
+        mean_pressure=round(mean_p, 3),
+        peak_pressure=round(mean_p * float(rng.uniform(2.5, 5.0)), 3),
+        pressure_units=PRESSURE_UNITS,
+        time_per_pressure_band=[
+            PressureBandTime(band=b, low=lo, high=hi, time_s=round(float(tt), 2))
+            for b, (lo, hi), tt in zip(PRESSURE_BANDS, edges, band_times)
+        ],
+        time_per_quadrant_s={q: round(float(v), 2) for q, v in zip(QUADRANTS, quad)},
+        lump_contacts=contacts,
+    )
