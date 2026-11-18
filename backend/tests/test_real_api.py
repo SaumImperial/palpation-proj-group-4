@@ -82,6 +82,11 @@ def test_finger_path_from_real_pipeline(client, real_data):
     assert body["navel_mm"] == [174.5, 56.4, -16.4]
     assert client.get("/sessions/SAMPLE-A/path").status_code == 200  # default finger
     assert client.get("/sessions/SAMPLE-B/path", params={"finger": "right"}).status_code == 200
+    assert body["model_offset_mm"] is None
+    model = real_data / "model"
+    model.mkdir(exist_ok=True)
+    (model / "session_offsets.json").write_text('{"SAMPLE-A": {"model_offset_mm": [1.5, -2.0, 0.5], "median_residual_mm": 3, "n_contact": 120}}')
+    assert client.get("/sessions/SAMPLE-A/path").json()["model_offset_mm"] == [1.5, -2.0, 0.5]
 
 
 def test_mesh_404_without_model_then_served(client, real_data):

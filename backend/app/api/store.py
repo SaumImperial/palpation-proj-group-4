@@ -4,6 +4,7 @@ cache of loaded sessions so repeated plot requests do not re-read parquet."""
 from __future__ import annotations
 
 import csv
+import json
 import shutil
 from datetime import date as _date
 from functools import lru_cache
@@ -26,6 +27,18 @@ def _load(session_id: str, processed_dir: str, stamp: float) -> Session:
 def _stamp(session_id: str) -> float:
     pq = config.processed_dir() / f"{session_id}.parquet"
     return pq.stat().st_mtime if pq.is_file() else -1.0
+
+
+def model_offset(session_id: str) -> tuple[float, float, float] | None:
+    """Per-session model shift from data/model/session_offsets.json, if fitted."""
+    path = config.session_offsets_json()
+    if not path.is_file():
+        return None
+    try:
+        entry = json.loads(path.read_text()).get(session_id)
+    except (OSError, ValueError):
+        return None
+    return tuple(entry["model_offset_mm"]) if entry else None
 
 
 def list_sessions() -> list[dict]:

@@ -49,7 +49,11 @@ Known quirks of the raw files:
 with the same trakSTAR system. Its frame differs from the recordings by an axis
 swap and an offset, fitted on 18 Nov 2026 by matching finger contact points to
 the surface (`scripts/make_mesh.py` has the numbers and the residuals). Treat
-it as an estimate until the lab confirms the transform.
+it as an estimate until the lab confirms the transform. `scripts/fit_session_offsets.py`
+refits a per-session translation (the model moved by up to ~18 mm between
+recordings). Pressing fingers sit up to ~60 mm below the mesh breast peaks:
+the soft breasts flatten against the chest wall during palpation, so this is
+not an alignment error.
 
 ## Status
 

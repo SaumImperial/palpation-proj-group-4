@@ -26,7 +26,17 @@ const FINGER_ORDER = ['left', 'right']; // fixed categorical order: left = serie
 const TRAIL_S = 6; // seconds of path kept behind each fingertip
 const TIP_SIZE = 7;
 const TIP_SIZE_CONTACT = 12;
-const SKIN = { light: '#e3c9b6', dark: '#7d6659' };
+const MODEL_COLOR = '#aac4dc'; // cool grey-blue, radiology-viewer look
+const MODEL_OPACITY = 0.55;
+const FINGER_RADIUS_MM = 9; // flat core of the dent under the fingertip
+const DENT_RADIUS_MM = 34; // where the dent skirt rejoins the surface
+const CAMERAS = {
+  // All orthographic (switching projection type at runtime confuses Plotly's camera).
+  // front = examiner's view: straight down on the supine model, head at the top.
+  front: { eye: { x: 0, y: 0, z: 0.6 }, center: { x: 0, y: 0, z: 0 }, up: { x: 0, y: 1, z: 0 }, projection: { type: 'orthographic' } },
+  oblique: { eye: { x: 0.18, y: -0.5, z: 0.4 }, center: { x: 0, y: 0, z: -0.05 }, up: { x: 0, y: 0, z: 1 }, projection: { type: 'orthographic' } },
+  side: { eye: { x: 0.65, y: 0, z: 0.1 }, center: { x: 0, y: 0, z: 0 }, up: { x: 0, y: 0, z: 1 }, projection: { type: 'orthographic' } },
+};
 
 /** Plotly axes: x = z (across the body), y = x (head to feet), z = y (height). */
 function toPlot(d) {
@@ -56,6 +66,8 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
   const [showAllContacts, setShowAllContacts] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(4);
+  const [dent, setDent] = useState(true);
+  const [camera, setCamera] = useState('front');
   const fingers = view === 'both' ? FINGER_ORDER : [view];
   const paths = useAsync(() => Promise.all(fingers.map((f) => getFingerPath(sessionId, f))), [sessionId, view]);
   const mesh = useAsync(() => getMesh().catch((err) => (err.status === 404 ? null : Promise.reject(err))), []);
@@ -64,7 +76,9 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
     [sessionId, hasPad],
   );
   const padGdRef = useRef(null);
-  const t = chartTheme(isDark);
+  const meshGeomRef = useRef(null); // { px, py, z0 } in plot coords, for the dent
+  const dentedRef = useRef(false);
+  const t = chartTheme(true); // the viewer is always dark, like a radiology workstation
 
   const gdRef = useRef(null); // Plotly graph div
   const timeRef = useRef(0); // playback time in seconds
@@ -75,6 +89,10 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
 
   const duration = paths.data ? Math.max(...paths.data.map((d) => d.timestamps_s[d.timestamps_s.length - 1])) : 0;
 
+  // Per-session shift of the model (fitted to this session's contact frames), tracker frame [x, y, z].
+  const offset = (paths.data && paths.data[0].model_offset_mm) || [0, 0, 0];
+  const offsetKey = offset.join(',');
+
   // ---- static traces (React-managed) ----
   const { traces, dynamicIndex } = useMemo(() => {
     if (!paths.data) return { traces: [], dynamicIndex: {} };
@@ -83,17 +101,17 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
       const m = mesh.data;
       out.push({
         type: 'mesh3d',
-        x: m.vertices.map((v) => v[2]),
-        y: m.vertices.map((v) => v[0]),
-        z: m.vertices.map((v) => v[1]),
+        x: m.vertices.map((v) => v[2] + offset[2]),
+        y: m.vertices.map((v) => v[0] + offset[0]),
+        z: m.vertices.map((v) => v[1] + offset[1]),
         i: m.faces.map((f) => f[0]),
         j: m.faces.map((f) => f[1]),
         k: m.faces.map((f) => f[2]),
-        color: isDark ? SKIN.dark : SKIN.light,
-        opacity: 1,
+        color: MODEL_COLOR,
+        opacity: MODEL_OPACITY,
         flatshading: false,
-        lighting: { ambient: 0.75, diffuse: 0.45, specular: 0.03, roughness: 0.95, fresnel: 0.02 },
-        lightposition: { x: 200, y: -600, z: 900 },
+        lighting: { ambient: 0.6, diffuse: 0.6, specular: 0.15, roughness: 0.7, fresnel: 0.25 },
+        lightposition: { x: 0, y: -300, z: 1200 },
         name: 'breast model',
         showlegend: true,
         hoverinfo: 'skip',
@@ -153,12 +171,22 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
       });
     });
     return { traces: out, dynamicIndex: dyn };
-  }, [paths.data, mesh.data, showMesh, showAllContacts, fingers.join(), isDark, t]);
+  }, [paths.data, mesh.data, showMesh, showAllContacts, fingers.join(), t, offsetKey]);
+
+  useEffect(() => {
+    if (!mesh.data) {
+      meshGeomRef.current = null;
+      return;
+    }
+    const vs = mesh.data.vertices;
+    meshGeomRef.current = { px: vs.map((v) => v[2] + offset[2]), py: vs.map((v) => v[0] + offset[0]), z0: vs.map((v) => v[1] + offset[1]) };
+    dentedRef.current = false;
+  }, [mesh.data, offsetKey]);
 
   // ---- imperative playback ----
   const render = (time) => {
     const gd = gdRef.current;
-    if (!gd || !paths.data) return;
+    if (!gd || !gd._fullLayout || !paths.data) return;
     const update = { x: [], y: [], z: [], 'marker.size': [] };
     const indices = [];
     fingers.forEach((finger, idx) => {
@@ -178,7 +206,39 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
       if (el) el.textContent = `${force.toFixed(2)} N`;
     });
     if (indices.length) Plotly.restyle(gd, update, indices);
-    if (pad.data && padGdRef.current) {
+    // Dent the model under a pressing fingertip (the breast flattens against the chest wall).
+    const geom = meshGeomRef.current;
+    if (geom && showMesh && mesh.data) {
+      const presses = [];
+      if (dent) {
+        fingers.forEach((finger, idx) => {
+          const d = paths.data[idx];
+          const i = frameAt(d.timestamps_s, time);
+          if (d.force_n[i] >= CONTACT_FORCE_N) presses.push([d.z_mm[i], d.x_mm[i], d.y_mm[i]]);
+        });
+      }
+      if (presses.length || dentedRef.current) {
+        const { px, py, z0 } = geom;
+        const z = z0.slice();
+        const R2 = DENT_RADIUS_MM * DENT_RADIUS_MM;
+        for (const [fx, fy, fz] of presses) {
+          for (let v = 0; v < z.length; v += 1) {
+            const dx = px[v] - fx;
+            const dy = py[v] - fy;
+            const d2 = dx * dx + dy * dy;
+            if (d2 >= R2 || z0[v] <= fz) continue;
+            const dd = Math.sqrt(d2);
+            let s = (dd - FINGER_RADIUS_MM) / (DENT_RADIUS_MM - FINGER_RADIUS_MM);
+            s = s <= 0 ? 0 : s >= 1 ? 1 : s * s * (3 - 2 * s);
+            const allowed = fz + (z0[v] - fz) * s;
+            if (allowed < z[v]) z[v] = allowed;
+          }
+        }
+        Plotly.restyle(gd, { z: [z] }, [0]);
+        dentedRef.current = presses.length > 0;
+      }
+    }
+    if (pad.data && padGdRef.current && padGdRef.current._fullLayout) {
       const k = frameAt(pad.data.timestamps_s, time);
       Plotly.restyle(padGdRef.current, { z: [padFrameGrid(pad.data, k)] }, [0]);
     }
@@ -203,7 +263,7 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
     };
     rafRef.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [playing, speed, duration, traces]);
+  }, [playing, speed, duration, traces, dent]);
 
   useEffect(() => {
     timeRef.current = 0;
@@ -217,13 +277,27 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
   useEffect(() => {
     const id = requestAnimationFrame(() => render(timeRef.current));
     return () => cancelAnimationFrame(id);
-  }, [traces, pad.data]);
+  }, [traces, pad.data, dent]);
+  const cameraRef = useRef(camera);
+  useEffect(() => {
+    if (cameraRef.current === camera) return; // initial camera comes from the layout
+    cameraRef.current = camera;
+    const gd = gdRef.current;
+    if (gd && gd._fullLayout) {
+      try {
+        Plotly.relayout(gd, { 'scene.camera': CAMERAS[camera] });
+      } catch {
+        /* plot being rebuilt; the layout prop carries the camera anyway */
+      }
+    }
+  }, [camera]);
+
   const seek = (value) => {
     timeRef.current = Math.min(Math.max(0, value), duration);
     render(timeRef.current);
   };
 
-  const axis = { gridcolor: t.grid, zerolinecolor: t.axis, linecolor: t.axis, tickfont: { color: t.muted, size: 10 }, backgroundcolor: 'rgba(0,0,0,0)', showbackground: false, title: { font: { color: t.textSecondary, size: 11 } } };
+  const axis = { showgrid: false, zeroline: false, showticklabels: false, showline: false, showspikes: false, backgroundcolor: 'rgba(0,0,0,0)', showbackground: false, title: { text: '' } };
   const alignment = mesh.data ? mesh.data.alignment : null;
   // Frame the model, not the stray path points far from it (margin 30 mm).
   const ranges = useMemo(() => {
@@ -244,7 +318,7 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
     <section className="card">
       <div className="card-head">
         <h2>
-          3D playback <span className="hint">{alignment ? `model aligned by ${alignment.method.split(' fitted')[0]}, median ${alignment.median_residual_mm} mm` : 'tracker frame, mm'}</span>
+          Palpation viewer <span className="hint">{alignment ? `model alignment estimated (median ${alignment.median_residual_mm} mm${paths.data && paths.data[0].model_offset_mm ? ', refined for this session' : ''})` : 'tracker frame, mm'}</span>
         </h2>
         <div className="toolbar">
           <SegmentedControl options={VIEWS} value={view} onChange={setView} label="Fingers shown" />
@@ -255,11 +329,13 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
             label="Breast model"
           />
           <SegmentedControl options={[{ value: 'off', label: 'Hide contacts' }, { value: 'on', label: 'All contacts' }]} value={showAllContacts ? 'on' : 'off'} onChange={(v) => setShowAllContacts(v === 'on')} label="Contact frames" />
+          <SegmentedControl options={[{ value: 'on', label: 'Tissue dents' }, { value: 'off', label: 'Rigid' }]} value={dent ? 'on' : 'off'} onChange={(v) => setDent(v === 'on')} label="Tissue deformation" />
+          <SegmentedControl options={[{ value: 'front', label: 'Front' }, { value: 'oblique', label: 'Oblique' }, { value: 'side', label: 'Side' }]} value={camera} onChange={setCamera} label="Camera" />
         </div>
       </div>
       <StatePanel {...paths} skeletonHeight={560} unavailableText="The 3D path for this recording is not available yet." notFoundText={hasTracking === false ? 'This recording has no finger tracking.' : 'No path data for this recording.'}>
         {paths.data && (
-          <>
+          <div className="viewer">
             <div className="sim-bar">
               <button type="button" className="btn primary small" onClick={() => setPlaying((p) => !p)} aria-label={playing ? 'Pause' : 'Play'}>
                 {playing ? '❚❚ Pause' : '▶ Play'}
@@ -289,7 +365,10 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
                 onInitialized={(_, gd) => {
                   gdRef.current = gd;
                 }}
-                layout={baseLayout(isDark, {
+                onPurge={() => {
+                  gdRef.current = null;
+                }}
+                layout={baseLayout(true, {
                   height: 540,
                   margin: { l: 0, r: 0, t: 8, b: 0 },
                   showlegend: true,
@@ -297,10 +376,10 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
                   uirevision: sessionId,
                   scene: {
                     aspectmode: 'data',
-                    xaxis: { ...axis, title: { ...axis.title, text: 'z across (mm)' }, ...(showMesh && ranges ? { range: ranges.x, autorange: false } : {}) },
-                    yaxis: { ...axis, title: { ...axis.title, text: 'x head→feet (mm)' }, ...(showMesh && ranges ? { range: ranges.y, autorange: false } : { autorange: 'reversed' }) },
-                    zaxis: { ...axis, title: { ...axis.title, text: 'y height (mm)' }, ...(showMesh && ranges ? { range: ranges.z, autorange: false } : {}) },
-                    camera: { eye: { x: 0.15, y: -1.15, z: 0.85 }, center: { x: 0, y: 0, z: -0.15 }, up: { x: 0, y: 0, z: 1 } },
+                    xaxis: { ...axis, ...(showMesh && ranges ? { range: ranges.x, autorange: false } : {}) },
+                    yaxis: { ...axis, ...(showMesh && ranges ? { range: ranges.y, autorange: false } : { autorange: 'reversed' }) },
+                    zaxis: { ...axis, ...(showMesh && ranges ? { range: ranges.z, autorange: false } : {}) },
+                    camera: CAMERAS[camera],
                     domain: { x: [0, 1], y: [0, 1] },
                     bgcolor: 'rgba(0,0,0,0)',
                   },
@@ -331,7 +410,10 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
                   onInitialized={(_, gd) => {
                     padGdRef.current = gd;
                   }}
-                  layout={baseLayout(isDark, {
+                  onPurge={() => {
+                    padGdRef.current = null;
+                  }}
+                  layout={baseLayout(true, {
                     height: 300,
                     margin: { l: 28, r: 8, t: 8, b: 28 },
                     xaxis: { showgrid: false, zeroline: false, constrain: 'domain', tickfont: { size: 9 } },
@@ -347,7 +429,7 @@ export default function Path3DPlot({ sessionId, isDark, hasTracking, hasPad }) {
               <p className="hint">The pad grid is 44 × 52 sensors; its placement on the model is not yet known, so it is shown flat.</p>
             </div>
             </div>
-          </>
+          </div>
         )}
       </StatePanel>
     </section>

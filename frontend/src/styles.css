@@ -781,3 +781,54 @@ dialog.upload::backdrop {
   text-align: center;
   padding: 1rem;
 }
+
+/* ---------- clinical viewer (always dark) ---------- */
+.viewer {
+  --text: #e8eef5;
+  --muted: #8da0b5;
+  --border: rgba(255, 255, 255, 0.12);
+  --accent: #5fa8f5;
+  --surface: #0e1623;
+  color: var(--text);
+  background: linear-gradient(180deg, #0b1320 0%, #0e1826 100%);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.75rem 0.75rem;
+  margin-top: 0.25rem;
+}
+.viewer .sim-bar {
+  border-bottom-color: var(--border);
+}
+.viewer .btn {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  border-color: var(--border);
+}
+.viewer .btn.primary {
+  background: var(--accent);
+  color: #06111f;
+  border-color: transparent;
+}
+.viewer .segmented {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--border);
+}
+.viewer .segmented button {
+  color: var(--muted);
+}
+.viewer .segmented button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+}
+.viewer .sim-clock,
+.viewer .sim-forces,
+.viewer .hint,
+.viewer .sim-pad .hint {
+  color: var(--muted);
+}
+.viewer .sim-force b {
+  color: var(--text);
+}
+.viewer .sim-pad-empty {
+  border-color: var(--border);
+  color: var(--muted);
+}

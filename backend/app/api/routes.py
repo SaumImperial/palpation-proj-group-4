@@ -174,6 +174,7 @@ def get_finger_path(session_id: str, finger: Literal["left", "right"] = "right")
         x_mm=np.round(pos[:, 0], 2).tolist(), y_mm=np.round(pos[:, 1], 2).tolist(), z_mm=np.round(pos[:, 2], 2).tolist(),
         force_n=np.round(baseline.finger_force(session, f), 4).tolist(),
         navel_mm=NAVEL_MM,
+        model_offset_mm=store.model_offset(session_id),
     )
 
 

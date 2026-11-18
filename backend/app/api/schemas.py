@@ -124,6 +124,9 @@ class FingerPathResponse(BaseModel):
     z_mm: list[float]
     force_n: list[float]
     navel_mm: tuple[float, float, float] = Field(description="reference point of the model, same frame")
+    model_offset_mm: tuple[float, float, float] | None = Field(
+        default=None, description="shift to apply to the breast model for this session (fitted), None = shared alignment"
+    )
 
     @model_validator(mode="after")
     def _same_length(self) -> "FingerPathResponse":

@@ -49,6 +49,11 @@ def model_mesh_json() -> Path:
     return data_dir() / "model" / "breast_mesh.json"
 
 
+def session_offsets_json() -> Path:
+    """Per-session model shifts fitted by scripts/fit_session_offsets.py (optional)."""
+    return data_dir() / "model" / "session_offsets.json"
+
+
 def layout_v1_csv() -> Path:
     return data_dir() / "layout_v1.csv"
 

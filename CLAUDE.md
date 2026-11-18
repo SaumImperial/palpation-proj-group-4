@@ -69,7 +69,12 @@ The lab's breast model (OBJ, captured with the same tracker) is converted by
 `scripts/make_mesh.py` into `data/model/breast_mesh.json` (gitignored) in the
 tracker frame: `tracker = (-(mesh_y - 1649.2), -(mesh_z + 58.2), mesh_x + 5.0)`,
 an estimate fitted to finger contact points (median residual 5.9 mm) until the
-lab confirms it. `GET /model/mesh` serves it for the 3D view.
+lab confirms it. `GET /model/mesh` serves it for the 3D view;
+`scripts/fit_session_offsets.py` adds a per-session shift (up to ~18 mm) that
+`GET /sessions/{id}/path` returns as `model_offset_mm`. During palpation the
+fingers flatten the silicone breasts by several centimetres, so pressing frames
+lie well inside the undeformed mesh: the viewer draws the model translucent and
+dents it under the fingertip rather than treating that as misalignment.
 
 ## Branches, PRs, commits
 

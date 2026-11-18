@@ -109,6 +109,10 @@ python scripts/make_mesh.py "../Data/3D Breast Model/full_breast model.obj"   # 
 ```
 
 ```bash
+python scripts/fit_session_offsets.py   # optional: per-session model shift (the model moved a little between recordings)
+```
+
+```bash
 uvicorn app.main:app --reload --port 8000
 ```
 
