@@ -1,5 +1,4 @@
-"""Teaching extras (full edition only): all-examinations table, senior average,
-jump-to events and trainer notes. The team edition does not load this file."""
+"""Teaching extras: all-examinations table, senior average, jump-to events and trainer notes."""
 
 from __future__ import annotations
 

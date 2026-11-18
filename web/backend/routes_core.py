@@ -1,4 +1,4 @@
-"""Routes every edition has: loading data, one examination, the surface, the PDF report."""
+"""Main routes: loading data, one examination, the surface, the PDF report."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def store_of(request: Request):
 @router.get("/status")
 def status(request: Request):
     store = store_of(request)
-    return {"loaded": store.dataset is not None, "edition": store.edition, "version": store.version}
+    return {"loaded": store.dataset is not None, "version": store.version}
 
 
 @router.post("/study")
@@ -98,10 +98,8 @@ def get_report(request: Request, exam_id: str, trim: bool = False):
     store = store_of(request)
     d = store.data(exam_id, trim)
     geometry = store.dataset.geometry
-    full = store.edition == "full"
     out = Path(tempfile.mkdtemp(prefix="palpation_report_")) / f"{exam_id}_report.pdf"
     report.write_report(out, d.exam, d.proc, d.metrics, geometry, store.grid, d.dwell,
                         metrics.feedback(d.metrics, geometry),
-                        reference=store.senior_average(trim) if full else None,
-                        notes=store.notes.get(exam_id, "") if full else "")
+                        reference=store.senior_average(trim), notes=store.notes.get(exam_id, ""))
     return FileResponse(out, media_type="application/pdf", filename=out.name)

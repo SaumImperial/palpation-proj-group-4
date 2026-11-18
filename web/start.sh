@@ -1,8 +1,7 @@
 #!/bin/bash
-# Starts the web app. Usage: ./start.sh full|team   (the .command files call this)
+# Starts the web app. run.command calls this.
 cd "$(dirname "$0")"
-EDITION="${1:-full}"
-PORT=8765; [ "$EDITION" = "team" ] && PORT=8766
+PORT=8765
 stop() { echo; read -r -p "Press Enter to close."; exit 1; }
 
 if [ ! -x ".venv/bin/python" ]; then
@@ -20,7 +19,7 @@ if [ ! -f "frontend/dist/index.html" ]; then
   (cd frontend && npm install --no-audit --no-fund && npm run build) || { echo "Building the web pages failed."; stop; }
 fi
 
-echo "Palpation Review ($EDITION edition) is running at http://localhost:$PORT"
+echo "Palpation Review is running at http://localhost:$PORT"
 echo "Leave this window open. Close it (or press Ctrl+C) to stop the app."
 (sleep 1.5; open "http://localhost:$PORT" 2>/dev/null || xdg-open "http://localhost:$PORT" 2>/dev/null) &
-PALP_EDITION="$EDITION" ./.venv/bin/python -m uvicorn backend.app:app --port "$PORT" --log-level warning
+./.venv/bin/python -m uvicorn backend.app:app --port "$PORT" --log-level warning

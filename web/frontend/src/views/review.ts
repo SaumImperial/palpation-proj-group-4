@@ -8,7 +8,7 @@ import { forceLevel, HANDS } from "../timeline";
 import { ExamPane } from "../widgets/examPane";
 import { Clock, PlaybackBar, spaceToggles } from "../widgets/playback";
 
-/** Optional add-ons (the teaching extras plug in here; the team edition has none). */
+/** Optional add-ons: the teaching extras (jump-to, reference path, notes) plug in here. */
 export interface ReviewExtras {
   toolbar: HTMLElement[];
   side: HTMLElement[];

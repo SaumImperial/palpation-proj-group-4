@@ -1,12 +1,11 @@
-"""The web server. Start it with run_full.command / run_team.command, or:
+"""The web server. Start it with run.command / run.bat, or:
 
-    PALP_EDITION=full  .venv/bin/python -m uvicorn backend.app:app --port 8765
+    .venv/bin/python -m uvicorn backend.app:app --port 8765
 """
 
 from __future__ import annotations
 
 import logging
-import os
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -14,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import routes_core
+from . import routes_core, routes_teaching
 from .core import PalpationError
 from .store import Store
 
@@ -22,14 +21,11 @@ DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 log = logging.getLogger("palpation")
 
 
-def create_app(edition: str | None = None) -> FastAPI:
-    edition = (edition or os.environ.get("PALP_EDITION", "full")).lower()
+def create_app() -> FastAPI:
     app = FastAPI(title="Palpation Review")
-    app.state.store = Store(edition)
+    app.state.store = Store()
     app.include_router(routes_core.router)
-    if edition == "full":
-        from . import routes_teaching
-        app.include_router(routes_teaching.router)
+    app.include_router(routes_teaching.router)
 
     # the browser always gets a plain message and a hint, never a stack trace
     @app.exception_handler(PalpationError)
@@ -48,7 +44,7 @@ def create_app(edition: str | None = None) -> FastAPI:
                              "hint": "Your data has not been changed. The details are in the server window."},
                             status_code=500)
 
-    page = "index.html" if edition == "full" else "team.html"
+    page = "index.html"
     if DIST.is_dir():
         @app.get("/")
         def home():

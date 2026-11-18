@@ -1,5 +1,5 @@
 // Teaching extras for the review tab: jump to a teaching moment, a senior's
-// reference path, and trainer notes. Not loaded in the team edition.
+// reference path, and trainer notes.
 
 import { api } from "../api";
 import { clockText, el, fillSelect, guard } from "../dom";

@@ -15,7 +15,7 @@ export interface GridInfo { x0: number; z0: number; cell: number; nx: number; nz
 export interface PadInfo { x0: number; z0: number; pitch: number; rows: number; cols: number }
 export interface MetricInfo { key: string; label: string; unit: string; decimals: number; group: string }
 export interface Dataset {
-  edition: "full" | "team"; folder: string; problems: string[]; settings: Settings;
+  folder: string; problems: string[]; settings: Settings;
   version: string; versions: VersionInfo[]; hasLumps: boolean;
   exams: ExamInfo[]; breasts: Breast[]; lumps: Lump[]; grid: GridInfo; pad: PadInfo; catalogue: MetricInfo[];
 }
@@ -66,7 +66,7 @@ export const api = {
   openStudy: (version = "raw") => call<Dataset>(`/api/study?version=${encodeURIComponent(version)}`, { method: "POST" }),
   /** Reload the open folder in another version. */
   changeVersion: (version: string) => call<Dataset>(`/api/version?version=${encodeURIComponent(version)}`, { method: "POST" }),
-  status: () => call<{ loaded: boolean; edition: string; version: string }>("/api/status"),
+  status: () => call<{ loaded: boolean; version: string }>("/api/status"),
   dataset: () => call<Dataset>("/api/dataset"),
   upload: (files: File[], version = "raw") => {
     const form = new FormData();
@@ -79,7 +79,7 @@ export const api = {
   padFrames: async (id: string, trim: boolean) =>
     new Uint8Array(await (await send(`/api/exams/${encodeURIComponent(id)}/pad${q(trim)}`)).arrayBuffer()),
   reportUrl: (id: string, trim: boolean) => `/api/exams/${encodeURIComponent(id)}/report.pdf${q(trim)}`,
-  // teaching extras (full edition only)
+  // all-examinations table, senior average, jump-to events and notes
   table: (trim: boolean) => call<TableData>(`/api/teaching/table${q(trim)}`),
   reference: (trim: boolean) => call<Metrics | null>(`/api/teaching/reference${q(trim)}`),
   events: (id: string, trim: boolean) => call<TimeEvent[]>(`/api/teaching/exams/${encodeURIComponent(id)}/events${q(trim)}`),

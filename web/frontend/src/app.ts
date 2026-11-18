@@ -22,7 +22,7 @@ export class App {
     + "High force filtered: the customer's copy with force spikes removed.\n"
     + "Moving average: the customer's copy with position and force smoothed." });
 
-  constructor(private views: View[], edition: string) {
+  constructor(private views: View[]) {
     const files = el("input", { type: "file", multiple: true, accept: ".csv,.json,.npz", hidden: true });
     const folder = el("input", { type: "file", hidden: true });
     folder.setAttribute("webkitdirectory", "");
@@ -35,7 +35,6 @@ export class App {
     }
     const toolbar = el("header", {},
       el("strong", { class: "brand" }, "Palpation Review"),
-      edition === "team" ? el("span", { class: "badge" }, "team edition") : null,
       el("button", { onclick: () => guard(async () => this.load(await api.openStudy(this.version.value || "raw"))) }, "Open study data"),
       el("button", { onclick: () => folder.click() }, "Open folder…"),
       el("button", { onclick: () => files.click() }, "Open file(s)…"),

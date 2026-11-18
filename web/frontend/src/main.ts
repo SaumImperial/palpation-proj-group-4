@@ -1,4 +1,4 @@
-// Full edition: everything, including the teaching views.
+// Builds the page: every view and the toolbar.
 
 import { api } from "./api";
 import { App } from "./app";
@@ -17,5 +17,5 @@ const summary = new SummaryView(() => api.reference(state.trim));
 const table = new TableView(
   (a, b) => { compare.openPair(a, b); app.show(compare); },
   (id) => { app.show(review); review.showExam(id); });
-const app = new App([review, compare, summary, table, new View3D()], "full");
+const app = new App([review, compare, summary, table, new View3D()]);
 guard(() => app.start());

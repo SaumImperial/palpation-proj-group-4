@@ -21,8 +21,7 @@ class ExamData:
 
 
 class Store:
-    def __init__(self, edition: str = "full"):
-        self.edition = edition          # "full" or "team"
+    def __init__(self):
         self.dataset = None
         self.version = config.DEFAULT_VERSION
         self.path: Path | None = None

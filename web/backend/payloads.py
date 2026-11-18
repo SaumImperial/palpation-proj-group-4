@@ -46,7 +46,6 @@ def dataset(store: Store) -> dict:
     d, g = store.require(), store.grid
     found = io.available_versions(store.path or d.folder)
     return {
-        "edition": store.edition,
         "version": store.version,
         "versions": [{"key": k, "label": label, "available": k in found}
                      for k, (_, label) in config.VERSIONS.items()],

@@ -2,36 +2,32 @@
 
 The browser version of the palpation review app. TypeScript front end, Python back end.
 
-There are two editions built from the same code:
+| Start it with | Address | What it has |
+|---|---|---|
+| `run.command` (Mac) / `run.bat` (Windows) | http://localhost:8765 | Review with playback, compare two, summary and PDF report, all examinations, 3D view, plus jump-to, senior reference path, senior average and trainer notes |
 
-| Edition | Start it with | Address | What it has |
-|---|---|---|---|
-| **Full** | `run_full.command` (Mac) / `run_full.bat` (Windows) | http://localhost:8765 | Everything: review, compare two, summary and report, all examinations, 3D view, plus jump-to, senior reference path, senior average and trainer notes |
-| **Team** | `run_team.command` / `run_team.bat` | http://localhost:8766 | The agreed features 1-4 only: review with playback, summary and PDF report, 3D view |
-
-Double-click a launcher. The first run sets up Python and builds the pages
+Double-click the launcher. The first run sets up Python and builds the pages
 (needs Python 3.11 and Node.js LTS, plus the internet); after that it starts in a second
 and opens your browser. It opens with the study data in the desktop app's `data/real` folder (raw version); use the Version list to switch.
 
 ## How it fits together
 
-    palpation-web/
+    web/
       backend/                 Python (FastAPI)
         core.py                finds the shared logic package (see below)
         store.py               what is loaded, with cached results
         payloads.py            Python objects -> JSON
-        routes_core.py         loading, one examination, surface, PDF report   (both editions)
-        routes_teaching.py     table, senior average, jump-to events, notes     (full edition only)
-        app.py                 builds the server; PALP_EDITION=full|team
+        routes_core.py         loading, one examination, surface, PDF report
+        routes_teaching.py     table, senior average, jump-to events, notes
+        app.py                 builds the server
         tests/
       frontend/                TypeScript (Vite, no framework), three.js for the 3D view
-        index.html             full edition page  -> src/main.full.ts
-        team.html              team edition page  -> src/main.team.ts
+        index.html             the page  -> src/main.ts
         src/
           api.ts               data shapes and server calls
           state.ts, app.ts     what is loaded; toolbar and tabs
-          views/               review.ts, summary.ts, view3d.ts                 (both editions)
-          teaching/            compare.ts, table.ts, reviewExtras.ts            (full edition only)
+          views/               review.ts, summary.ts, view3d.ts
+          teaching/            compare.ts, table.ts, reviewExtras.ts
           widgets/             mapView, pressurePlot, playback, examPane, metricTable
           colours.ts, timeline.ts, dom.ts, style.css
 
@@ -45,20 +41,16 @@ it needs from the server, so nothing is typed twice. If the package moves, set t
 The only calculation done in the browser is the "last X seconds" heat picture
 (`src/timeline.ts`), so that playback stays smooth without a server call per frame.
 
-**The team edition** never imports `src/teaching/` and never loads `routes_teaching.py`.
-To hand teammates a copy without those parts, delete `frontend/src/teaching/`,
-`frontend/src/main.full.ts`, `frontend/index.html` and `backend/routes_teaching.py`.
-
 ## Working on it
 
     # back end (terminal 1)
-    PALP_EDITION=full .venv/bin/python -m uvicorn backend.app:app --port 8765 --reload
+    .venv/bin/python -m uvicorn backend.app:app --port 8765 --reload
 
-    # front end with live reload (terminal 2), then open http://localhost:5173 (or /team.html)
+    # front end with live reload (terminal 2), then open http://localhost:5173
     cd frontend && npm run dev
 
     # checks
-    .venv/bin/python -m pytest -q backend        # API tests, both editions
+    .venv/bin/python -m pytest -q backend        # API tests
     cd frontend && npm run build                 # type-check + build into frontend/dist
 
 Errors never show technical details to the user: the server answers with a plain message
