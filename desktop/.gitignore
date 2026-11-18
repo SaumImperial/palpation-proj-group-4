@@ -1,0 +1,12 @@
+# local Python environment and caches
+.venv/
+__pycache__/
+.pytest_cache/
+
+# only the raw version of the study data is kept in git; the other two are too big
+data/real/Backup/high force filtered/
+data/real/Backup/Moving average filter/
+
+# written by the app while it runs
+error.log
+data/real/trainer_notes.json
