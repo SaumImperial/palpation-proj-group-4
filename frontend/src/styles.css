@@ -699,3 +699,52 @@ dialog.upload::backdrop {
     padding: 12px;
   }
 }
+
+/* ---------- 3D playback ---------- */
+.toolbar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.sim-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.25rem 0 0.75rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.5rem;
+}
+.sim-bar .scrub {
+  flex: 1 1 200px;
+  min-width: 160px;
+  accent-color: var(--accent);
+}
+.sim-clock {
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.sim-forces {
+  display: flex;
+  gap: 0.9rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.sim-force {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.sim-force i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.sim-force b {
+  color: var(--text);
+  font-weight: 600;
+  min-width: 4.5ch;
+}

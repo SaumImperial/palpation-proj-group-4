@@ -42,17 +42,37 @@ ALIGNMENT = {
 
 
 def read_obj(path: Path) -> tuple[np.ndarray, np.ndarray]:
+    """Vertices and triangles, with each triangle wound to match the exported normals.
+
+    Plotly shades a mesh from its face orientation, so a consistent outward
+    winding matters more than exact normals.
+    """
     verts: list[list[float]] = []
+    normals: list[list[float]] = []
     faces: list[list[int]] = []
+    face_normals: list[list[int]] = []
     with path.open() as fh:
         for line in fh:
             if line.startswith("v "):
                 verts.append([float(x) for x in line.split()[1:4]])
+            elif line.startswith("vn "):
+                normals.append([float(x) for x in line.split()[1:4]])
             elif line.startswith("f "):
-                idx = [int(tok.split("/")[0]) - 1 for tok in line.split()[1:]]
+                toks = [tok.split("/") for tok in line.split()[1:]]
+                idx = [int(tk[0]) - 1 for tk in toks]
+                nidx = [int(tk[2]) - 1 if len(tk) > 2 and tk[2] else -1 for tk in toks]
                 for k in range(1, len(idx) - 1):  # fan-triangulate polygons
                     faces.append([idx[0], idx[k], idx[k + 1]])
-    return np.asarray(verts, dtype=np.float64), np.asarray(faces, dtype=np.int64)
+                    face_normals.append([nidx[0], nidx[k], nidx[k + 1]])
+    V = np.asarray(verts, dtype=np.float64)
+    F = np.asarray(faces, dtype=np.int64)
+    if normals and all(n >= 0 for n in np.asarray(face_normals).ravel()):
+        N = np.asarray(normals, dtype=np.float64)
+        ref = N[np.asarray(face_normals)].mean(axis=1)
+        geom = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+        flip = (geom * ref).sum(axis=1) < 0
+        F[flip] = F[flip][:, [0, 2, 1]]
+    return V, F
 
 
 def to_tracker_frame(mesh_xyz: np.ndarray) -> np.ndarray:
@@ -72,11 +92,28 @@ def decimate(verts: np.ndarray, faces: np.ndarray, cell_mm: float) -> tuple[np.n
     new_verts = sums / counts[:, None]
     f = inverse[faces]
     ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])
-    f = np.unique(np.sort(f[ok], axis=1), axis=0)
+    f = f[ok]
+    _, first = np.unique(np.sort(f, axis=1), axis=0, return_index=True)  # dedupe, keep winding
+    f = f[np.sort(first)]
     used = np.unique(f)
     remap = -np.ones(n_new, dtype=np.int64)
     remap[used] = np.arange(used.size)
     return new_verts[used], remap[f]
+
+
+def smooth(verts: np.ndarray, faces: np.ndarray, iterations: int = 3, lam: float = 0.5) -> np.ndarray:
+    """Laplacian smoothing: move each vertex towards the mean of its neighbours."""
+    n = len(verts)
+    edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    edges = np.concatenate([edges, edges[:, ::-1]])
+    deg = np.bincount(edges[:, 0], minlength=n).astype(float)
+    deg[deg == 0] = 1
+    out = verts.copy()
+    for _ in range(iterations):
+        acc = np.zeros_like(out)
+        np.add.at(acc, edges[:, 0], out[edges[:, 1]])
+        out = out + lam * (acc / deg[:, None] - out)
+    return out
 
 
 def main() -> None:
@@ -84,12 +121,15 @@ def main() -> None:
     ap.add_argument("obj", type=Path)
     ap.add_argument("--cell-mm", type=float, default=6.0, help="decimation cell size (default 6 mm)")
     ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--smooth", type=int, default=8, help="Laplacian smoothing iterations (default 8)")
     args = ap.parse_args()
     if not args.obj.is_file():
         sys.exit(f"{args.obj} not found")
     verts, faces = read_obj(args.obj)
     verts = to_tracker_frame(verts)
     dv, df = decimate(verts, faces, args.cell_mm)
+    if args.smooth:
+        dv = smooth(dv, df, args.smooth)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "frame": "trakSTAR_mm",
