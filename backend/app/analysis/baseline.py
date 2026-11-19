@@ -52,6 +52,39 @@ def pressure_stats(forces: np.ndarray) -> tuple[float, float]:
     return mean, float(f.max()) if f.size else 0.0
 
 
+def _force_stats(f: np.ndarray, dt: np.ndarray) -> dict:
+    """Statistics of one force channel over its contact frames (force >= first band edge)."""
+    contact = f >= PRESSURE_BANDS_N[0][1]
+    fc = f[contact]
+    if fc.size == 0:
+        return {"mean": 0.0, "median": 0.0, "p90": 0.0, "max": float(f.max()) if f.size else 0.0, "std": 0.0, "contact_time_s": 0.0, "impulse_ns": 0.0}
+    return {
+        "mean": float(fc.mean()),
+        "median": float(np.median(fc)),
+        "p90": float(np.percentile(fc, 90)),
+        "max": float(fc.max()),
+        "std": float(fc.std(ddof=1)) if fc.size > 1 else 0.0,
+        "contact_time_s": float(dt[contact].sum()),
+        "impulse_ns": float((fc * dt[contact]).sum()),
+    }
+
+
+def pressure_summary(forces: np.ndarray, timestamps: np.ndarray) -> dict:
+    """Force statistics overall (stronger finger per frame) and per finger.
+
+    Every figure is over contact frames only, so idle time does not dilute the
+    means. ``contact_share`` is contact time over session duration.
+    """
+    dt = _frame_dt(timestamps)
+    duration = float(timestamps[-1] - timestamps[0]) or 1.0
+    overall = _force_stats(forces.max(axis=1), dt)
+    overall["contact_share"] = overall["contact_time_s"] / duration
+    per_finger = {"left": _force_stats(forces[:, 0], dt), "right": _force_stats(forces[:, 1], dt)}
+    for v in per_finger.values():
+        v["contact_share"] = v["contact_time_s"] / duration
+    return {"overall": overall, "per_finger": per_finger}
+
+
 def contact_points(positions: np.ndarray, forces: np.ndarray) -> np.ndarray:
     """``[k, 3]`` positions of every frame/finger above contact force."""
     pts = []
@@ -168,6 +201,7 @@ def session_report(
     pts = contact_points(positions, forces)
     area, area_method = area_palpated_pct(pts, mesh_vertices, breast_region)
     mean_p, peak_p = pressure_stats(forces)
+    pressure = pressure_summary(forces, timestamps)
     quad, quad_method = time_per_quadrant(positions, forces, timestamps, breast_centres(mesh_vertices, breast_region))
     lumps = list(lumps)
     notes = [
@@ -187,6 +221,7 @@ def session_report(
         "time_per_pressure_band": [{**b, "time_s": round(b["time_s"], 2)} for b in time_per_pressure_band(forces, timestamps)],
         "time_per_quadrant_s": {k: round(v, 2) for k, v in quad.items()},
         "lump_contacts": lump_contacts(positions, forces, timestamps, lumps),
+        "pressure": {k: ({kk: round(vv, 3) for kk, vv in v.items()} if k == "overall" else {fk: {kk: round(vv, 3) for kk, vv in fv.items()} for fk, fv in v.items()}) for k, v in pressure.items()},
         "notes": notes,
     }
 
@@ -199,7 +234,14 @@ FEATURE_NAMES: tuple[str, ...] = (
     "duration_s",
     "area_palpated_pct",
     "mean_pressure",
+    "median_pressure",
+    "p90_pressure",
     "peak_pressure",
+    "std_pressure",
+    "contact_share",
+    "impulse_ns",
+    "left_mean_pressure",
+    "right_mean_pressure",
     "light_frac",
     "medium_frac",
     "deep_frac",
@@ -229,7 +271,14 @@ def session_features(report: dict, sites: dict, meta: dict) -> dict:
         "duration_s": round(float(report["duration_s"]), 2),
         "area_palpated_pct": round(float(report["area_palpated_pct"]), 1),
         "mean_pressure": round(float(report["mean_pressure"]), 3),
+        "median_pressure": round(float(report.get("pressure", {}).get("overall", {}).get("median", 0.0)), 3),
+        "p90_pressure": round(float(report.get("pressure", {}).get("overall", {}).get("p90", 0.0)), 3),
         "peak_pressure": round(float(report["peak_pressure"]), 3),
+        "std_pressure": round(float(report.get("pressure", {}).get("overall", {}).get("std", 0.0)), 3),
+        "contact_share": round(float(report.get("pressure", {}).get("overall", {}).get("contact_share", 0.0)), 3),
+        "impulse_ns": round(float(report.get("pressure", {}).get("overall", {}).get("impulse_ns", 0.0)), 2),
+        "left_mean_pressure": round(float(report.get("pressure", {}).get("per_finger", {}).get("left", {}).get("mean", 0.0)), 3),
+        "right_mean_pressure": round(float(report.get("pressure", {}).get("per_finger", {}).get("right", {}).get("mean", 0.0)), 3),
         "light_frac": round(bands.get("light", 0.0) / contact, 3),
         "medium_frac": round(bands.get("medium", 0.0) / contact, 3),
         "deep_frac": round(bands.get("deep", 0.0) / contact, 3),

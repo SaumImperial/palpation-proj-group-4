@@ -62,6 +62,20 @@ def test_lump_contacts_and_report():
     assert any("lumps" not in n for n in rep["notes"]) and rep["duration_s"] > 9
 
 
+def test_pressure_summary():
+    t, pos, forces = _data()
+    ps = analysis.pressure_summary(forces, t)
+    o = ps["overall"]
+    assert o["max"] == 4.0 and o["median"] <= o["p90"] <= o["max"] and o["mean"] > 0
+    assert abs(o["contact_time_s"] - 5.0) < 0.15 and 0 < o["contact_share"] < 1
+    assert ps["per_finger"]["left"]["max"] == 4.0 and ps["per_finger"]["right"]["max"] == 2.0
+    assert ps["per_finger"]["right"]["impulse_ns"] > ps["per_finger"]["left"]["impulse_ns"]  # 2 s@1 N + 2 s@2 N vs 1 s@4 N
+    rep = analysis.session_report("S", timestamps=t, positions=pos, forces=forces)
+    assert rep["pressure"]["overall"]["max"] == 4.0
+    row = analysis.session_features(rep, {}, {})
+    assert row["median_pressure"] > 0 and row["left_mean_pressure"] == 4.0 and 0 < row["contact_share"] < 1
+
+
 def test_features_and_group_stats():
     t, pos, forces = _data()
     rep = analysis.session_report("S1", timestamps=t, positions=pos, forces=forces)

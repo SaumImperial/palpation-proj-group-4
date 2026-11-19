@@ -259,6 +259,22 @@ class LumpContact(BaseModel):
     time_to_first_contact_s: float | None = Field(default=None, ge=0, description="None if never contacted")
 
 
+class ForceStats(BaseModel):
+    mean: float = Field(ge=0)
+    median: float = Field(ge=0)
+    p90: float = Field(ge=0)
+    max: float = Field(ge=0)
+    std: float = Field(ge=0)
+    contact_time_s: float = Field(ge=0)
+    impulse_ns: float = Field(ge=0, description="integral of force over contact time, N·s")
+    contact_share: float = Field(ge=0, le=1, description="contact time over session duration")
+
+
+class PressureSummary(BaseModel):
+    overall: ForceStats = Field(description="stronger finger per frame")
+    per_finger: dict[str, ForceStats] = Field(description="keys left, right")
+
+
 class SummaryReport(BaseModel):
     """GET /sessions/{id}/report: the per-session summary."""
 
@@ -271,6 +287,7 @@ class SummaryReport(BaseModel):
     time_per_pressure_band: list[PressureBandTime]
     time_per_quadrant_s: dict[str, float] = Field(description="keys are QUADRANTS")
     lump_contacts: list[LumpContact]
+    pressure: PressureSummary | None = Field(default=None, description="detailed force statistics over contact frames")
     notes: list[str] = Field(default_factory=list, description="how estimated fields were computed and what is still missing")
 
     @model_validator(mode="after")
@@ -291,7 +308,14 @@ class SessionFeatures(BaseModel):
     duration_s: float = Field(ge=0)
     area_palpated_pct: float = Field(ge=0, le=100)
     mean_pressure: float = Field(ge=0)
+    median_pressure: float = Field(ge=0)
+    p90_pressure: float = Field(ge=0)
     peak_pressure: float = Field(ge=0)
+    std_pressure: float = Field(ge=0)
+    contact_share: float = Field(ge=0, le=1)
+    impulse_ns: float = Field(ge=0)
+    left_mean_pressure: float = Field(ge=0)
+    right_mean_pressure: float = Field(ge=0)
     light_frac: float = Field(ge=0, le=1)
     medium_frac: float = Field(ge=0, le=1)
     deep_frac: float = Field(ge=0, le=1)

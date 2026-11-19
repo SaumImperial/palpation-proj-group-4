@@ -119,6 +119,47 @@ function ReportBody({ report }) {
           </table>
         </section>
       </div>
+      {report.pressure && (
+        <section className="card" style={{ marginTop: 16 }}>
+          <div className="card-head">
+            <h2>
+              Pressure statistics <span className="hint">over contact frames · {report.pressure_units}</span>
+            </h2>
+          </div>
+          <div className="table-wrap">
+            <table className="data compare">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>mean</th>
+                  <th>median</th>
+                  <th>90th pct</th>
+                  <th>max</th>
+                  <th>sd</th>
+                  <th>contact time</th>
+                  <th>contact share</th>
+                  <th>impulse N·s</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[['both (stronger finger)', report.pressure.overall], ['left index', report.pressure.per_finger.left], ['right index', report.pressure.per_finger.right]].map(([label, st]) => (
+                  <tr key={label}>
+                    <td>{label}</td>
+                    <td className="tabular">{formatNumber(st.mean, 2)}</td>
+                    <td className="tabular">{formatNumber(st.median, 2)}</td>
+                    <td className="tabular">{formatNumber(st.p90, 2)}</td>
+                    <td className="tabular">{formatNumber(st.max, 2)}</td>
+                    <td className="tabular">{formatNumber(st.std, 2)}</td>
+                    <td className="tabular">{formatDuration(st.contact_time_s)}</td>
+                    <td className="tabular">{Math.round(100 * st.contact_share)} %</td>
+                    <td className="tabular">{formatNumber(st.impulse_ns, 0)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       {report.notes && report.notes.length > 0 && (
         <ul className="report-notes" aria-label="How these figures were computed">
           {report.notes.map((n) => (

@@ -63,8 +63,20 @@ export function getPressureSeries(id, source = 'pad_total') {
   return getJson(`/sessions/${encodeURIComponent(id)}/pressure`, { source });
 }
 
+const pathCache = new Map();
+/** Finger path, memoised per session and finger (thumbnails request many at once). */
 export function getFingerPath(id, finger = 'right') {
-  return getJson(`/sessions/${encodeURIComponent(id)}/path`, { finger });
+  const key = `${id}|${finger}`;
+  if (!pathCache.has(key)) {
+    pathCache.set(
+      key,
+      getJson(`/sessions/${encodeURIComponent(id)}/path`, { finger }).catch((err) => {
+        pathCache.delete(key);
+        throw err;
+      }),
+    );
+  }
+  return pathCache.get(key);
 }
 
 export function getPadFrames(id, maxFrames = 600) {
@@ -118,8 +130,19 @@ export function getMesh() {
   return meshPromise;
 }
 
+const sitesCache = new Map();
 export function getSites(id, finger = 'both') {
-  return getJson(`/sessions/${encodeURIComponent(id)}/sites`, { finger });
+  const key = `${id}|${finger}`;
+  if (!sitesCache.has(key)) {
+    sitesCache.set(
+      key,
+      getJson(`/sessions/${encodeURIComponent(id)}/sites`, { finger }).catch((err) => {
+        sitesCache.delete(key);
+        throw err;
+      }),
+    );
+  }
+  return sitesCache.get(key);
 }
 
 export function getFeatures() {

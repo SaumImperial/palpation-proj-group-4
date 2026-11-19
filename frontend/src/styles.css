@@ -1242,3 +1242,64 @@ table.data tr.clickable:hover td {
 .details-head .hint {
   text-transform: none;
 }
+
+/* ---------- compare: selection chips and thumbnails ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.chip.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.chip .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--good);
+  display: inline-block;
+}
+.thumb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1rem;
+}
+.thumb {
+  padding: 0.6rem 0.75rem 0.5rem;
+  cursor: pointer;
+}
+.thumb:hover {
+  border-color: var(--border-strong);
+}
+.thumb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+.thumb-head b {
+  font-weight: 650;
+}
+.thumb-foot {
+  margin-top: 0.1rem;
+  font-size: 11.5px;
+}
+.compare-grid.bars {
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+}

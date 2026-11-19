@@ -14,7 +14,7 @@ from datetime import date, timedelta
 import numpy as np
 
 from ..data.models import NAVEL_MM, LayoutV1
-from ..analysis.baseline import FEATURE_NAMES, group_stats, session_features
+from ..analysis.baseline import FEATURE_NAMES, group_stats, pressure_summary, session_features
 from ..processing.baseline import PRESSURE_BANDS_N, pressure_band
 from .schemas import (
     PRESSURE_BANDS,
@@ -327,6 +327,10 @@ def report(session_id: str) -> SummaryReport:
         near = float(rng.uniform(2, 25)) if first is not None else 0.0
         contacts.append(LumpContact(lump_id=lump.id, time_near_lump_s=round(near, 2), time_to_first_contact_s=first and round(first, 2)))
     mean_p = float(rng.uniform(0.8, 3.0))
+    fl = np.asarray(finger_path(session_id, "left").force_n)
+    fr = np.asarray(finger_path(session_id, "right").force_n)
+    ts = np.asarray(finger_path(session_id, "left").timestamps_s)
+    pressure = pressure_summary(np.stack([fl, fr], axis=1), ts)
     return SummaryReport(
         session_id=session_id,
         duration_s=duration,
@@ -340,4 +344,5 @@ def report(session_id: str) -> SummaryReport:
         ],
         time_per_quadrant_s={q: round(float(v), 2) for q, v in zip(QUADRANTS, quad)},
         lump_contacts=contacts,
+        pressure=pressure,
     )
