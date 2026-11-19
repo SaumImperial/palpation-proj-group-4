@@ -15,16 +15,18 @@ from pathlib import Path
 from typing import Literal
 
 import numpy as np
-from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
+from fastapi.responses import FileResponse
 
 from .. import config
 from ..data.models import NAVEL_MM, LayoutV1
 from ..analysis import baseline as analysis
 from ..data import io as data_io
 from ..processing import baseline
-from . import fake, schemas, store
+from . import auth, fake, schemas, store
 
-router = APIRouter()
+public = APIRouter()
+router = APIRouter(dependencies=[Depends(auth.require_user)])
 
 PRESSURE_UNITS = "N"
 PAD_UNITS = "pad units"
@@ -54,9 +56,33 @@ def _summary_from_entry(entry: dict) -> schemas.SessionSummary:
     )
 
 
-@router.get("/health", response_model=schemas.HealthResponse)
+@public.get("/health", response_model=schemas.HealthResponse)
 def health() -> schemas.HealthResponse:
-    return schemas.HealthResponse(status="ok", fake_data=_fake())
+    return schemas.HealthResponse(status="ok", fake_data=_fake(), auth_required=auth.auth_required())
+
+
+@public.post("/auth/login", response_model=schemas.MeResponse)
+def login(body: schemas.LoginRequest, response: Response) -> schemas.MeResponse:
+    if not auth.auth_required():
+        return schemas.MeResponse(username="anonymous", auth_required=False)
+    if not auth.verify_password(body.username, body.password):
+        raise HTTPException(status_code=401, detail="wrong username or password")
+    auth.set_session_cookie(response, body.username)
+    return schemas.MeResponse(username=body.username, auth_required=True)
+
+
+@public.post("/auth/logout", status_code=204)
+def logout(response: Response) -> Response:
+    auth.clear_session_cookie(response)
+    response.status_code = 204
+    return response
+
+
+@public.get("/auth/me", response_model=schemas.MeResponse)
+def me(user: str | None = Depends(auth.current_user)) -> schemas.MeResponse:
+    if user is None:
+        raise HTTPException(status_code=401, detail="login required")
+    return schemas.MeResponse(username=user, auth_required=auth.auth_required())
 
 
 @router.get("/config/pressure_bands", response_model=schemas.PressureBandsResponse)
@@ -87,6 +113,9 @@ def get_session(session_id: str) -> schemas.SessionDetail:
         source_file=entry["raw_file"],
         notes=entry.get("notes") or None,
         ingested=entry["ingested"],
+        video_file=entry.get("video_file") or None,
+        video_offset_s=float(entry.get("video_offset_s") or 0.0),
+        video_available=bool(entry.get("video_file")) and (config.videos_dir() / Path(entry["video_file"]).name).is_file(),
     )
 
 
@@ -120,6 +149,25 @@ async def create_session(
     return schemas.SessionCreateResponse(
         id=session.id, filename=filename, n_bytes=n_bytes, status="ingested", message=f"stored as data/raw/{filename} and cached"
     )
+
+
+_VIDEO_TYPES = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"}
+
+
+@router.get("/sessions/{session_id}/video")
+def get_video(session_id: str) -> FileResponse:
+    """Stream the session's video (mapped in metadata.csv, stored under data/videos)."""
+    if _fake():
+        _check_fake_id(session_id)
+        raise HTTPException(status_code=404, detail="no videos in fake mode")
+    entry = store.session_entry(session_id)
+    name = entry.get("video_file")
+    if not name:
+        raise HTTPException(status_code=404, detail=f"session {session_id} has no video mapped (metadata.csv video_file)")
+    path = config.videos_dir() / Path(name).name
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail=f"video {path.name} not found under data/videos")
+    return FileResponse(path, media_type=_VIDEO_TYPES.get(path.suffix.lower(), "application/octet-stream"), filename=path.name)
 
 
 @router.get("/sessions/{session_id}/heatmap", response_model=schemas.HeatmapResponse)

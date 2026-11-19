@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { API_URL, getHealth, listSessions } from './api.js';
+import { API_URL, getHealth, getMe, listSessions, logout, onUnauthorised } from './api.js';
+import LoginScreen from './components/LoginScreen.jsx';
 import Header from './components/Header.jsx';
 import CompareView from './components/CompareView.jsx';
 import SessionDetail from './components/SessionDetail.jsx';
@@ -11,6 +12,17 @@ import { useAsync } from './lib/useAsync.js';
 
 export default function App() {
   const isDark = usePrefersDark();
+  const [me, setMe] = useState(undefined); // undefined = unknown, null = must log in
+  useEffect(() => {
+    getMe().then(setMe).catch(() => setMe(null));
+    return onUnauthorised(() => setMe(null));
+  }, []);
+  if (me === undefined) return <div className="login-wrap"><div className="skeleton" style={{ width: 320, height: 200 }} /></div>;
+  if (me === null) return <LoginScreen onLoggedIn={setMe} />;
+  return <Shell key={me.username} isDark={isDark} me={me} onLogout={async () => { await logout(); setMe(null); }} />;
+}
+
+function Shell({ isDark, me, onLogout }) {
   const health = useAsync(getHealth, []);
   const sessions = useAsync(listSessions, []);
   const [selectedId, setSelectedId] = useState(null);
@@ -31,7 +43,7 @@ export default function App() {
 
   return (
     <div className="shell">
-      <Header health={health} onUpload={() => setUploadOpen(true)} view={view} onView={setView} />
+      <Header health={health} onUpload={() => setUploadOpen(true)} view={view} onView={setView} me={me} onLogout={onLogout} />
       <div className="layout">
         <aside className="sidebar">
           {sessions.status === 'loading' && (

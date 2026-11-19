@@ -4,6 +4,8 @@ data/raw/*
 data/processed/*
 !data/processed/.gitkeep
 data/metadata.csv
+data/users.json
+data/videos/
 *.zip
 
 # ---- Python ----
@@ -35,3 +37,4 @@ Thumbs.db
 # ---- local Claude Code launch config ----
 .claude/
 data/model/
+data/login-local.txt

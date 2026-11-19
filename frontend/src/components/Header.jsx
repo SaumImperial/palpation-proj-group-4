@@ -1,6 +1,6 @@
 import SegmentedControl from './SegmentedControl.jsx';
 
-export default function Header({ health, onUpload, view = 'sessions', onView }) {
+export default function Header({ health, onUpload, view = 'sessions', onView, me, onLogout }) {
   const status = health.status === 'ok' ? (health.data.fake_data ? 'fake data' : 'live data') : health.status === 'loading' ? 'connecting…' : 'backend offline';
   const cls = health.status === 'ok' ? 'ok' : health.status === 'error' ? 'down' : '';
   return (
@@ -27,6 +27,11 @@ export default function Header({ health, onUpload, view = 'sessions', onView }) 
       <button type="button" className="btn primary" onClick={onUpload}>
         Upload session
       </button>
+      {me && me.auth_required && (
+        <button type="button" className="btn small" onClick={onLogout} title={`Signed in as ${me.username}`}>
+          Sign out
+        </button>
+      )}
     </header>
   );
 }

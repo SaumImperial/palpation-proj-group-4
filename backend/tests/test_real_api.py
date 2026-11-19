@@ -21,6 +21,7 @@ def real_data(tmp_path, monkeypatch):
     shutil.copy(SAMPLE / "metadata.csv", data / "metadata.csv")
     monkeypatch.delenv("FAKE_DATA", raising=False)
     monkeypatch.setenv("PALPATION_DATA_DIR", str(data))
+    monkeypatch.setenv("PALPATION_AUTH", "0")
     return data
 
 
@@ -133,6 +134,24 @@ def test_features_table_real(client, real_data):
     assert [x["group"] for x in g["groups"]] == ["no pad", "pad"]
 
 
+def test_video_mapping(client, real_data):
+    r = client.get("/sessions/SAMPLE-A")
+    assert r.status_code == 200 and r.json()["video_available"] is False
+    assert client.get("/sessions/SAMPLE-A/video").status_code == 404
+    meta = (real_data / "metadata.csv").read_text().splitlines()
+    meta[0] += ",video_file,video_offset_s"
+    meta[1] += ",a.mp4,2.5"
+    meta[2] += ",,"
+    (real_data / "metadata.csv").write_text("\n".join(meta) + "\n")
+    assert client.get("/sessions/SAMPLE-A").json()["video_available"] is False  # mapped but file missing
+    (real_data / "videos").mkdir()
+    (real_data / "videos" / "a.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
+    d = client.get("/sessions/SAMPLE-A").json()
+    assert d["video_available"] is True and d["video_file"] == "a.mp4" and d["video_offset_s"] == 2.5
+    v = client.get("/sessions/SAMPLE-A/video")
+    assert v.status_code == 200 and v.headers["content-type"].startswith("video/mp4")
+
+
 def test_report_from_module_c_baseline(client, real_data):
     _ingest_all(real_data)
     r = client.get("/sessions/SAMPLE-B/report")
@@ -172,4 +191,5 @@ def test_upload_ingests_into_data_dir(client, real_data):
 def test_missing_metadata_is_503(tmp_path, monkeypatch):
     monkeypatch.delenv("FAKE_DATA", raising=False)
     monkeypatch.setenv("PALPATION_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PALPATION_AUTH", "0")
     assert TestClient(app).get("/sessions").status_code == 503

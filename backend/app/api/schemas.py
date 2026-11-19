@@ -63,6 +63,9 @@ class SessionDetail(SessionSummary):
     source_file: str | None = None
     notes: str | None = None
     ingested: bool = Field(description="True when a parquet cache entry exists")
+    video_file: str | None = Field(default=None, description="file name under data/videos mapped in metadata.csv")
+    video_offset_s: float = Field(default=0.0, description="seconds to add to session time to get video time (video started earlier => positive)")
+    video_available: bool = Field(default=False, description="True when the mapped video file exists on the server")
 
 
 class SessionCreateResponse(BaseModel):
@@ -353,6 +356,17 @@ class GroupsResponse(BaseModel):
     feature_names: list[str]
 
 
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class MeResponse(BaseModel):
+    username: str
+    auth_required: bool
+
+
 class HealthResponse(BaseModel):
     status: Literal["ok"]
     fake_data: bool
+    auth_required: bool = False

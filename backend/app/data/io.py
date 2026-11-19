@@ -32,7 +32,8 @@ N_TRACKER_COLUMNS = 17
 N_PAD_COLUMNS = LayoutV1.N_ROWS * LayoutV1.N_COLS  # 2288
 
 METADATA_REQUIRED = ("session_id", "participant_id", "role", "experience_level", "date", "raw_file")
-METADATA_COLUMNS = METADATA_REQUIRED + ("notes",)
+METADATA_OPTIONAL = ("notes", "video_file", "video_offset_s")
+METADATA_COLUMNS = METADATA_REQUIRED + METADATA_OPTIONAL
 
 # "ID003_ 08-09-2021 13-55.csv" -> id ID003, date 08-09-2021 (DD-MM-YYYY)
 _FILENAME_RE = re.compile(r"^(?P<id>ID\d+)(?:[ _]+(?P<date>\d{2}-\d{2}-\d{4}))?.*\.csv$", re.IGNORECASE)
@@ -195,8 +196,9 @@ def load_metadata(path: str | Path) -> pd.DataFrame:
     missing = [c for c in METADATA_REQUIRED if c not in df.columns]
     if missing:
         raise ValueError(f"{path.name}: missing columns {missing}")
-    if "notes" not in df.columns:
-        df["notes"] = ""
+    for col in METADATA_OPTIONAL:
+        if col not in df.columns:
+            df[col] = ""
     df["session_id"] = df["session_id"].str.strip().str.upper()
     if df["session_id"].duplicated().any():
         dups = sorted(df.loc[df["session_id"].duplicated(), "session_id"].unique())

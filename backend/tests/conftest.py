@@ -8,6 +8,7 @@ from app.main import app
 def fake_client(monkeypatch) -> TestClient:
     """Client against the app with FAKE_DATA=1."""
     monkeypatch.setenv("FAKE_DATA", "1")
+    monkeypatch.setenv("PALPATION_AUTH", "0")  # login is covered by test_auth.py
     return TestClient(app)
 
 
@@ -15,4 +16,5 @@ def fake_client(monkeypatch) -> TestClient:
 def real_client(monkeypatch) -> TestClient:
     """Client against the app with fake mode off (real pipeline not wired yet)."""
     monkeypatch.delenv("FAKE_DATA", raising=False)
+    monkeypatch.setenv("PALPATION_AUTH", "0")
     return TestClient(app)

@@ -54,6 +54,16 @@ def session_offsets_json() -> Path:
     return data_dir() / "model" / "session_offsets.json"
 
 
+def videos_dir() -> Path:
+    """Session videos (gitignored); referenced by metadata.csv's video_file column."""
+    return data_dir() / "videos"
+
+
+def users_json() -> Path:
+    """Login users (``scripts/add_user.py``); gitignored."""
+    return data_dir() / "users.json"
+
+
 def layout_v1_csv() -> Path:
     return data_dir() / "layout_v1.csv"
 

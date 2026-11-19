@@ -7,11 +7,13 @@ N_PAD = LayoutV1.N_ROWS * LayoutV1.N_COLS
 
 
 def test_health_reports_fake_mode_on(fake_client):
-    assert fake_client.get("/health").json() == {"status": "ok", "fake_data": True}
+    body = fake_client.get("/health").json()
+    assert body["status"] == "ok" and body["fake_data"] is True and "auth_required" in body
 
 
 def test_health_reports_fake_mode_off(real_client):
-    assert real_client.get("/health").json() == {"status": "ok", "fake_data": False}
+    body = real_client.get("/health").json()
+    assert body["status"] == "ok" and body["fake_data"] is False
 
 
 def test_list_sessions_returns_14(fake_client):

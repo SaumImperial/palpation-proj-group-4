@@ -35,11 +35,45 @@ async function getJson(path, params = {}) {
   }
   let res;
   try {
-    res = await fetch(url);
+    res = await fetch(url, { credentials: 'include' });
   } catch (cause) {
     throw networkError(cause, url.pathname);
   }
+  if (res.status === 401) notifyUnauthorised();
   if (!res.ok) throw httpError(res, url.pathname);
+  return res.json();
+}
+
+const unauthorisedListeners = new Set();
+/** Called with no arguments whenever any request answers 401 (session expired or not logged in). */
+export function onUnauthorised(fn) {
+  unauthorisedListeners.add(fn);
+  return () => unauthorisedListeners.delete(fn);
+}
+function notifyUnauthorised() {
+  unauthorisedListeners.forEach((fn) => fn());
+}
+
+export async function login(username, password) {
+  const res = await fetch(new URL('/auth/login', base()), {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  if (!res.ok) throw httpError(res, '/auth/login');
+  return res.json();
+}
+
+export async function logout() {
+  await fetch(new URL('/auth/logout', base()), { method: 'POST', credentials: 'include' });
+}
+
+/** Resolves to {username, auth_required}, or null when not logged in. */
+export async function getMe() {
+  const res = await fetch(new URL('/auth/me', base()), { credentials: 'include' });
+  if (res.status === 401) return null;
+  if (!res.ok) throw httpError(res, '/auth/me');
   return res.json();
 }
 
@@ -153,6 +187,11 @@ export function getGroups(by = 'experience_level') {
   return getJson('/analysis/groups', { by });
 }
 
+/** URL of the session's video (served by the backend, cookie-protected). */
+export function videoUrl(id) {
+  return new URL(`/sessions/${encodeURIComponent(id)}/video`, base()).toString();
+}
+
 export function getReport(id) {
   return getJson(`/sessions/${encodeURIComponent(id)}/report`);
 }
@@ -168,7 +207,7 @@ export async function uploadSession(file, { participantId, role, experienceLevel
   const url = new URL('/sessions', base());
   let res;
   try {
-    res = await fetch(url, { method: 'POST', body: form });
+    res = await fetch(url, { method: 'POST', body: form, credentials: 'include' });
   } catch (cause) {
     throw networkError(cause, url.pathname);
   }

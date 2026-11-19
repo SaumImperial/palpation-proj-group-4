@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Plotly from 'plotly.js-dist-min';
 import createPlotlyComponent from 'react-plotly.js/factory';
-import { decodePadFrames, getFingerPath, getMesh, getPadFrames, getSites, padFrameGrid } from '../api.js';
+import { decodePadFrames, getFingerPath, getMesh, getPadFrames, getSites, padFrameGrid, videoUrl } from '../api.js';
 import { formatDate, formatDuration } from '../lib/format.js';
 import { BAND_ORDER, CONTACT_FORCE_N, PALPATED_RADIUS_MM, bandColors, bandFor, bandShares, frameAt, toWorld } from '../lib/playback.js';
 import { useAsync } from '../lib/useAsync.js';
@@ -47,7 +47,13 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
   const [zoomReq, setZoomReq] = useState({ n: 0, factor: 1 });
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(4);
+  const playingRef = useRef(false);
+  playingRef.current = playing;
   const [finalCoverage, setFinalCoverage] = useState(null);
+  const [videoOffset, setVideoOffset] = useState(session && session.video_offset_s ? session.video_offset_s : 0);
+  const videoRef = useRef(null);
+  const videoOffsetRef = useRef(videoOffset);
+  videoOffsetRef.current = videoOffset;
 
   const fingers = view === 'both' ? FINGER_ORDER : [view];
   const paths = useAsync(() => Promise.all(fingers.map((f) => getFingerPath(sessionId, f))), [sessionId, view]);
@@ -171,10 +177,29 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
       while (n < siteStarts.length && siteStarts[n] <= time) n += 1;
       sitesSoFarRef.current.textContent = String(n);
     }
+    const vid = videoRef.current;
+    if (vid && vid.readyState >= 1) {
+      const target = time + videoOffsetRef.current;
+      if (target < 0 || target > (vid.duration || Infinity)) {
+        if (!vid.paused) vid.pause();
+      } else {
+        if (Math.abs(vid.currentTime - target) > 0.35) vid.currentTime = target;
+        if (playingRef.current && vid.paused) vid.play().catch(() => {});
+        if (!playingRef.current && !vid.paused) vid.pause();
+      }
+    }
     if (clockRef.current) clockRef.current.textContent = formatDuration(time);
     if (timelineRef.current) timelineRef.current.setTime(time);
     if (scrubRef.current && document.activeElement !== scrubRef.current) scrubRef.current.value = String(time);
   };
+
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (vid) {
+      vid.playbackRate = Math.min(16, speed);
+      if (!playing && !vid.paused) vid.pause();
+    }
+  }, [playing, speed]);
 
   useEffect(() => {
     if (!playing) return undefined;
@@ -327,6 +352,21 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
                   </div>
                 </div>
               )}
+              <div className="sc-block sc-video">
+                <h3>Video {session && session.video_available ? <span className="hint">synced</span> : null}</h3>
+                {session && session.video_available ? (
+                  <>
+                    <video ref={videoRef} className="sc-video-el" src={videoUrl(sessionId)} crossOrigin="use-credentials" muted playsInline preload="metadata" />
+                    <label className="sc-offset">
+                      <span>offset</span>
+                      <input type="number" step="0.5" value={videoOffset} onChange={(e) => setVideoOffset(Number(e.target.value) || 0)} aria-label="video offset in seconds" />
+                      <span className="hint">s · + when the video started before the sensors</span>
+                    </label>
+                  </>
+                ) : (
+                  <p className="hint" style={{ margin: 0 }}>No video mapped. Map one in data/metadata.csv (video_file, video_offset_s) and put the file under data/videos/.</p>
+                )}
+              </div>
               <div className="sc-block sc-pad">
                 <h3>Pressure pad {pad.data ? <span className="hint">live</span> : null}</h3>
                 {pad.data ? (

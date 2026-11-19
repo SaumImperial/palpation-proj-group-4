@@ -129,6 +129,30 @@ Open http://localhost:5173. The frontend calls `http://localhost:8000` by
 default; override with `VITE_API_URL` in `frontend/.env.local`
 (see `.env.example`).
 
+## Login
+
+Participant data must not be open to anyone who finds the port. Create an
+account on the machine that runs the backend (the file is gitignored):
+
+```bash
+cd backend && source .venv/bin/activate && cd .. && python scripts/add_user.py <your-name>
+```
+
+Once `data/users.json` exists every API route except `/health` needs the
+session cookie the sign-in screen sets (12 hours). Set `PALPATION_SECRET` in
+the backend's environment so sign-ins survive a restart; `PALPATION_AUTH=0`
+switches the check off for local development. Passwords are stored as salted
+PBKDF2 hashes.
+
+## Videos
+
+Put session videos under `data/videos/` (gitignored) and map them in
+`data/metadata.csv` with `video_file` and `video_offset_s`. The player then
+shows the video in the scorecard, following the playback clock; the offset
+(seconds added to session time to get video time) is adjustable in the app.
+`python scripts/list_videos.py "../Data/Videos"` lists candidate files, and
+`--copy ID014=IMG_9627.MOV` copies and maps one.
+
 ## Tests
 
 ```bash

@@ -18,6 +18,7 @@ serialises results. It never parses files itself and never does analysis.
 | POST | `/sessions` (multipart: `file` + metadata fields) | `SessionCreateResponse` |
 | GET | `/sessions/{id}/heatmap` | `HeatmapResponse` |
 | GET | `/sessions/{id}/pressure` | `PressureSeriesResponse` |
+| GET | `/sessions/{id}/video` | the mapped video file (404 when none) |
 | GET | `/sessions/{id}/path?finger=left\|right` | `FingerPathResponse` |
 | GET | `/sessions/{id}/report` | `SummaryReport` |
 | GET | `/sessions/{id}/sites?finger=left\|right\|both` | `SitesResponse` (palpation sites in time order: the search pattern) |
@@ -26,7 +27,17 @@ serialises results. It never parses files itself and never does analysis.
 | GET | `/analysis/features` | `FeaturesResponse` (per-session feature table, module C) |
 | GET | `/analysis/groups?by=role\|experience_level\|has_pressure_pad` | `GroupsResponse` (mean ± sd per group) |
 | GET | `/config/pressure_bands` | `PressureBandsResponse` (light/medium/deep force edges) |
-| GET | `/health` | `{status, fake_data}` |
+| POST | `/auth/login` `{username, password}` | `MeResponse`; sets the `palpation_session` cookie |
+| POST | `/auth/logout` | 204 |
+| GET | `/auth/me` | `MeResponse` (401 when not logged in) |
+| GET | `/health` | `{status, fake_data, auth_required}` |
+
+## Login
+
+When `data/users.json` exists (create users with `scripts/add_user.py`), every
+route except `/health` and `/auth/*` requires the signed `palpation_session`
+cookie (12 h). Set `PALPATION_SECRET` so logins survive restarts;
+`PALPATION_AUTH=0` disables the check (local development only).
 
 ## Modes
 
