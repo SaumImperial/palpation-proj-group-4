@@ -36,8 +36,8 @@ def main() -> None:
         users.pop(args.username, None)
     else:
         pw = args.password or getpass.getpass(f"password for {args.username}: ")
-        if len(pw) < 8:
-            sys.exit("use at least 8 characters")
+        if len(pw) < 4:
+            sys.exit("use at least 4 characters")
         salt, digest = hash_password(pw)
         users[args.username] = {"salt": salt, "hash": digest}
     path.parent.mkdir(parents=True, exist_ok=True)
