@@ -80,6 +80,7 @@ def test_finger_path_from_real_pipeline(client, real_data):
     body = r.json()
     assert len(body["x_mm"]) == 24 and body["timestamps_s"][0] == 0.0
     assert body["navel_mm"] == [174.5, 56.4, -16.4]
+    assert body["n_invalid_frames"] == 0  # synthetic sample stays inside ±300 mm
     assert client.get("/sessions/SAMPLE-A/path").status_code == 200  # default finger
     assert client.get("/sessions/SAMPLE-B/path", params={"finger": "right"}).status_code == 200
     assert body["model_offset_mm"] is None

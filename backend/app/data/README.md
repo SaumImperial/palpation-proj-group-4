@@ -40,6 +40,13 @@ Known quirks of the raw files:
   in ID016). `validate()` accepts them; module B filters them (the lab's own
   "high force filtered" export uses a 5 N threshold).
 - Pad readings are small floats in `[0, 0.007]` with unknown units.
+- Tracker positions occasionally jump beyond ±300 mm (a known spike at y = 300 mm);
+  1,688 finger-frames across the 14 recordings, nearly all while hovering. Module B
+  masks them (`POSITION_LIMIT_MM`), the same cut the previous analysis used.
+- The tracker sits on the fingernail, so positions are the back of the fingertip,
+  roughly 10–15 mm from the pad. A fit of a fixed sensor-frame offset against the
+  model surface finds nothing recoverable (under 2 mm, no residual gain), so no
+  offset is applied; the 12 mm palpated radius absorbs it.
 - Participant role and experience level are not in the data; `metadata.csv`
   holds `unknown` until the lab tells us.
 

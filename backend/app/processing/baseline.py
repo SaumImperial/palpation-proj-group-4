@@ -12,6 +12,33 @@ from ..data.models import Session
 
 CONTACT_THRESHOLD_FRACTION = 0.1  # of the session's peak reading, per sensor
 FORCE_GLITCH_N = 5.0  # the lab's own impulse threshold (readme in Data.zip)
+# Tracker positions beyond this are sensor noise (a known spike at y = 300 mm);
+# the same cut the previous analysis used (Ding 2023). The model spans about
+# -170..180 mm in x and z and 0..175 mm in y.
+POSITION_LIMIT_MM = 300.0
+
+
+def valid_position_mask(session: Session, finger: int) -> np.ndarray:
+    """``[n_frames]`` bool: every coordinate of this finger within ``POSITION_LIMIT_MM``."""
+    return (np.abs(session.finger_positions[:, finger, :]) <= POSITION_LIMIT_MM).all(axis=1)
+
+
+def clean_positions(session: Session, finger: int) -> tuple[np.ndarray, int]:
+    """Positions ``[n_frames, 3]`` with noise frames replaced by the last valid one.
+
+    Leading noise frames take the first valid position. Returns the cleaned
+    array and the number of frames replaced.
+    """
+    pos = np.array(session.finger_positions[:, finger, :], dtype=np.float64)
+    ok = valid_position_mask(session, finger)
+    n_bad = int((~ok).sum())
+    if n_bad and ok.any():
+        idx = np.where(ok, np.arange(len(ok)), 0)
+        np.maximum.accumulate(idx, out=idx)
+        first = int(np.argmax(ok))
+        idx[idx < first] = first
+        pos = pos[idx]
+    return pos, n_bad
 
 # Finger-force bands used across the app (light / medium / deep, as clinical
 # breast-exam trainers report them). Provisional edges in newtons chosen from
@@ -69,7 +96,7 @@ def palpation_sites(session: Session, finger: int) -> list[dict]:
     """
     f = finger_force(session, finger)
     t = session.timestamps - session.timestamps[0]
-    pos = session.finger_positions[:, finger, :]
+    pos, _ = clean_positions(session, finger)
     sites: list[dict] = []
     for a, b in strokes(session, finger):
         w = f[a : b + 1]
@@ -117,14 +144,18 @@ def pressure_band(force_n: float) -> str | None:
     return None
 
 
-def finger_force(session: Session, finger: int) -> np.ndarray:
+def finger_force(session: Session, finger: int, mask_invalid_positions: bool = True) -> np.ndarray:
     """Force of one finger (0 left, 1 right) with impulsive glitches clipped.
 
     Values above ``FORCE_GLITCH_N`` are replaced by the previous valid sample,
     mirroring the lab's "high force filtered" export. Negative values (sensor
-    offset) are clipped to zero.
+    offset) are clipped to zero. Frames whose tracked position is noise (see
+    :func:`valid_position_mask`) are set to zero force, so no downstream
+    contact, site or band statistic is built on a bogus location.
     """
     f = np.array(session.finger_forces[:, finger], dtype=np.float64)
+    if mask_invalid_positions and session.finger_positions is not None:
+        f[~valid_position_mask(session, finger)] = 0.0
     bad = f > FORCE_GLITCH_N
     if bad.any():
         idx = np.where(~bad, np.arange(f.size), 0)

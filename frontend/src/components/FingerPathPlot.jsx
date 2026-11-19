@@ -129,7 +129,7 @@ export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
     <section className="card">
       <div className="card-head">
         <h2>
-          Finger path <span className="hint">top view · {state.data ? `${nContact.toLocaleString('en-GB')} contact frames` : 'trakSTAR frame, mm'}{sites.data ? ` · ${sites.data.n_sites} sites, ${sites.data.sites_per_min.toFixed(1)}/min, dwell ${sites.data.mean_dwell_s.toFixed(1)} s` : ''}</span>
+          Finger path <span className="hint">top view · {state.data ? `${nContact.toLocaleString('en-GB')} contact frames` : 'trakSTAR frame, mm'}{sites.data ? ` · ${sites.data.n_sites} sites, ${sites.data.sites_per_min.toFixed(1)}/min, dwell ${sites.data.mean_dwell_s.toFixed(1)} s` : ''}{state.data && state.data.n_invalid_frames > 0 ? ` · ${state.data.n_invalid_frames} noise frames removed` : ''}</span>
         </h2>
         <div className="toolbar">
           <SegmentedControl options={[{ value: 'on', label: 'Search pattern' }, { value: 'off', label: 'Path only' }]} value={pattern ? 'on' : 'off'} onChange={(v) => setPattern(v === 'on')} label="Search pattern overlay" />

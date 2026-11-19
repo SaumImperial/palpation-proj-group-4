@@ -48,7 +48,7 @@ def main() -> None:
         if not entry["ingested"]:
             continue
         s = data_io.load_session(entry["session_id"], config.processed_dir())
-        pts = [s.finger_positions[baseline.finger_force(s, f) >= CONTACT_N, f, :] for f in range(2)]
+        pts = [s.finger_positions[(baseline.finger_force(s, f) >= CONTACT_N) & baseline.valid_position_mask(s, f), f, :] for f in range(2)]
         P = np.concatenate(pts)
         if len(P) < MIN_CONTACT:
             print(f"{s.id}: {len(P)} contact frames, keeping the shared alignment")

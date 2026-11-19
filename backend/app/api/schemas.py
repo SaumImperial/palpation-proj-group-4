@@ -176,6 +176,7 @@ class FingerPathResponse(BaseModel):
         default=None, description="shift to apply to the breast model for this session (fitted), None = shared alignment"
     )
     pressure_bands: list[PressureBand] = Field(default_factory=list, description="force bands, ascending; below the first low is no contact")
+    n_invalid_frames: int = Field(default=0, ge=0, description="frames whose tracked position was sensor noise (beyond ±300 mm) and were replaced by the last valid one")
 
     @model_validator(mode="after")
     def _same_length(self) -> "FingerPathResponse":

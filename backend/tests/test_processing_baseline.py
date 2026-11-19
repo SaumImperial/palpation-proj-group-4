@@ -40,6 +40,24 @@ def test_strokes_and_sites_segmentation():
     assert baseline.strokes(s, 0) == [] and baseline.palpation_sites(s, 0) == []
 
 
+def test_position_noise_is_masked_and_cleaned():
+    n = 8
+    pos = np.zeros((n, 2, 3))
+    pos[:, 1, 0] = [10, 11, 500, 12, 13, -400, 14, 15]  # two noise frames on the right finger
+    pos[0, 0, 1] = 350  # leading noise frame on the left finger
+    forces = np.zeros((n, 2))
+    forces[:, 1] = 2.0
+    s = _session(n=n, with_pad=False, finger_positions=pos, finger_forces=forces)
+    assert baseline.valid_position_mask(s, 1).tolist() == [True, True, False, True, True, False, True, True]
+    cleaned, n_bad = baseline.clean_positions(s, 1)
+    assert n_bad == 2 and cleaned[:, 0].tolist() == [10, 11, 11, 12, 13, 13, 14, 15]
+    left, n_left = baseline.clean_positions(s, 0)
+    assert n_left == 1 and left[0, 1] == 0.0  # leading frame takes the first valid position
+    f = baseline.finger_force(s, 1)
+    assert f[2] == 0.0 and f[5] == 0.0 and f[0] == 2.0  # noise frames carry no contact
+    assert baseline.finger_force(s, 1, mask_invalid_positions=False)[2] == 2.0
+
+
 def test_pad_summaries():
     s = _session(n=4)
     assert baseline.pad_total(s).shape == (4,)

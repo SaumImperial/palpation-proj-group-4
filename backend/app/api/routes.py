@@ -176,7 +176,7 @@ def get_finger_path(session_id: str, finger: Literal["left", "right"] = "right")
     if session.finger_positions is None:
         raise HTTPException(status_code=404, detail=f"session {session_id} has no finger tracking")
     f = 0 if finger == "left" else 1
-    pos = session.finger_positions[:, f, :]
+    pos, n_invalid = baseline.clean_positions(session, f)
     t = session.timestamps - session.timestamps[0]
     return schemas.FingerPathResponse(
         session_id=session_id, finger=finger,
@@ -186,6 +186,7 @@ def get_finger_path(session_id: str, finger: Literal["left", "right"] = "right")
         navel_mm=NAVEL_MM,
         model_offset_mm=store.model_offset(session_id),
         pressure_bands=[schemas.PressureBand(band=b, low=lo, high=hi) for b, lo, hi in baseline.PRESSURE_BANDS_N],
+        n_invalid_frames=n_invalid,
     )
 
 
@@ -267,10 +268,11 @@ def _real_report(session_id: str) -> dict:
             offset = np.asarray(store.model_offset(session_id) or (0.0, 0.0, 0.0))
             mesh_vertices = np.asarray(payload["vertices"], dtype=float) + offset
             breast_region = np.asarray(payload["breast_region"], dtype=bool)
+    positions = np.stack([baseline.clean_positions(session, f)[0] for f in range(2)], axis=1)
     return analysis.session_report(
         session_id,
         timestamps=session.timestamps,
-        positions=session.finger_positions,
+        positions=positions,
         forces=forces,
         mesh_vertices=mesh_vertices,
         breast_region=breast_region,
