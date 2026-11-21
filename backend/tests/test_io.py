@@ -15,15 +15,15 @@ P = Participant("P00", "student", "novice")
 
 def test_session_id_and_date_from_filename():
     assert data_io.session_id_from_filename("ID014.csv") == "ID014"
-    assert data_io.session_id_from_filename("ID003_ 08-09-2021 13-55.csv") == "ID003"
+    assert data_io.session_id_from_filename("ID099_ 01-02-2020 10-30.csv") == "ID099"
     assert data_io.session_id_from_filename("ID007 09-09-2021 12-36.csv") == "ID007"
-    assert data_io.date_from_filename("ID003_ 08-09-2021 13-55.csv") == date(2021, 9, 8)
+    assert data_io.date_from_filename("ID099_ 01-02-2020 10-30.csv") == date(2020, 2, 1)
     assert data_io.date_from_filename("ID014.csv") is None
     assert data_io.session_id_from_filename("my recording (2).csv") == "MY_RECORDING_2"
 
 
 def test_parse_tracker_only_sample():
-    s = data_io.parse_session(SAMPLE / "sample_session_tracker_only.csv", P, date=date(2021, 9, 8))
+    s = data_io.parse_session(SAMPLE / "sample_session_tracker_only.csv", P, date=date(2020, 2, 1))
     assert isinstance(s, Session)
     assert s.n_frames == 24 and s.readings is None and s.n_sensors == 0
     assert s.finger_positions.shape == (24, 2, 3)

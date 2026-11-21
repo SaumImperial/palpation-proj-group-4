@@ -35,7 +35,7 @@ METADATA_REQUIRED = ("session_id", "participant_id", "role", "experience_level",
 METADATA_OPTIONAL = ("notes", "video_file", "video_offset_s")
 METADATA_COLUMNS = METADATA_REQUIRED + METADATA_OPTIONAL
 
-# "ID003_ 08-09-2021 13-55.csv" -> id ID003, date 08-09-2021 (DD-MM-YYYY)
+# "ID099_ 01-02-2020 10-30.csv" -> id ID099, date 01-02-2020 (DD-MM-YYYY)
 _FILENAME_RE = re.compile(r"^(?P<id>ID\d+)(?:[ _]+(?P<date>\d{2}-\d{2}-\d{4}))?.*\.csv$", re.IGNORECASE)
 
 # validation limits
@@ -45,7 +45,7 @@ MAX_PAD_VALUE = 1.0
 
 
 def session_id_from_filename(path: str | Path) -> str:
-    """``ID014.csv`` or ``ID003_ 08-09-2021 13-55.csv`` -> ``ID014`` / ``ID003``.
+    """``ID014.csv`` or ``ID099_ 01-02-2020 10-30.csv`` -> ``ID014`` / ``ID099``.
 
     Any other name falls back to its stem, upper-cased with spaces replaced by
     underscores (``my recording.csv`` -> ``MY_RECORDING``).
