@@ -910,26 +910,54 @@ dialog.upload::backdrop {
 .stage-bl {
   position: absolute;
   left: 14px;
-  bottom: 12px;
-  font-size: 11px;
-  color: var(--muted);
+  bottom: 14px;
   display: flex;
-  gap: 0.9rem;
+  flex-wrap: wrap;
+  gap: 6px 18px;
   align-items: center;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--glass);
+  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  border: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  max-width: calc(100% - 28px);
 }
 .stage-bl .key {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 8px;
+  white-space: nowrap;
 }
 .stage-bl .key i {
-  width: 8px;
-  height: 8px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   display: inline-block;
+  box-shadow: 0 0 0 2px var(--glass);
 }
 .stage-bl .key i.square {
-  border-radius: 1.5px;
+  border-radius: 3px;
+}
+.stage-bl .key i.band {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+.stage-bl .sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border-strong);
+}
+@media (max-width: 700px) {
+  .stage-bl {
+    font-size: 12px;
+    padding: 8px 10px;
+    gap: 4px 12px;
+  }
 }
 .glass {
   background: var(--glass);

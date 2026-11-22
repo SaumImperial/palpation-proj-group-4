@@ -319,12 +319,13 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
                       </div>
                     </details>
                   </div>
-                  <div className="stage-bl">
-                    <span className="key"><i style={{ background: t.series[0] }} /> left index</span>
-                    <span className="key"><i className="square" style={{ background: t.series[1] }} /> right index</span>
-                    <span className="key"><i style={{ background: t.palpated }} /> palpated</span>
+                  <div className="stage-bl" aria-label="Key">
+                    <span className="key"><i style={{ background: t.series[0] }} /> Left index</span>
+                    <span className="key"><i className="square" style={{ background: t.series[1] }} /> Right index</span>
+                    <span className="sep" aria-hidden="true" />
+                    <span className="key"><i className="band" style={{ background: t.palpated }} /> Palpated</span>
                     {BAND_ORDER.map((b) => (
-                      <span className="key" key={b}><i style={{ background: bands[b] }} /> {b}</span>
+                      <span className="key" key={b}><i className="band" style={{ background: bands[b] }} /> {b[0].toUpperCase()}{b.slice(1)} pressure</span>
                     ))}
                   </div>
                 </div>
