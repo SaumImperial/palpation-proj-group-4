@@ -1,17 +1,26 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import { CONTACT_FORCE_N } from './FingerPathPlot.jsx';
+import { CONTACT_FORCE_N, bandColors } from '../lib/playback.js';
 
-const HEIGHT = 56;
-const PAD = { l: 4, r: 4, t: 6, b: 4 };
+const HEIGHT = 72;
+const PAD = { l: 30, r: 6, t: 8, b: 6 };
+const Y_MAX_N = 6; // clip the rare spikes so presses stay readable
+
+function hexAlpha(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
 
 /**
- * Force of each finger over the whole session as a sparkline, with a moving
- * cursor. Click or drag to seek. The cursor is drawn on its own canvas so the
- * curves are painted once per session.
+ * Force of each finger over the whole session as thin traces with a moving
+ * cursor, on a faint band background (light / medium / deep). Click or drag
+ * to seek. The cursor is drawn on its own canvas so the curves are painted
+ * once per session.
  */
 const ForceTimeline = forwardRef(function ForceTimeline({ series, duration, colors, onSeek, isDark = false, bands = null }, ref) {
-  const ink = isDark ? 'rgba(240,239,236,0.85)' : 'rgba(11,11,11,0.75)';
-  const faint = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)';
+  const ink = isDark ? 'rgba(232,237,243,0.9)' : 'rgba(15,20,25,0.8)';
+  const faint = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.08)';
+  const label = isDark ? 'rgba(169,178,191,0.9)' : 'rgba(75,85,99,0.9)';
+  const bandFill = bandColors(isDark);
   const curvesRef = useRef(null);
   const cursorRef = useRef(null);
   const timeRef = useRef(0);
@@ -26,11 +35,29 @@ const ForceTimeline = forwardRef(function ForceTimeline({ series, duration, colo
     if (!duration) return;
     const x = PAD.l + ((w - PAD.l - PAD.r) * timeRef.current) / duration;
     ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.25;
     ctx.beginPath();
-    ctx.moveTo(x, PAD.t - 3);
+    ctx.moveTo(x, PAD.t - 4);
     ctx.lineTo(x, h - PAD.b);
     ctx.stroke();
+    // current force markers at the cursor
+    if (series) {
+      const plotH = h - PAD.t - PAD.b;
+      series.forEach((s, idx) => {
+        let lo = 0;
+        let hi = s.timestamps_s.length - 1;
+        while (lo < hi) {
+          const mid = (lo + hi + 1) >> 1;
+          if (s.timestamps_s[mid] <= timeRef.current) lo = mid;
+          else hi = mid - 1;
+        }
+        const y = PAD.t + plotH * (1 - Math.min(s.force_n[lo], Y_MAX_N) / Y_MAX_N);
+        ctx.fillStyle = colors[idx];
+        ctx.beginPath();
+        ctx.arc(x, y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
   };
 
   useImperativeHandle(ref, () => ({
@@ -57,29 +84,42 @@ const ForceTimeline = forwardRef(function ForceTimeline({ series, duration, colo
       const plotW = w - PAD.l - PAD.r;
       const plotH = HEIGHT - PAD.t - PAD.b;
       const fmax = Math.max(1, ...series.map((s) => Math.max(...s.force_n)));
-      const ymax = Math.min(fmax, 6); // clip the rare spikes so presses stay readable
-      // band edges (or the contact threshold when bands are unknown)
-      const edges = bands && bands.length ? bands.map((b) => b.low) : [CONTACT_FORCE_N];
+      const ymax = Math.min(fmax, Y_MAX_N);
+      const yOf = (f) => PAD.t + plotH * (1 - Math.min(f, ymax) / ymax);
+      // faint band fills, then their lower edges
+      const defs = bands && bands.length ? bands : [{ band: 'light', low: CONTACT_FORCE_N, high: null }];
+      defs.forEach((b) => {
+        if (b.low >= ymax) return;
+        const top = yOf(b.high == null ? ymax : Math.min(b.high, ymax));
+        const bottom = yOf(b.low);
+        ctx.fillStyle = hexAlpha(bandFill[b.band] || bandFill.light, isDark ? 0.06 : 0.08);
+        ctx.fillRect(PAD.l, top, plotW, bottom - top);
+      });
       ctx.strokeStyle = faint;
       ctx.lineWidth = 1;
-      edges.forEach((e) => {
+      ctx.font = '10px Inter, system-ui, sans-serif';
+      ctx.fillStyle = label;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      [0, ...defs.map((b) => b.low)].forEach((e) => {
         if (e > ymax) return;
-        const yThr = PAD.t + plotH * (1 - e / ymax);
+        const y = yOf(e);
         ctx.beginPath();
-        ctx.moveTo(PAD.l, yThr);
-        ctx.lineTo(w - PAD.r, yThr);
+        ctx.moveTo(PAD.l, y);
+        ctx.lineTo(w - PAD.r, y);
         ctx.stroke();
+        ctx.fillText(`${e} N`, PAD.l - 5, y);
       });
       series.forEach((s, idx) => {
         ctx.strokeStyle = colors[idx];
         ctx.lineWidth = 1.2;
-        ctx.globalAlpha = 0.9;
+        ctx.globalAlpha = 0.95;
         ctx.beginPath();
         const n = s.timestamps_s.length;
         const step = Math.max(1, Math.floor(n / (plotW * 2)));
         for (let i = 0; i < n; i += step) {
           const x = PAD.l + (plotW * s.timestamps_s[i]) / duration;
-          const y = PAD.t + plotH * (1 - Math.min(s.force_n[i], ymax) / ymax);
+          const y = yOf(s.force_n[i]);
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }

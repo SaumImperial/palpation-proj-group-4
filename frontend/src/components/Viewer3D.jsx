@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Html, Line, OrbitControls, OrthographicCamera } from '@react-three/drei';
+import { ContactShadows, GizmoHelper, GizmoViewport, Html, Line, OrbitControls, OrthographicCamera } from '@react-three/drei';
 import { Line2, LineGeometry, LineMaterial } from 'three-stdlib';
 import { CONTACT_FORCE_N, DENT_RADIUS_MM, GLOW_DEPTH_MM, TRAIL_S, bandFor, dentSkirt, frameAt, toWorld } from '../lib/playback.js';
 import { PALETTE } from '../lib/theme.js';
@@ -26,7 +26,7 @@ function sceneColors(isDark) {
   };
 }
 const TRAIL_POINTS = 90;
-const TIP_RADIUS = 6;
+const TIP_RADIUS = 4.5;
 
 function modelFrame(geom) {
   const { wx, wy, wz } = geom;
@@ -127,13 +127,13 @@ function TissueModel({ geom, paths, timeRef, dent, paint, opacity, isDark }) {
     <mesh geometry={geometry} castShadow receiveShadow>
       <meshPhysicalMaterial
         vertexColors
-        roughness={0.58}
+        roughness={0.74}
         metalness={0}
-        clearcoat={0.18}
-        clearcoatRoughness={0.6}
-        sheen={0.5}
-        sheenRoughness={0.85}
-        sheenColor="#f3d9cc"
+        clearcoat={0.05}
+        clearcoatRoughness={0.8}
+        sheen={0.3}
+        sheenRoughness={0.9}
+        sheenColor="#dfe6ee"
         transparent={opacity < 1}
         opacity={opacity}
         depthWrite={opacity >= 1}
@@ -155,7 +155,7 @@ function FingerActor({ path, color, timeRef, surface, shape = 'sphere' }) {
     const g = new LineGeometry();
     g.setPositions(new Float32Array(TRAIL_POINTS * 3));
     g.setColors(new Float32Array(TRAIL_POINTS * 3));
-    const m = new LineMaterial({ linewidth: 4, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false });
+    const m = new LineMaterial({ linewidth: 2.2, vertexColors: true, transparent: true, opacity: 0.92, depthWrite: false });
     const l = new Line2(g, m);
     l.frustumCulled = false;
     return l;
@@ -179,8 +179,8 @@ function FingerActor({ path, color, timeRef, surface, shape = 'sphere' }) {
     const [tx, ty, tz] = toWorld(path.x_mm[i], path.y_mm[i], path.z_mm[i]);
     if (tipRef.current) tipRef.current.position.set(tx, ty, tz);
     const pressing = path.force_n[i] >= CONTACT_FORCE_N;
-    if (matRef.current) matRef.current.emissiveIntensity = pressing ? 0.9 : 0.08;
-    if (tipRef.current) tipRef.current.scale.setScalar(pressing ? 1.35 : 1);
+    if (matRef.current) matRef.current.emissiveIntensity = pressing ? 0.75 : 0.12;
+    if (tipRef.current) tipRef.current.scale.setScalar(pressing ? 1.3 : 1);
 
     // Resample the last TRAIL_S seconds onto TRAIL_POINTS points, fading towards the background.
     const span = Math.max(1, i - i0);
@@ -219,13 +219,13 @@ function FingerActor({ path, color, timeRef, surface, shape = 'sphere' }) {
       <primitive object={trail} />
       <mesh ref={tipRef} castShadow>
         {shape === 'cube' ? <boxGeometry args={[TIP_RADIUS * 1.7, TIP_RADIUS * 1.7, TIP_RADIUS * 1.7]} /> : <sphereGeometry args={[TIP_RADIUS, 24, 24]} />}
-        <meshStandardMaterial ref={matRef} color={color} emissive={color} emissiveIntensity={0.08} roughness={0.35} metalness={0.05} />
+        <meshStandardMaterial ref={matRef} color={color} emissive={color} emissiveIntensity={0.12} roughness={0.3} metalness={0.05} />
       </mesh>
     </>
   );
 }
 
-function StaticPaths({ paths, colors, showContacts }) {
+function StaticPaths({ paths, colors, showContacts, showPaths = true }) {
   const items = useMemo(
     () =>
       paths.map((d, idx) => {
@@ -242,7 +242,7 @@ function StaticPaths({ paths, colors, showContacts }) {
   );
   return items.map((it, idx) => (
     <group key={idx}>
-      <Line points={it.pts} color={it.color} lineWidth={1} transparent opacity={0.16} depthWrite={false} />
+      {showPaths && <Line points={it.pts} color={it.color} lineWidth={1} transparent opacity={0.13} depthWrite={false} />}
       {showContacts && it.contacts.length > 0 && (
         <points>
           <bufferGeometry>
@@ -390,14 +390,14 @@ function CameraRig({ preset, zoomReq, frame }) {
   return null;
 }
 
-export default function Viewer3D({ geom, paths, colors, navel, timeRef, showMesh, dent, paint, showContacts, preset, zoomReq, opacity = 1, isDark = false, sites = null }) {
-  const surface = isDark ? '#161a20' : '#eef1f5'; // stage background mid-tone (styles.css --stage)
+export default function Viewer3D({ geom, paths, colors, navel, timeRef, showMesh, showPaths = true, dent, paint, showContacts, preset, zoomReq, opacity = 1, isDark = false, sites = null }) {
+  const surface = isDark ? '#0d131b' : '#eef1f5'; // stage background mid-tone (styles.css --stage)
   const frame = useMemo(() => (geom ? modelFrame(geom) : { center: new THREE.Vector3(0, 80, 0), radius: 220, floorY: -5 }), [geom]);
   const navelWorld = useMemo(() => toWorld(navel[0], navel[1], navel[2]), [navel.join()]);
   return (
     <Canvas
       shadows
-      gl={{ alpha: true, antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
+      gl={{ alpha: true, antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.0 }}
       style={{ background: 'transparent' }}
       dpr={[1, 2]}
     >
@@ -405,19 +405,23 @@ export default function Viewer3D({ geom, paths, colors, navel, timeRef, showMesh
       <CameraRig preset={preset} zoomReq={zoomReq} frame={frame} />
       <OrbitControls makeDefault enableZoom={false} enablePan enableDamping dampingFactor={0.12} minPolarAngle={0} maxPolarAngle={Math.PI * 0.95} />
 
-      <hemisphereLight args={isDark ? ['#eef3f8', '#1b2430', 0.75] : ['#ffffff', '#b8c0c8', 0.85]} />
-      <directionalLight position={[250, 700, 350]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-camera-left={-380} shadow-camera-right={380} shadow-camera-top={380} shadow-camera-bottom={-380} shadow-camera-near={50} shadow-camera-far={2000} />
-      <directionalLight position={[-400, 300, -300]} intensity={0.45} color="#cfe0ff" />
+      <hemisphereLight args={isDark ? ['#dfe8f2', '#0b1118', 0.55] : ['#ffffff', '#b8c0c8', 0.85]} />
+      <directionalLight position={[250, 700, 350]} intensity={isDark ? 1.15 : 1.6} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-camera-left={-380} shadow-camera-right={380} shadow-camera-top={380} shadow-camera-bottom={-380} shadow-camera-near={50} shadow-camera-far={2000} />
+      <directionalLight position={[-400, 300, -300]} intensity={0.4} color="#cfe0ff" />
+      <directionalLight position={[0, 120, -600]} intensity={isDark ? 0.55 : 0.2} color="#7fb4ff" />
 
       {geom && showMesh && <TissueModel geom={geom} paths={paths} timeRef={timeRef} dent={dent} paint={paint} opacity={opacity} isDark={isDark} />}
-      <StaticPaths paths={paths} colors={colors} showContacts={showContacts} />
+      {(showPaths || showContacts) && <StaticPaths paths={paths} colors={colors} showContacts={showContacts} showPaths={showPaths} />}
       {paths.map((d, idx) => (
         <FingerActor key={`${d.finger}-${colors[idx]}`} path={d} color={colors[idx]} timeRef={timeRef} surface={surface} shape={d.finger === 'right' ? 'cube' : 'sphere'} />
       ))}
       {sites && sites.length > 0 && <PatternSoFar sites={sites} timeRef={timeRef} surface={surface} isDark={isDark} />}
       <Navel position={navelWorld} />
       {geom && <OrientationLabels frame={frame} />}
-      <ContactShadows position={[frame.center.x, frame.floorY - 1, frame.center.z]} scale={frame.radius * 3.2} blur={2.4} far={160} opacity={isDark ? 0.5 : 0.35} frames={1} resolution={512} />
+      <ContactShadows position={[frame.center.x, frame.floorY - 1, frame.center.z]} scale={frame.radius * 3.2} blur={2.4} far={160} opacity={isDark ? 0.55 : 0.35} frames={1} resolution={512} />
+      <GizmoHelper alignment="bottom-right" margin={[52, 56]}>
+        <GizmoViewport axisColors={['#c9647a', '#5fae78', '#5b8fd6']} labelColor={isDark ? '#e8edf3' : '#0f1419'} hideNegativeAxes axisHeadScale={0.8} />
+      </GizmoHelper>
     </Canvas>
   );
 }

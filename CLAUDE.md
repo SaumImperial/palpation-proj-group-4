@@ -103,15 +103,25 @@ mapped in `metadata.csv` (`video_file`, `video_offset_s`), served by
 
 ## Design
 
-Tokens live in `frontend/src/styles.css` (`:root`, light and dark) and the chart
-theme in `frontend/src/lib/theme.js`. One accent (blue); neutral surfaces; finger
-identity is blue + circle (left) and green + square (right), validated for
-colour-vision safety; palpated tissue is a neutral lavender-grey; the three
-pressure bands are one warm sequential ramp (light step always labelled); blue
-sequential ramp for heatmaps. The session page is built around the player
-(`Path3DPlot` + `Viewer3D`) with a live scorecard; expert toggles live in the
-stage's View menu; the report and signal charts sit below the fold. Plotly
-charts take `baseLayout()` so they share type, grid and margins.
+"Obsidian clinical": dark graphite surfaces by default with a single signal-blue
+accent, and an ivory light theme with the same layout. The user switches theme
+from the rail (sun / moon); `useTheme()` in `frontend/src/lib/theme.js` stores the
+choice in localStorage and sets `data-theme` on `<html>`. Tokens live in
+`frontend/src/styles.css` (`:root` = dark, `:root[data-theme="light"]` = light);
+chart colours in `PALETTE`. Finger identity is blue + circle (left) and
+green + square (right), validated for colour-vision safety; palpated tissue is a
+neutral lavender-grey; the three pressure bands are one warm sequential ramp
+(light step always labelled); blue sequential ramp for heatmaps.
+
+Shell: a 64 px icon rail (`Rail.jsx`: Sessions, Compare, Upload; status dot,
+theme, sign out) and one content column. Pages: the sessions table
+(`SessionList`), the session review (`SessionDetail`: header with metadata chips,
+then `Path3DPlot` + `Viewer3D` with the transport and force timeline inside the
+viewer panel, the live scorecard beside it, then summary tiles, spatial and
+signal charts) and `CompareView`. Expert toggles live in the stage's Layers
+menu. Numbers are the hero on the scorecard (one large force reading, a thin
+ring for area palpated); avoid nesting boxes. Plotly charts take `baseLayout()`
+so they share type, grid and margins; icons come from `Icons.jsx`.
 
 ## Working in this repo with Claude Code
 

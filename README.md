@@ -125,7 +125,7 @@ The summary report is computed by a provisional module C baseline; its
 npm run dev
 ```
 
-Open http://localhost:5173. The frontend calls `http://localhost:8000` by
+Open http://localhost:5173 (dark theme by default; the sun / moon button at the bottom of the left rail switches to light). The frontend calls `http://localhost:8000` by
 default; override with `VITE_API_URL` in `frontend/.env.local`
 (see `.env.example`).
 

@@ -1,6 +1,7 @@
-import { getReport } from '../api.js';
+import { getReport, getSites } from '../api.js';
 import { formatDuration, formatNumber, humanise } from '../lib/format.js';
 import { useAsync } from '../lib/useAsync.js';
+import Icon from './Icons.jsx';
 import StatePanel from './StatePanel.jsx';
 
 function MeterList({ rows, total, unit = 's', sub }) {
@@ -25,56 +26,51 @@ function MeterList({ rows, total, unit = 's', sub }) {
   );
 }
 
+function Tile({ icon, label, value, unit }) {
+  return (
+    <div className="tile">
+      <span className="ic">
+        <Icon name={icon} />
+      </span>
+      <div className="v">
+        {value}
+        {unit ? <span className="u">{unit}</span> : null}
+      </div>
+      <div className="k">{label}</div>
+    </div>
+  );
+}
+
 export default function ReportCard({ sessionId }) {
   const state = useAsync(() => getReport(sessionId), [sessionId]);
+  const sites = useAsync(() => getSites(sessionId, 'both').catch(() => null), [sessionId]);
 
   return (
     <StatePanel {...state} skeletonHeight={120} unavailableText="The analysis module has not produced a summary for this recording yet.">
-      {state.data && <ReportBody report={state.data} />}
+      {state.data && <ReportBody report={state.data} sites={sites.data || null} />}
     </StatePanel>
   );
 }
 
-function ReportBody({ report }) {
+function ReportBody({ report, sites }) {
   const bands = report.time_per_pressure_band.map((b) => ({
     name: `${humanise(b.band)} (${b.low}${b.high === null || b.high === undefined ? '+' : `–${b.high}`} ${report.pressure_units})`,
     value: b.time_s,
   }));
   const quadrants = Object.entries(report.time_per_quadrant_s).map(([k, v]) => ({ name: humanise(k), value: v }));
+  const contact = report.pressure ? report.pressure.overall.contact_time_s : null;
 
   return (
-    <>
+    <div className="review">
       <div className="tiles">
-        <div className="tile">
-          <div className="k">Area palpated</div>
-          <div className="v">
-            {formatNumber(report.area_palpated_pct, 1)}
-            <span className="u">%</span>
-          </div>
-        </div>
-        <div className="tile">
-          <div className="k">Mean pressure</div>
-          <div className="v">
-            {formatNumber(report.mean_pressure, 2)}
-            <span className="u">{report.pressure_units}</span>
-          </div>
-        </div>
-        <div className="tile">
-          <div className="k">Peak pressure</div>
-          <div className="v">
-            {formatNumber(report.peak_pressure, 2)}
-            <span className="u">{report.pressure_units}</span>
-          </div>
-        </div>
-        <div className="tile">
-          <div className="k">Duration</div>
-          <div className="v">
-            {formatDuration(report.duration_s)}
-            <span className="u">min</span>
-          </div>
-        </div>
+        <Tile icon="clock" label="Duration" value={formatDuration(report.duration_s)} unit="min" />
+        <Tile icon="hand" label="Contact time" value={contact == null ? '—' : formatDuration(contact)} unit={contact == null ? '' : 'min'} />
+        <Tile icon="area" label="Area palpated" value={formatNumber(report.area_palpated_pct, 1)} unit="%" />
+        <Tile icon="pin" label="Palpation sites" value={sites ? formatNumber(sites.n_sites, 0) : '—'} unit={sites ? `· ${formatNumber(sites.mean_dwell_s, 1)} s dwell` : ''} />
+        <Tile icon="wave" label="Mean / peak force" value={`${formatNumber(report.mean_pressure, 2)} / ${formatNumber(report.peak_pressure, 2)}`} unit={report.pressure_units} />
+        <Tile icon="timer" label="Sites per minute" value={sites ? formatNumber(sites.sites_per_min, 1) : '—'} unit={sites ? '/min' : ''} />
       </div>
-      <div className="grid-3" style={{ marginTop: 16 }}>
+      <div className="grid-3">
         <section className="card">
           <div className="card-head">
             <h2>
@@ -97,30 +93,36 @@ function ReportBody({ report }) {
               Lump contact <span className="hint">{report.lump_contacts.length} lumps</span>
             </h2>
           </div>
-          <table className="data">
-            <thead>
-              <tr>
-                <th>Lump</th>
-                <th className="num">Time near</th>
-                <th className="num">First contact</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.lump_contacts.map((c) => (
-                <tr key={c.lump_id}>
-                  <td>{c.lump_id}</td>
-                  <td className="num">{formatDuration(c.time_near_lump_s)}</td>
-                  <td className="num">
-                    {c.time_to_first_contact_s === null || c.time_to_first_contact_s === undefined ? <span className="muted">never</span> : formatDuration(c.time_to_first_contact_s)}
-                  </td>
+          {report.lump_contacts.length === 0 ? (
+            <p className="hint" style={{ margin: 0 }}>
+              No lump positions yet. Add them to data/lumps.csv once the lab confirms where the three tumours sit.
+            </p>
+          ) : (
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Lump</th>
+                  <th className="num">Time near</th>
+                  <th className="num">First contact</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {report.lump_contacts.map((c) => (
+                  <tr key={c.lump_id}>
+                    <td>{c.lump_id}</td>
+                    <td className="num">{formatDuration(c.time_near_lump_s)}</td>
+                    <td className="num">
+                      {c.time_to_first_contact_s === null || c.time_to_first_contact_s === undefined ? <span className="muted">never</span> : formatDuration(c.time_to_first_contact_s)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </section>
       </div>
       {report.pressure && (
-        <section className="card" style={{ marginTop: 16 }}>
+        <section className="card">
           <div className="card-head">
             <h2>
               Pressure statistics <span className="hint">over contact frames · {report.pressure_units}</span>
@@ -131,28 +133,28 @@ function ReportBody({ report }) {
               <thead>
                 <tr>
                   <th></th>
-                  <th>mean</th>
-                  <th>median</th>
-                  <th>90th pct</th>
-                  <th>max</th>
-                  <th>sd</th>
-                  <th>contact time</th>
-                  <th>contact share</th>
-                  <th>impulse N·s</th>
+                  <th className="num">mean</th>
+                  <th className="num">median</th>
+                  <th className="num">90th pct</th>
+                  <th className="num">max</th>
+                  <th className="num">sd</th>
+                  <th className="num">contact time</th>
+                  <th className="num">contact share</th>
+                  <th className="num">impulse N·s</th>
                 </tr>
               </thead>
               <tbody>
                 {[['both (stronger finger)', report.pressure.overall], ['left index', report.pressure.per_finger.left], ['right index', report.pressure.per_finger.right]].map(([label, st]) => (
                   <tr key={label}>
                     <td>{label}</td>
-                    <td className="tabular">{formatNumber(st.mean, 2)}</td>
-                    <td className="tabular">{formatNumber(st.median, 2)}</td>
-                    <td className="tabular">{formatNumber(st.p90, 2)}</td>
-                    <td className="tabular">{formatNumber(st.max, 2)}</td>
-                    <td className="tabular">{formatNumber(st.std, 2)}</td>
-                    <td className="tabular">{formatDuration(st.contact_time_s)}</td>
-                    <td className="tabular">{Math.round(100 * st.contact_share)} %</td>
-                    <td className="tabular">{formatNumber(st.impulse_ns, 0)}</td>
+                    <td className="num">{formatNumber(st.mean, 2)}</td>
+                    <td className="num">{formatNumber(st.median, 2)}</td>
+                    <td className="num">{formatNumber(st.p90, 2)}</td>
+                    <td className="num">{formatNumber(st.max, 2)}</td>
+                    <td className="num">{formatNumber(st.std, 2)}</td>
+                    <td className="num">{formatDuration(st.contact_time_s)}</td>
+                    <td className="num">{Math.round(100 * st.contact_share)} %</td>
+                    <td className="num">{formatNumber(st.impulse_ns, 0)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -167,6 +169,6 @@ function ReportBody({ report }) {
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
 }

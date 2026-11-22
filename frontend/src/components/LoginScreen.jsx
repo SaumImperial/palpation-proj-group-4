@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { login } from '../api.js';
+import Icon from './Icons.jsx';
 
 /** Full-page sign-in shown while the backend requires a session cookie we do not have. */
-export default function LoginScreen({ onLoggedIn }) {
+export default function LoginScreen({ onLoggedIn, theme }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
@@ -24,17 +25,19 @@ export default function LoginScreen({ onLoggedIn }) {
 
   return (
     <div className="login-wrap">
+      {theme && (
+        <button type="button" className="icon-btn theme-corner" onClick={theme.toggle} aria-label={theme.isDark ? 'Light theme' : 'Dark theme'} title={theme.isDark ? 'Light theme' : 'Dark theme'}>
+          <Icon name={theme.isDark ? 'sun' : 'moon'} />
+        </button>
+      )}
       <form className="login card" onSubmit={submit}>
-        <div className="brand" style={{ marginBottom: 6 }}>
+        <div className="brand">
           <div className="logo" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 32 32">
-              <circle cx="16" cy="16" r="9" fill="none" stroke="#fff" strokeWidth="3" />
-              <circle cx="16" cy="16" r="4" fill="#fff" />
-            </svg>
+            <Icon name="logo" size={22} />
           </div>
           <div>
             <h1>Palpation data tool</h1>
-            <div className="subtitle">Sign in to view the recordings</div>
+            <div className="hint">Sign in to view the recordings</div>
           </div>
         </div>
         <label className="field">
@@ -46,14 +49,16 @@ export default function LoginScreen({ onLoggedIn }) {
           <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </label>
         {error && (
-          <p className="notice error" role="alert">
+          <p className="notice error" role="alert" style={{ margin: 0 }}>
             <span className="msg">{error}</span>
           </p>
         )}
         <button type="submit" className="btn primary" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
-        <p className="hint">Accounts are created on the backend machine with <code>scripts/add_user.py</code>. Participant data never leaves this server.</p>
+        <p className="hint" style={{ margin: 0 }}>
+          Accounts are created on the backend machine with <code>scripts/add_user.py</code>. Participant data never leaves this server.
+        </p>
       </form>
     </div>
   );

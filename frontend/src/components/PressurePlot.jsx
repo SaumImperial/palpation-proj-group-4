@@ -35,7 +35,7 @@ export default function PressurePlot({ sessionId, isDark, hasPad }) {
           y0: b.low,
           y1: Math.min(b.high == null ? yTop : b.high, yTop),
           fillcolor: BAND_COLORS[b.band],
-          opacity: 0.12,
+          opacity: 0.07,
           line: { width: 0 },
           layer: 'below',
         }))
