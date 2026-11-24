@@ -4,7 +4,7 @@ The browser version of the palpation review app. TypeScript front end, Python ba
 
 | Start it with | Address | What it has |
 |---|---|---|
-| `run.command` (Mac) / `run.bat` (Windows) | http://localhost:8765 | Review with playback, compare two, summary and PDF report, all examinations, 3D view, plus jump-to, senior reference path, senior average and trainer notes |
+| `run.command` (Mac) / `run.bat` (Windows) | http://localhost:8765 | Review with playback, compare (2 to 4 recordings), report with checklist and group ranks, analysis with technique styles, all examinations, 3D view, plus jump-to, reference path and trainer notes |
 
 Double-click the launcher. The first run sets up Python and builds the pages
 (needs Python 3.11 and Node.js LTS, plus the internet); after that it starts in a second
@@ -17,7 +17,8 @@ and opens your browser. It opens with the study data in the desktop app's `data/
         core.py                finds the shared logic package (see below)
         store.py               what is loaded, with cached results
         payloads.py            Python objects -> JSON
-        routes_core.py         loading, one examination, surface, PDF report
+        routes_core.py         loading, one examination, surface, PDF report, all reports as a zip
+        routes_analysis.py     technique styles (clustering)
         routes_teaching.py     table, senior average, jump-to events, notes
         app.py                 builds the server
         tests/
@@ -26,9 +27,9 @@ and opens your browser. It opens with the study data in the desktop app's `data/
         src/
           api.ts               data shapes and server calls
           state.ts, app.ts     what is loaded; toolbar and tabs
-          views/               review.ts, summary.ts, view3d.ts
+          views/               review.ts, summary.ts (report), analysis.ts, view3d.ts
           teaching/            compare.ts, table.ts, reviewExtras.ts
-          widgets/             mapView, pressurePlot, playback, examPane, metricTable
+          widgets/             mapView, pressurePlot, playback, examPane, metricTable, charts
           colours.ts, timeline.ts, dom.ts, style.css
 
 **One source of truth for the maths.** The back end imports the `palpation` package from
