@@ -10,6 +10,7 @@ import pandas as pd
 from . import config
 from .model import Dataset, Geometry
 from .processing import HANDS, Processed, process
+from .technique import technique_metrics
 
 
 class CoverageGrid:
@@ -79,6 +80,16 @@ class CoverageGrid:
                 np.minimum.at(grid, (ix, iz), rows["t"].to_numpy()[p])
         return grid
 
+    def peak_force(self, samples: pd.DataFrame) -> np.ndarray:
+        """Hardest press each cell received; 0 where never touched."""
+        flat = np.zeros(self.nx * self.nz)
+        for h in HANDS:
+            rows = samples[samples[f"contact{h}"].to_numpy()]
+            if len(rows):
+                ix, iz, p = self._stamp_cells(rows[f"x{h}"], rows[f"z{h}"])
+                np.maximum.at(flat, ix * self.nz + iz, rows[f"f{h}"].to_numpy()[p])
+        return flat.reshape(self.shape)
+
     def percent(self, touched: np.ndarray, mask: np.ndarray) -> float:
         n = int(mask.sum())
         return 100.0 * float((touched & mask).sum()) / n if n else 0.0
@@ -124,6 +135,19 @@ def metric_catalogue(geometry: Geometry) -> list[MetricInfo]:
         m.append(MetricInfo(f"lump{n}_near_s", f"Lump {n}: time near it", "s", 1, "Lumps"))
         m.append(MetricInfo(f"lump{n}_first_s", f"Lump {n}: time to first contact", "s", 1, "Lumps"))
         m.append(MetricInfo(f"lump{n}_peak_force", f"Lump {n}: peak pressure on it", config.FORCE_UNIT, 2, "Lumps"))
+    m += [
+        MetricInfo("coverage_per_min", "Area covered per minute", "%", 1, "Technique"),
+        MetricInfo("t50_s", "Time to cover half the area", "s", 0, "Technique"),
+        MetricInfo("t90_s", "Time to cover 90% of the area", "s", 0, "Technique"),
+        MetricInfo("path_m", "Finger travel while touching", "m", 2, "Technique"),
+        MetricInfo("path_per_pct_mm", "Travel per 1% of area covered", "mm", 0, "Technique"),
+        MetricInfo("revisit_pct", "Time spent going back over areas", "%", 0, "Technique"),
+        MetricInfo("press_hop_mm", "Distance between presses (median)", "mm", 0, "Technique"),
+        MetricInfo("quadrant_depth_pct", "Quadrants given a firm press", "%", 0, "Technique"),
+        MetricInfo("right_finger_pct", "Contact by the right finger", "%", 0, "Technique"),
+    ]
+    m += [MetricInfo(f"side_{k}_pct", f"Share of time on the {br.label.lower()}", "%", 0, "Technique")
+          for k, br in geometry.breasts.items()]
     m.append(MetricInfo("n_glitches", "Tracker glitches removed", "", 0, "Data quality"))
     return m
 
@@ -180,6 +204,8 @@ def compute_metrics(proc: Processed, geometry: Geometry, grid: CoverageGrid | No
         m[f"lump{n}_near_s"] = float(dt[near].sum())
         m[f"lump{n}_first_s"] = float(t[near][0] - first_touch_t) if near.any() else np.nan
         m[f"lump{n}_peak_force"] = float(on_force.max()) if near.any() else np.nan
+
+    m.update(technique_metrics(proc, geometry, grid, grid.first_touch(s), m["coverage_total_pct"], m["exam_time_s"]))
     return m
 
 

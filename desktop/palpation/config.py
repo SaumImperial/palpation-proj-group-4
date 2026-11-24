@@ -91,6 +91,7 @@ PARTICIPANTS_FILE = "participants.csv"
 GEOMETRY_FILE = "geometry.json"
 SURFACE_FILE = "surface_heightmap.npz"
 NOTES_FILE = "trainer_notes.json"
+EVENTS_FILE = "events.csv"      # what examiners said and when, from the video transcripts
 
 # feedback tips
 TIP_COVERAGE_GOOD_PCT = 85.0
@@ -98,6 +99,14 @@ TIP_QUADRANT_LOW_PCT = 50.0
 TIP_DEEP_MIN_PCT = 5.0
 TIP_LIGHT_MAX_PCT = 75.0
 TIP_SHORT_EXAM_S = 90.0
+
+# technique measures and the checklist (GUESSES until checked with the customer)
+MAX_STEP_MM = 30.0               # a bigger move between two rows is a tracker jump, not travel
+REVISIT_AFTER_S = 10.0           # touching a spot again after this long counts as going back over it
+CHECK_SIDE_PCT = 50.0            # each breast needs at least this much coverage
+CHECK_QUADRANT_DEPTH_PCT = 75.0  # share of quadrants that need a medium or deep press
+CHECK_HOP_MM = 25.0              # median distance between presses for an ordered search
+STYLE_GROUPS = 3                 # technique styles found by clustering
 
 # playback and display
 DEFAULT_TRAIL_S = 10.0
