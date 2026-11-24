@@ -283,3 +283,30 @@ def save_notes(folder: Path, notes: dict[str, str]) -> None:
     except OSError as exc:
         raise DataError("The trainer notes could not be saved.",
                         "Check you are allowed to write to the data folder.") from exc
+
+
+# what examiners said, from the video transcripts (only some subjects have one)
+EVENT_LABELS = {"exam_start": "Exam starts", "side_switch": "Switches side", "lump_reported": "Lump reported",
+                "axilla_check": "Checks armpit", "exam_end": "Exam ends", "examiner_summary": "Examiner summary",
+                "instruction": "Researcher instruction", "interruption": "Interruption", "comment": "Comment"}
+SIDE_WORDS = {"L": "left breast", "R": "right breast"}
+
+
+def load_events(folder: Path) -> dict[str, list[dict]]:
+    """Transcript events per subject. Times are seconds in the recording file. Empty if there is no file."""
+    for path in (Path(folder) / config.EVENTS_FILE, config.DATA_DIR / config.EVENTS_FILE):
+        table = _read_table(path)
+        if table is not None and {"subject", "sensor_time_s", "event"} <= set(table.columns):
+            break
+    else:
+        return {}
+    out: dict[str, list[dict]] = {}
+    for _, row in table.iterrows():
+        t = pd.to_numeric(row["sensor_time_s"], errors="coerce")
+        if pd.isna(t):
+            continue
+        where = ", ".join(w for w in (SIDE_WORDS.get(row.get("side", ""), ""), row.get("location", "")) if w)
+        out.setdefault(row["subject"], []).append({
+            "time": float(t), "kind": row["event"], "label": EVENT_LABELS.get(row["event"], row["event"]),
+            "where": where, "note": row.get("note", "")})
+    return out

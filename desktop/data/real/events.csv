@@ -1,0 +1,40 @@
+subject,sensor_time_s,video_time_s,event,side,location,note,timing
+ID003,17.9,5.9,exam_start,L,,starts with left breast,word
+ID003,53.3,41.3,lump_reported,L,beside nipple,'a little lump here just beside your nipple area',word
+ID003,68.3,56.3,instruction,,,researcher asks examiner to use index finger more (examiner normally uses all fingers),word
+ID003,98.9,86.9,side_switch,R,,'examine your other side',word
+ID003,126.5,114.5,interruption,,,someone enters and chats (~126-133 s),word
+ID003,142.8,130.8,exam_end,,,'I'm finished'; right side normal,word
+ID005,15.1,3.0,exam_start,R,,starts on right (patient reports lump on left),word
+ID005,136.2,124.1,axilla_check,R,up to collarbone,right breast: nothing felt,word
+ID005,147.8,135.7,side_switch,L,,'move to the left breast',word
+ID005,165.6,153.5,lump_reported,L,high/upper,"'I can feel a lump here'; round, smooth, feels benign, doesn't move",word
+ID005,190.1,178.0,lump_reported,L,2 o'clock,second lump; dense tissue,word
+ID005,219.7,207.6,lump_reported,L,4 o'clock,"earlier lump, less deep than others",word
+ID005,264.4,252.3,examiner_summary,L,2 and 4 o'clock,'so far I can feel two lumps',word
+ID005,299.8,287.7,exam_end,,,'this breast is covered now',approx
+ID006,28.4,17.6,exam_start,,,"inspection talk first (~11-28 s), then palpation; side not named",word
+ID006,104.8,94.0,side_switch,,,"'move on to the next breast', restarts from centre",word
+ID006,157.2,146.4,exam_end,,,'that's the examination done'; no lumps mentioned,word
+ID007,24.4,5.4,exam_start,R,upper outer quadrant,systematic quadrant-by-quadrant narration,word
+ID007,53.2,34.2,axilla_check,R,under arm,lymph glands,word
+ID007,60.1,41.1,side_switch,L,upper inner quadrant,,word
+ID007,78.4,59.4,lump_reported,L,lower outer quadrant,'little nodule ... feels quite smooth but definitely there',word
+ID007,93.4,74.4,axilla_check,L,under arm,lymph glands,word
+ID007,97.8,78.8,exam_end,,,,word
+ID008,25.0,11.3,exam_start,R,,,word
+ID008,53.5,39.8,instruction,,,researcher reminds examiner to use index finger,word
+ID008,112.7,99.0,comment,,,examiner: phantom posture unrealistic for pendulous breasts (would normally reposition patient),approx
+ID008,166.3,152.6,side_switch,L,,'and the other side',word
+ID008,184.6,170.9,lump_reported,L,,'I can feel a lump there',word
+ID008,195.9,182.2,lump_reported,L,,'another one there',approx
+ID009,13.6,4.5,exam_start,L,,almost no speech in this session,word
+ID009,105.7,96.6,side_switch,R,,'now going to move to your right breast',word
+ID010,12.2,4.0,exam_start,L,,,word
+ID010,72.2,64.0,side_switch,R,,'move to the other side',word
+ID010,116.1,107.9,exam_end,,,'we're done',word
+ID010,123.6,115.4,examiner_summary,L,upper inner + lower outer quadrant,"post-exam: two lumps on left, right felt OK",approx
+ID011,13.5,8.8,exam_start,,,framed as pre-ultrasound exam; side not named,word
+ID011,46.8,42.1,side_switch,,,'feel of the other side',word
+ID011,77.5,72.8,exam_end,,,'Done',word
+ID011,80.5,75.8,examiner_summary,,,post-exam: identifies one tumour (points to it),word
