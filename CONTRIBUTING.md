@@ -9,10 +9,10 @@ One long-lived branch per module, branched from `main`:
 
 | branch | module | folder |
 |---|---|---|
-| `feature/data` | A data layer | `backend/app/data/` |
-| `feature/processing` | B signal processing | `backend/app/processing/` |
-| `feature/analysis` | C analysis and ML | `backend/app/analysis/` |
-| `feature/viz` | D visualisation | `frontend/` |
+| `feature/data` | A data layer | `api/data/` |
+| `feature/processing` | B signal processing | `api/processing.py` |
+| `feature/analysis` | C analysis and ML | `api/analysis.py`, `api/ml.py` |
+| `feature/viz` | D visualisation | `app/` |
 
 Cross-cutting work (API routes, schemas, CI, docs) goes on a short-lived
 branch named after the change, e.g. `feature/api-heatmap` or `chore/ci-cache`.
@@ -26,7 +26,7 @@ its owner; never edit a teammate's code on your branch.
 - Small PRs: one concern each, ideally under ~300 changed lines.
 - Rebase or merge `main` into your branch before opening the PR; CI must be green.
 - Every PR is reviewed and approved by someone other than the author before merge.
-- Changing `backend/app/api/schemas.py` means changing `frontend/src/api.js`
+- Changing `api/schemas.py` means changing `app/lib/api.js`
   and its consumers in the same PR.
 - Squash-merge, so `main` keeps one commit per PR.
 
@@ -61,6 +61,7 @@ in `data/sample/` via `scripts/make_sample_data.py`.
 ## Before you push
 
 ```bash
-cd backend && FAKE_DATA=1 pytest
-cd frontend && npm test
+FAKE_DATA=1 pytest
+npm test
+npm run build
 ```

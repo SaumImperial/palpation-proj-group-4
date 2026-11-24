@@ -11,7 +11,7 @@ Four modules in a forward-only pipeline:
 
 ```
 A. data  ->  B. processing  ->  C. analysis  ->  D. visualisation
-   (backend/app/data)   (backend/app/processing)   (backend/app/analysis)   (frontend/)
+      (api/data/)        (api/processing.py)       (api/analysis.py, api/ml.py)   (app/)
 ```
 
 | module | turns | into |
@@ -23,26 +23,34 @@ A. data  ->  B. processing  ->  C. analysis  ->  D. visualisation
 
 **Data only flows forward.** D never parses files, C never touches raw sensor
 arrays, B never reads metadata. Each module's `README.md` states its inputs
-and outputs. `backend/app/api/schemas.py` is the JSON contract between the
-backend and the frontend.
+and outputs (`api/data/README.md`, `docs/`). `api/schemas.py` is the JSON
+contract between the backend and the frontend.
 
 ## Repo layout
 
+The tree follows the Next.js + FastAPI starter that `main` was created from:
+Python under `api/`, the web app under `app/`, one `npm run dev` for both.
+
 ```
-backend/app/{main.py, config.py, data/, processing/, analysis/, api/}
-backend/tests/              pytest
-backend/pyproject.toml
-frontend/src/{components/, api.js, App.jsx}
-frontend/package.json       React + Vite, Plotly.js (2D charts), three.js via react-three-fiber (3D viewer), Vitest
-data/{raw/, processed/, sample/, metadata.csv}
-scripts/make_sample_data.py
-.github/workflows/ci.yml    pytest + vitest on every PR to main
+api/index.py                FastAPI app; every route is served under /api/py
+api/{data/, processing.py, analysis.py, ml.py}   modules A, B, C
+api/{routes.py, schemas.py, auth.py, store.py, fake.py, config.py}
+app/{layout.tsx, page.tsx, globals.css}          Next.js 14 entry (the page loads the React app client-side)
+app/components/             React components (App.jsx, Viewer3D.jsx, ...)
+app/lib/                    api.js client, theme, playback helpers + their Vitest tests
+tests/                      pytest
+docs/                       module notes (processing, analysis, api)
+data/{raw/, processed/, sample/, metadata.csv, users.json}
+scripts/                    ingest, metadata, mesh, sample data, add_user
+next.config.js              proxies /api/py/* to uvicorn on port 8000 in development
+requirements.txt, requirements-dev.txt, package.json
+.github/workflows/ci.yml    pytest + vitest + next build on every PR to main
 ```
 
 ## Setup
 
-Requires **Python 3.11** (not 3.12+ yet: pinned in `pyproject.toml`), **Node 20+** and git.
-Tip: if you can, clone outside synced folders (OneDrive, iCloud); `.venv/` and
+Requires **Python 3.11**, **Node 20+** and git.
+Tip: if you can, clone outside synced folders (OneDrive, iCloud); `venv/` and
 `node_modules/` contain tens of thousands of files and sync slowly.
 
 ### macOS
@@ -50,11 +58,10 @@ Tip: if you can, clone outside synced folders (OneDrive, iCloud); `.venv/` and
 ```bash
 brew install python@3.11 node
 git clone https://github.com/SaumImperial/palpation-proj-group-4.git
-cd palpation-proj-group-4/backend
-python3.11 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-cd ../frontend
+cd palpation-proj-group-4
+python3.11 -m venv venv
+source venv/bin/activate
+pip install -r requirements-dev.txt
 npm install
 ```
 
@@ -64,11 +71,10 @@ Install Python 3.11 from python.org (tick "Add to PATH") and Node LTS from nodej
 
 ```powershell
 git clone https://github.com/SaumImperial/palpation-proj-group-4.git
-cd palpation-proj-group-4\backend
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
-cd ..\frontend
+cd palpation-proj-group-4
+py -3.11 -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
 npm install
 ```
 
@@ -76,22 +82,25 @@ If activation is blocked, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSign
 
 ## Running
 
-Two terminals, backend first.
-
-**Backend** (from `backend/`, venv active). Fake mode serves 14 synthetic
-sessions so the frontend can be built before the real pipeline exists:
+One terminal, venv active, from the repo root. `npm run dev` starts the
+Next.js dev server (port 3000) and uvicorn (port 8000) together; the page
+calls `/api/py/*` on its own origin and Next.js proxies that to uvicorn.
+Fake mode serves 14 synthetic sessions so the frontend works before the real
+pipeline exists:
 
 ```bash
 # macOS / Linux
-FAKE_DATA=1 uvicorn app.main:app --reload --port 8000
+FAKE_DATA=1 npm run dev
 ```
 
 ```powershell
 # Windows PowerShell
-$env:FAKE_DATA = "1"; uvicorn app.main:app --reload --port 8000
+$env:FAKE_DATA = "1"; npm run dev
 ```
 
-Interactive API docs: http://localhost:8000/docs.
+Open http://localhost:3000 (dark theme by default; the sun / moon button at
+the bottom of the left rail switches to light). Interactive API docs:
+http://localhost:3000/docs.
 
 **Real data.** Without `FAKE_DATA=1` the backend serves the recordings in
 `data/raw/`. One-time setup after copying the raw CSVs there (see Data below):
@@ -113,21 +122,17 @@ python scripts/fit_session_offsets.py   # optional: per-session model shift (the
 ```
 
 ```bash
-uvicorn app.main:app --reload --port 8000
+npm run dev
 ```
 
 The summary report is computed by a provisional module C baseline; its
 `notes` say how each estimated figure was obtained.
 
-**Frontend** (from `frontend/`):
-
-```bash
-npm run dev
-```
-
-Open http://localhost:5173 (dark theme by default; the sun / moon button at the bottom of the left rail switches to light). The frontend calls `http://localhost:8000` by
-default; override with `VITE_API_URL` in `frontend/.env.local`
-(see `.env.example`).
+To run the two servers separately: `npm run next-dev` and
+`python -m uvicorn api.index:app --reload --port 8000`. To point the page at a
+backend on another host set `NEXT_PUBLIC_API_URL` in `.env.local` (see
+`.env.example`); the backend then needs that page's origin in
+`PALPATION_CORS_ORIGINS`.
 
 ## Login
 
@@ -137,10 +142,10 @@ Participant data must not be open to anyone who finds the port. The committed
 change an account with:
 
 ```bash
-cd backend && source .venv/bin/activate && cd .. && python scripts/add_user.py <your-name>
+python scripts/add_user.py <your-name>      # venv active, from the repo root
 ```
 
-Every API route except `/health` and `/auth/*` needs the session cookie the
+Every API route except `/api/py/health` and `/api/py/auth/*` needs the session cookie the
 sign-in screen sets (12 hours). Set `PALPATION_SECRET` in the backend's
 environment so sign-ins survive a restart; `PALPATION_AUTH=0` switches the
 check off for local development. Passwords are stored as salted PBKDF2 hashes,
@@ -159,11 +164,12 @@ shows the video in the scorecard, following the playback clock; the offset
 ## Tests
 
 ```bash
-cd backend && FAKE_DATA=1 pytest        # Windows: $env:FAKE_DATA="1"; pytest
-cd frontend && npm test
+FAKE_DATA=1 pytest        # Windows: $env:FAKE_DATA="1"; pytest
+npm test
+npm run build
 ```
 
-CI runs both on every pull request to `main`.
+CI runs all three on every pull request to `main`.
 
 ## Data
 
@@ -174,7 +180,7 @@ the 14 raw CSVs from `Data/Sensors/Backup/raw data/` into `data/raw/`
 `data/processed/` are ignored too. `data/sample/` holds tiny synthetic files
 in the same format for tests and demos; regenerate them with
 `python scripts/make_sample_data.py`. The raw format is documented in
-`backend/app/data/README.md`.
+`api/data/README.md`.
 
 ## Contributing
 

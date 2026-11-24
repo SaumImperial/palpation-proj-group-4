@@ -5,6 +5,8 @@ data/processed/*
 !data/processed/.gitkeep
 data/metadata.csv
 data/videos/
+data/model/
+data/login-local.txt
 *.zip
 
 # ---- Python ----
@@ -19,21 +21,28 @@ venv/
 build/
 dist/
 
-# ---- Node ----
-node_modules/
-frontend/dist/
+# ---- Node / Next.js ----
+/node_modules
+/.pnp
+.pnp.js
+/coverage
+/.next/
+/out/
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 .env
-.env.local
-.env.*.local
+.env*.local
+.vercel
+*.tsbuildinfo
+next-env.d.ts
 
 # ---- editors / OS ----
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+*.pem
 
 # ---- local Claude Code launch config ----
 .claude/
-data/model/
-data/login-local.txt

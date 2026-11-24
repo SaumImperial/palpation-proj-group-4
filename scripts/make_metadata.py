@@ -18,9 +18,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT))
 
-from app.data.io import METADATA_COLUMNS, date_from_filename, session_id_from_filename  # noqa: E402
+from api.data.io import METADATA_COLUMNS, date_from_filename, session_id_from_filename  # noqa: E402
 
 
 def main() -> None:

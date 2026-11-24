@@ -5,7 +5,7 @@ Run from the repo root::
     python scripts/make_sample_data.py
 
 Everything produced here is random and tiny. It mimics the real raw format
-(see backend/app/data/README.md) so the parser and tests have something to
+(see api/data/README.md) so the parser and tests have something to
 chew on, but contains no measurement from a real participant.
 """
 

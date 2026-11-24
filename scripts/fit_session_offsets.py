@@ -26,11 +26,11 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT))
 
-from app import config  # noqa: E402
-from app.data import io as data_io  # noqa: E402
-from app.processing import baseline  # noqa: E402
+from api import config  # noqa: E402
+from api.data import io as data_io  # noqa: E402
+from api import processing as baseline  # noqa: E402
 
 MIN_CONTACT = 100
 CONTACT_N = 1.0

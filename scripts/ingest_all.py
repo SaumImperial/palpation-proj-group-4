@@ -14,10 +14,10 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT))
 
-from app import config  # noqa: E402
-from app.data import io as data_io  # noqa: E402
+from api import config  # noqa: E402
+from api.data import io as data_io  # noqa: E402
 
 
 def main() -> None:

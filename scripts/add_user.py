@@ -6,7 +6,7 @@ Run from the repo root::
     python scripts/add_user.py carla --delete
 
 Passwords are stored as salted PBKDF2-SHA256 hashes. Once the file exists the
-API requires login (see backend/app/api/auth.py).
+API requires login (see api/auth.py).
 """
 
 from __future__ import annotations
@@ -18,10 +18,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT))
 
-from app import config  # noqa: E402
-from app.api.auth import hash_password  # noqa: E402
+from api import config  # noqa: E402
+from api.auth import hash_password  # noqa: E402
 
 
 def main() -> None:
