@@ -31,6 +31,17 @@ export interface Exam {
   phases: Phase[]; presses: number; metrics: Metrics; tips: string[];
   dwell: number[];                       // seconds of contact per coverage cell, whole examination
   firstTouch: number[];                  // time each cell was first touched, -1 = never
+  peak: number[];                        // hardest press per coverage cell, 0 = never touched
+  checklist: Check[];
+  coverageCurve: { t: number[]; pct: number[] };
+  transcript: TranscriptEvent[];         // what the examiner said; empty when there is no transcript
+}
+export interface Check { label: string; passed: boolean; detail: string }
+export interface TranscriptEvent { time: number; kind: string; label: string; where: string; note: string }
+export interface StyleGroup { id: number; name: string; traits: string[]; members: string[] }
+export interface Styles {
+  points: { id: string; x: number; y: number; group: number }[];
+  groups: StyleGroup[]; leftOut: string[]; features: string[]; explained: number[]; axes?: string[];
 }
 export interface TimeEvent { label: string; time: number | null }
 export interface TableData { rows: Record<string, string | number | null>[]; groups: Record<string, string | number | null>[] }
@@ -79,6 +90,8 @@ export const api = {
   padFrames: async (id: string, trim: boolean) =>
     new Uint8Array(await (await send(`/api/exams/${encodeURIComponent(id)}/pad${q(trim)}`)).arrayBuffer()),
   reportUrl: (id: string, trim: boolean) => `/api/exams/${encodeURIComponent(id)}/report.pdf${q(trim)}`,
+  allReportsUrl: (trim: boolean) => `/api/reports.zip${q(trim)}`,
+  styles: (trim: boolean) => call<Styles>(`/api/analysis/styles${q(trim)}`),
   // all-examinations table, senior average, jump-to events and notes
   table: (trim: boolean) => call<TableData>(`/api/teaching/table${q(trim)}`),
   reference: (trim: boolean) => call<Metrics | null>(`/api/teaching/reference${q(trim)}`),
