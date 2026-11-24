@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .core import DataError, config, io, metrics, processing
+from .core import DataError, analysis, config, io, metrics, processing
 
 
 @dataclass
@@ -27,6 +27,7 @@ class Store:
         self.path: Path | None = None
         self.grid = None
         self.notes: dict[str, str] = {}
+        self.events: dict[str, list[dict]] = {}
         self._cache: dict[tuple[str, bool], ExamData] = {}
         self._tables: dict[bool, pd.DataFrame] = {}
         self._pads: dict[tuple[str, bool], processing.PadProcessed] = {}
@@ -43,6 +44,7 @@ class Store:
         self.dataset = dataset
         self.grid = metrics.CoverageGrid(dataset.geometry)
         self.notes = io.load_notes(dataset.folder)
+        self.events = io.load_events(dataset.folder)
         self._cache.clear()
         self._tables.clear()
         self._pads.clear()
@@ -86,6 +88,11 @@ class Store:
                     for d in (self.data(e.exam_id, trim) for e in self.require().exams)]
             self._tables[trim] = pd.DataFrame(rows)
         return self._tables[trim]
+
+    def transcript(self, exam_id: str, trim: bool = False) -> list[dict]:
+        """What the examiner said, on the examination's own clock."""
+        d = self.data(exam_id, trim)
+        return analysis.exam_events(self.events.get(d.exam.exam_id, []), d.proc.samples)
 
     def senior_average(self, trim: bool = False) -> dict[str, float] | None:
         return metrics.reference_average(self.table(trim), "senior")

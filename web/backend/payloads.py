@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from .core import config, io, metrics
+from .core import config, io, metrics, technique
 from .store import ExamData, Store
 
 
@@ -76,9 +76,12 @@ def surface(store: Store) -> dict | None:
             "body": None if s.body is None else s.body.astype(int).ravel().tolist()}
 
 
-def exam(store: Store, d: ExamData) -> dict:
+def exam(store: Store, d: ExamData, trim: bool = False) -> dict:
     s = d.proc.samples
     geometry = store.require().geometry
+    on = s["t"].to_numpy()[s["contact"].to_numpy()]
+    curve_t, curve_pct = technique.coverage_curve(d.first_touch, store.grid.any_breast,
+                                                  float(on[0]) if len(on) else 0.0, d.proc.duration)
     first = np.where(np.isfinite(d.first_touch), d.first_touch, -1.0)       # -1 = never touched
     return clean({
         "id": d.exam.exam_id, "title": d.exam.title, "level": d.exam.level, "mode": d.exam.mode,
@@ -94,4 +97,9 @@ def exam(store: Store, d: ExamData) -> dict:
         "tips": metrics.feedback(d.metrics, geometry),
         "dwell": column(d.dwell.ravel(), 2),
         "firstTouch": column(first.ravel(), 2),
+        "peak": column(store.grid.peak_force(s).ravel(), 2),
+        "checklist": [{"label": c.label, "passed": c.passed, "detail": c.detail}
+                      for c in technique.checklist(d.metrics, geometry)],
+        "coverageCurve": {"t": column(curve_t, 2), "pct": column(curve_pct, 1)},
+        "transcript": store.transcript(d.exam.exam_id, trim),
     })

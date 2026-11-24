@@ -54,6 +54,9 @@ def get_events(request: Request, exam_id: str, trim: bool = False):
         wait = d.metrics[f"lump{lump.lump_id}_first_s"]
         never = first is None or np.isnan(wait)
         events.append({"label": f"First contact with lump {lump.lump_id}", "time": None if never else first + wait})
+    for e in store.transcript(exam_id, trim):
+        events.append({"label": f"Said: {e['label'].lower()}" + (f" ({e['where']})" if e["where"] else ""),
+                       "time": e["time"]})
     return payloads.clean(events)
 
 

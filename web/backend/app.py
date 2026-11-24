@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import routes_core, routes_teaching
+from . import routes_analysis, routes_core, routes_teaching
 from .core import PalpationError
 from .store import Store
 
@@ -26,6 +26,7 @@ def create_app() -> FastAPI:
     app.state.store = Store()
     app.include_router(routes_core.router)
     app.include_router(routes_teaching.router)
+    app.include_router(routes_analysis.router)
 
     # the browser always gets a plain message and a hint, never a stack trace
     @app.exception_handler(PalpationError)

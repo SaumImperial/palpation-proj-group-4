@@ -17,7 +17,7 @@ CORE = Path(os.environ.get("PALPATION_CORE", _found))
 if str(CORE) not in sys.path:
     sys.path.insert(0, str(CORE))
 
-from palpation import config, io, metrics, processing, report  # noqa: E402,F401
+from palpation import analysis, config, io, metrics, processing, report, technique  # noqa: E402,F401
 from palpation.errors import DataError, PalpationError  # noqa: E402,F401
 
 STUDY_FOLDER = io.default_data_folder()      # data/real inside the desktop app folder

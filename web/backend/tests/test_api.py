@@ -121,3 +121,30 @@ def test_upload_single_file_bad_file_and_notes():
 
     none = client.post("/api/upload", files=[("files", ("notes.txt", pyio.BytesIO(b"hi"), "text/plain"))])
     assert none.status_code == 400 and "No CSV files" in none.json()["message"]
+
+
+def test_exam_has_report_extras(api):
+    e = api.get("/api/exams/ID005").json()
+    assert len(e["checklist"]) == 6 and all({"label", "passed", "detail"} <= set(c) for c in e["checklist"])
+    assert len(e["peak"]) == len(e["dwell"])
+    assert e["coverageCurve"]["pct"] == sorted(e["coverageCurve"]["pct"])
+    kinds = [t["kind"] for t in e["transcript"]]
+    assert kinds.count("lump_reported") == 3 and all(0 <= t["time"] <= e["duration"] for t in e["transcript"])
+
+
+def test_exam_without_transcript(api):
+    assert api.get("/api/exams/ID014").json()["transcript"] == []
+
+
+def test_styles_cover_every_exam(api):
+    s = api.get("/api/analysis/styles").json()
+    grouped = sum((g["members"] for g in s["groups"]), [])
+    assert sorted(grouped + s["leftOut"]) == sorted(e["id"] for e in api.get("/api/dataset").json()["exams"])
+
+
+def test_all_reports_zip(api):
+    import zipfile
+    r = api.get("/api/reports.zip")
+    assert r.status_code == 200
+    names = zipfile.ZipFile(pyio.BytesIO(r.content)).namelist()
+    assert len(names) == 14 and all(n.endswith("_report.pdf") for n in names)
