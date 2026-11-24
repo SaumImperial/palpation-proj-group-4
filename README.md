@@ -131,18 +131,21 @@ default; override with `VITE_API_URL` in `frontend/.env.local`
 
 ## Login
 
-Participant data must not be open to anyone who finds the port. Create an
-account on the machine that runs the backend (the file is gitignored):
+Participant data must not be open to anyone who finds the port. The committed
+`data/users.json` holds a development account for each group member (`carla`,
+`saad`, `khizar`, `saum`); the shared password is in the group chat. Add or
+change an account with:
 
 ```bash
 cd backend && source .venv/bin/activate && cd .. && python scripts/add_user.py <your-name>
 ```
 
-Once `data/users.json` exists every API route except `/health` needs the
-session cookie the sign-in screen sets (12 hours). Set `PALPATION_SECRET` in
-the backend's environment so sign-ins survive a restart; `PALPATION_AUTH=0`
-switches the check off for local development. Passwords are stored as salted
-PBKDF2 hashes.
+Every API route except `/health` and `/auth/*` needs the session cookie the
+sign-in screen sets (12 hours). Set `PALPATION_SECRET` in the backend's
+environment so sign-ins survive a restart; `PALPATION_AUTH=0` switches the
+check off for local development. Passwords are stored as salted PBKDF2 hashes,
+never in plain text. Replace the shared development password before the tool
+runs anywhere other than a group member's own machine.
 
 ## Videos
 

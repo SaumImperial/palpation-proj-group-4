@@ -4,7 +4,6 @@ data/raw/*
 data/processed/*
 !data/processed/.gitkeep
 data/metadata.csv
-data/users.json
 data/videos/
 *.zip
 

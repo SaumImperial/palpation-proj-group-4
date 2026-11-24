@@ -94,7 +94,7 @@ dents it under the fingertip rather than treating that as misalignment.
 ## Login and videos
 
 `backend/app/api/auth.py`: when `data/users.json` exists (made by
-`scripts/add_user.py`), all data routes need the signed `palpation_session`
+`scripts/add_user.py`; the committed file holds one dev account per group member), all data routes need the signed `palpation_session`
 cookie; `/health` and `/auth/*` stay public; `PALPATION_AUTH=0` disables it
 (tests use this except `test_auth.py`). The frontend sends cookies on every
 request and shows `LoginScreen` on 401. Videos live under `data/videos/`,
