@@ -13,7 +13,7 @@ export class TableView implements View {
   el = el("section");
   private data: TableData | null = null;
   private show = el("select", { onchange: () => this.render() });
-  private compare = el("button", { class: "primary", disabled: true, onclick: () => this.onCompare(this.picked[0], this.picked[1]) }, "Compare the two selected");
+  private compare = el("button", { class: "primary", disabled: true, onclick: () => this.onCompare(this.picked) }, "Compare selected");
   private open = el("button", { disabled: true, onclick: () => this.onReview(this.picked[0]) }, "Open in review");
   private examBox = el("div", { class: "scroll" });
   private groupBox = el("div", { class: "scroll groups" });
@@ -21,11 +21,11 @@ export class TableView implements View {
   private ascending = true;
   private picked: string[] = [];
 
-  constructor(private onCompare: (a: string, b: string) => void, private onReview: (id: string) => void) {
+  constructor(private onCompare: (ids: string[]) => void, private onReview: (id: string) => void) {
     const save = el("button", { onclick: () => this.saveCsv() }, "Save table as CSV");
     this.el.append(
       el("div", { class: "toolbar" }, el("label", {}, "Show: ", this.show), this.compare, this.open, save,
-        el("span", { class: "hint" }, "Click a column heading to sort. Tick two rows to compare them.")),
+        el("span", { class: "hint" }, "Click a column heading to sort. Tick 2 to 4 rows to compare them.")),
       this.examBox, el("h4", {}, "Group averages"), this.groupBox);
   }
 
@@ -95,7 +95,7 @@ export class TableView implements View {
   }
 
   private buttons(): void {
-    this.compare.disabled = this.picked.length !== 2;
+    this.compare.disabled = this.picked.length < 2 || this.picked.length > 4;
     this.open.disabled = this.picked.length !== 1;
   }
 
