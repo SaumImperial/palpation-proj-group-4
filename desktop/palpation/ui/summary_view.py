@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QFileDialog, QGroupBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
                                QWidget)
 
-from .. import metrics, report
+from .. import analysis, io, metrics, report
 from ..errors import PalpationError
 from . import colours, dialogs
 from .session import Session
@@ -96,7 +96,9 @@ class SummaryView(QWidget):
         geometry = self.session.dataset.geometry
         return report.write_report(path, d.exam, d.proc, d.metrics, geometry, self.session.grid, d.dwell,
                                    metrics.feedback(d.metrics, geometry), self.session.senior_average(),
-                                   self.session.notes.get(self.exam_id, ""))
+                                   self.session.notes.get(self.exam_id, ""), cohort=self.session.table(),
+                                   events=analysis.exam_events(io.load_events(self.session.dataset.folder)
+                                                               .get(self.exam_id, []), d.proc.samples))
 
     def choose_and_export(self) -> None:
         if not self.exam_id:

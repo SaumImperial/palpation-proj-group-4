@@ -35,7 +35,7 @@ the real app without a screen and clicks through every tab.
 |---|---|
 | Review | One examination: last-X-seconds map, coverage map, pressure plot, playback, jump-to-event, senior reference path, trainer notes. Tick "Pressure pad" to see what the pad under the model feels at that moment |
 | Compare two | Two examinations side by side, linked playback (by seconds or by % of the examination), table of differences |
-| Summary and report | Every measure beside the senior average, feedback tips, one-page PDF export |
+| Summary and report | Every measure beside the senior average, feedback tips, three-page PDF export (with group ranks and transcript events) |
 | All examinations | Sortable table of every measure, group averages, pick two rows to compare, save as CSV |
 | 3D view | The model surface with the finger path and current finger positions |
 
@@ -49,7 +49,9 @@ the real app without a screen and clicks through every tab.
       errors.py             our exceptions (message + what to do)
       processing.py         glitch removal, contact, trimming, presses, per-breast phases
       metrics.py            coverage grid, all measures, feedback tips, feature table, group averages
-      report.py             one-page PDF
+      technique.py          search efficiency, revisits, pressure per quadrant, checklist
+      analysis.py           group ranks, technique styles (clustering), transcript events on the exam clock
+      report.py             three-page PDF
       ml_placeholder.py     empty on purpose
       ui/
         main_window.py      toolbar and tabs
