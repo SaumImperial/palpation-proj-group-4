@@ -45,12 +45,25 @@ npx create-next-app nextjs-fastapi --example "https://github.com/digitros/nextjs
 
 ## Getting Started
 
-First, create and activate a virtual environment:
+This project uses **Python 3.11** (see `.python-version`). Install it first
+(macOS: `brew install python@3.11`; Windows: python.org, tick "Add to PATH").
+
+First, create and activate a virtual environment with Python 3.11:
 
 ```bash
-python3 -m venv venv
+# macOS / Linux
+python3.11 -m venv venv
 source venv/bin/activate
+python --version   # should print Python 3.11.x
 ```
+
+```powershell
+# Windows PowerShell
+py -3.11 -m venv venv
+.\venv\Scripts\Activate.ps1
+```
+
+If you already have a `venv` folder made with another Python version, delete it and create it again with the commands above.
 
 Then, install the dependencies:
 
