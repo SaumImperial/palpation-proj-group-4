@@ -1,100 +1,87 @@
-<p align="center">
-  <a href="https://nextjs-fastapi-starter.vercel.app/">
-    <img src="https://assets.vercel.com/image/upload/v1588805858/repositories/vercel/logo.png" height="96">
-    <h3 align="center">Next.js FastAPI Starter</h3>
-  </a>
-</p>
+# Palpation data tool
 
-<p align="center">Simple Next.j 14 boilerplate that uses <a href="https://fastapi.tiangolo.com/">FastAPI</a> as the API backend.</p>
+Web tool that loads, processes, analyses and visualises palpation data from the SiMMS sensorised
+breast model used in clinical breast examination training. Imperial BIOE70071 Software Engineering,
+Group 4, supervised by Prof Fernando Bello.
 
-<br/>
+Next.js 14 (React, TypeScript) for the page, FastAPI (Python 3.11) for the data. `npm run dev`
+starts both; the page calls `/api/py/*` and Next.js passes those calls to FastAPI on port 8000.
 
-## Introduction
+## Setup (once)
 
-This is a hybrid Next.js 14 + Python template. One great use case of this is to write Next.js apps that use Python AI libraries on the backend, while still having the benefits of Next.js Route Handlers and Server Side Rendering.
-
-## How It Works
-
-The Python/FastAPI server is mapped into to Next.js app under `/api/`.
-
-This is implemented using [`next.config.js` rewrites](https://github.com/digitros/nextjs-fastapi/blob/main/next.config.js) to map any request to `/api/py/:path*` to the FastAPI API, which is hosted in the `/api` folder.
-
-Also, the app/api routes are available on the same domain, so you can use NextJs Route Handlers and make requests to `/api/...`.
-
-On localhost, the rewrite will be made to the `127.0.0.1:8000` port, which is where the FastAPI server is running.
-
-In production, the FastAPI server is hosted as [Python serverless functions](https://vercel.com/docs/concepts/functions/serverless-functions/runtimes/python) on Vercel.
-
-## Demo
-
-https://nextjs-fastapi-starter.vercel.app/
-
-## Deploy Your Own
-
-You can clone & deploy it to Vercel with one click:
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdigitros%2Fnextjs-fastapi%2Ftree%2Fmain)
-
-## Developing Locally
-
-You can clone & create this repo with the following command
+Requires **Python 3.11** and **Node.js 20 or newer**.
 
 ```bash
-npx create-next-app nextjs-fastapi --example "https://github.com/digitros/nextjs-fastapi"
-```
-
-## Getting Started
-
-This project uses **Python 3.11** (see `.python-version`). Install it first
-(macOS: `brew install python@3.11`; Windows: python.org, tick "Add to PATH").
-
-First, create and activate a virtual environment with Python 3.11:
-
-```bash
-# macOS / Linux
+# macOS
+brew install python@3.11 node
 python3.11 -m venv venv
 source venv/bin/activate
-python --version   # should print Python 3.11.x
+python --version            # Python 3.11.x
+pip install -r requirements.txt
+npm install
 ```
 
 ```powershell
-# Windows PowerShell
+# Windows PowerShell (Python 3.11 from python.org, tick "Add to PATH"; Node LTS from nodejs.org)
 py -3.11 -m venv venv
 .\venv\Scripts\Activate.ps1
-```
-
-If you already have a `venv` folder made with another Python version, delete it and create it again with the commands above.
-
-Then, install the dependencies:
-
-```bash
+pip install -r requirements.txt
 npm install
-# or
-yarn
-# or
-pnpm install
 ```
 
-Then, run the development server(python dependencies will be installed automatically here):
+If you already have a `venv` made with another Python version, delete it and create it again.
+Then put the recordings in `data/` as described in **[data/README.md](data/README.md)**.
+
+## Running
+
+From the repo root with the venv active:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The app opens `data/` straight away; **Data folder…** in the toolbar
+opens another folder, **Version** switches between raw / high force filtered / moving average,
+and **Trim waiting time** cuts the time before the first and after the last touch.
+API docs: http://localhost:3000/docs.
 
-The FastApi server will be running on [http://127.0.0.1:8000](http://127.0.0.1:8000) – feel free to change the port in `package.json` (you'll also need to update it in `next.config.js`).
+To run the two servers separately: `npm run next-dev` and `npm run fastapi-dev`.
 
-## Learn More
+**Sign-in.** `data/users.json` holds an account for each group member (the shared password is in
+the group chat). Add or change one with `python scripts/add_user.py <name>`. Set
+`PALPATION_AUTH=0` to switch sign-in off on your own machine.
 
-To learn more about Next.js, take a look at the following resources:
+**Errors** appear in a banner at the top of the page in plain words; the details are in the
+browser console and in the terminal running the backend.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [FastAPI Documentation](https://fastapi.tiangolo.com/) - learn about FastAPI features and API.
+## How it fits together
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+```
+api/                       BACKEND (FastAPI), every route under /api/py
+  index.py                 builds the app, error handling
+  config.py                folders and every threshold, in one place
+  data/                    module A: read the CSVs, pad, transcripts, videos list -> typed objects
+  processing.py            module B: cleaning, contact, presses, per-breast phases, pressure pad
+  analysis/                module C: the measures, checklist, feedback, group stats, technique styles
+  ml.py                    module C (later): machine learning on the feature table
+  report_pdf.py            PDF report
+  store.py, payloads.py    what is loaded (cached) and its JSON form
+  routes/                  data.py, exams.py, analysis.py, reports.py, notes.py, auth_routes.py
+  auth.py, errors.py
+app/                       FRONTEND (Next.js + React, TypeScript)
+  page.tsx, layout.tsx, globals.css
+  components/App.tsx       sign-in, then the app
+  components/shell/        AppShell (toolbar, tabs, status line), FolderPicker, ErrorBanner, LoginScreen
+  components/tabs/         the tab list, 3D view
+  lib/api.ts               data shapes and one function per endpoint
+  lib/log.ts               banner messages + console logging
+  lib/state.ts             what is loaded, shared by every tab
+  lib/views/               the content of each tab: review, compare, summary (Report), analysis, table
+  lib/widgets/             map, pressure plot, playback bar, charts, measures table
+data/                      recordings, transcripts, videos, 3D model (not in git, see data/README.md)
+scripts/                   make_mesh.py, add_user.py, list_videos.py
+docs/FEATURES.md           the agreed feature list and integration plan
+```
+
+Data flows one way: data → processing → analysis → routes → page. The browser only does the
+"last X seconds" heat picture itself, so playback stays smooth.

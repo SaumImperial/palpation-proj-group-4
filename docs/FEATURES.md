@@ -1,0 +1,64 @@
+# Feature list and integration plan
+
+How the two prototypes (`carla/prototype` and the `web/` folder of `desktop-app`) are combined on
+`integrate-prototypes`. Carla's prototype is the skeleton (Next.js + FastAPI, the `main` layout);
+features from both are moved into it.
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Layout | Desktop's tabs: toolbar, then a row of tabs, each tab filling the window. Report and Analysis may scroll inside their tab |
+| Language | Frontend in TypeScript: Carla's `.jsx` files are converted to `.tsx` as they are moved in |
+| Theme | Light only for now. Dark mode is a nice-to-have after the core features |
+| Errors | Banner at the top of the page in plain words, details in the browser console and the backend terminal |
+| Login | Kept from Carla's prototype (participant data) |
+| Data | A folder picker, defaulting to `data/` in the repo. Videos in `data/videos/`. Neither goes into git; `data/README.md` says where to download them and where to put them |
+| Versions | Raw / high force filtered / moving average, switched in the toolbar |
+| Trim | Toolbar option to cut the waiting time at the start and end |
+| Fake data | None: the app uses the real recordings in `data/` |
+| Measures | Desktop's measures (the 18 headline measures plus per-breast and per-quadrant breakdowns), in module C |
+| Transcript | "What the examiner said" comes from `data/events.csv`, served by `GET /api/py/exams/{id}/transcript` |
+| Tests | Written after the core features are in |
+| Python | 3.11 |
+
+## Tabs
+
+| Tab | Source | Contents |
+|---|---|---|
+| Review | desktop | Top-down 2D maps with heat overlay, lumps, missed areas, coverage building up during playback, pressure-pad toggle, pressure plot, playback with trail length, "right now" readout, jump to teaching moments, a senior's reference path, trainer notes. To add from Carla: force timeline, video |
+| 3D view | Carla | The react-three-fiber viewer: camera presets, layer toggles (paths, search pattern, tissue dents, palpated tint, contact points, glass model), hand filter, live metrics |
+| Compare | desktop + Carla | 2 to 4 recordings side by side with linked playback, aligned by time or %, measures table, B − A difference. To add from Carla: pattern thumbnails, pressure box plots, by-group charts |
+| Report | desktop | 6-point checklist, every measure against the group median and rank, coverage maps, coverage over time, feedback, what the examiner said, PDF report and all reports as a zip |
+| Analysis | desktop | One measure across all examinations, scatter of two measures, technique styles (clustering), ranking, CSV export |
+| All examinations | desktop + Carla | Sortable table of every measure, group averages, select to compare or open in Review, CSV export |
+
+## Backend endpoints (all under `/api/py`)
+
+| Route | What it returns |
+|---|---|
+| `GET /health`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | health and sign-in (no login needed) |
+| `GET /status` | whether data is loaded, and the default folder |
+| `GET /folders?path=` | sub-folders of a folder, for the folder picker |
+| `POST /dataset/open` `{path, version}` | load a data folder (default `data/`) |
+| `POST /dataset/version?version=` | reload the open folder in another version |
+| `GET /dataset`, `GET /surface` | what is loaded; the shaded model picture |
+| `GET /exams/{id}?trim=` | samples, measures, checklist, feedback, coverage maps, transcript |
+| `GET /exams/{id}/pad` | pressure-pad frames (bytes) |
+| `GET /exams/{id}/transcript` | what the examiner said |
+| `GET /exams/{id}/events` | teaching moments to jump to |
+| `GET /exams/{id}/video/info`, `GET /exams/{id}/video` | the session video, if listed in `data/videos.csv` |
+| `GET /exams/{id}/report.pdf`, `GET /reports.zip` | PDF reports |
+| `GET /table`, `GET /reference`, `GET /analysis/styles` | every examination's measures, senior average, technique styles |
+| `GET /notes/{id}`, `PUT /notes/{id}` | trainer notes |
+| `GET /model/mesh` | the 3D breast model in the tracker frame |
+
+## Order of work
+
+1. ✅ Backend modules A → B → C with the measures, plus the data-folder routes
+2. ✅ The tab shell with the toolbar's folder, version and trim controls
+3. ✅ Review, Compare, Report, Analysis, All examinations (desktop's views, inside the Next.js shell)
+4. ⬜ 3D view (Carla's viewer, converted to TSX), then Carla's extras: force timeline, video, pattern thumbnails, pressure box plots
+5. ⬜ Feedback round
+6. ⬜ Tests (pytest for the backend, Vitest for the frontend helpers), CI
+7. ⬜ Dark mode

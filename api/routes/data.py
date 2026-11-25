@@ -1,0 +1,73 @@
+"""Choosing and loading the data folder: browse folders, open one, switch version, the shaded model surface."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import APIRouter, Request
+from pydantic import BaseModel
+
+from .. import config, payloads
+from ..data import io
+from ..errors import DataError
+from .common import store_of
+
+router = APIRouter()
+
+
+class OpenFolder(BaseModel):
+    path: str | None = None          # None = the default data folder (data/ in the repo)
+    version: str = config.DEFAULT_VERSION
+
+
+@router.get("/status")
+def status(request: Request):
+    store = store_of(request)
+    return {"loaded": store.dataset is not None, "version": store.version,
+            "defaultFolder": str(config.DATA_DIR)}
+
+
+@router.get("/folders")
+def list_folders(path: str | None = None):
+    """Sub-folders of one folder on the server, for the "Data folder" picker. Starts at data/ in the repo."""
+    folder = Path(path).expanduser() if path else config.DATA_DIR
+    if not folder.is_dir():
+        raise DataError(f"The folder '{folder}' could not be found.", "Pick another folder.")
+    try:
+        subs = sorted((p for p in folder.iterdir() if p.is_dir() and not p.name.startswith(".")),
+                      key=lambda p: p.name.lower())
+    except PermissionError as exc:
+        raise DataError(f"The folder '{folder}' cannot be opened.", "Pick another folder.") from exc
+    return {
+        "path": str(folder.resolve()),
+        "parent": str(folder.resolve().parent) if folder.resolve().parent != folder.resolve() else None,
+        "versions": io.available_versions(folder),
+        "csvCount": sum(1 for p in folder.glob("*.csv") if io.subject_id(p.name)),
+        "folders": [{"name": p.name, "path": str(p.resolve())} for p in subs],
+    }
+
+
+@router.post("/dataset/open")
+def open_folder(request: Request, body: OpenFolder):
+    """Load one version of a data folder (the default is data/ in the repo)."""
+    store = store_of(request)
+    store.open(Path(body.path).expanduser() if body.path else config.DATA_DIR, body.version)
+    return payloads.dataset(store)
+
+
+@router.post("/dataset/version")
+def change_version(request: Request, version: str):
+    """Reload whatever folder is open, in another version."""
+    store = store_of(request)
+    store.open(store.path or config.DATA_DIR, version)
+    return payloads.dataset(store)
+
+
+@router.get("/dataset")
+def get_dataset(request: Request):
+    return payloads.dataset(store_of(request))
+
+
+@router.get("/surface")
+def get_surface(request: Request):
+    return payloads.surface(store_of(request))

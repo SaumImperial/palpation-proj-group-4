@@ -1,1 +1,5 @@
-### THIS CONTAINS FUNCTIONS WHICH PERFORM THE MACHINE LEARNING PREDICTIONS ON THE DATASET AND RETURN THE RESULTS TO THE API
+"""Module C (continued): the place for machine learning later.
+
+Nothing here yet. Start from analysis.metrics.feature_table(dataset), which gives one
+row of features (the measures) per examination.
+"""
