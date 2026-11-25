@@ -11,19 +11,23 @@ from .common import store_of
 router = APIRouter()
 
 
-def _group_rows(table, column: str, title: str) -> list[dict]:
+def _group_rows(table, column: str, category: str) -> list[dict]:
     means = metrics.group_means(table, column)
     counts = table.groupby(column).size()
-    return [{"group": f"{title}: {name}", "count": int(counts[name]), **means.loc[name].to_dict()}
+    return [{"category": category, "group": str(name), "count": int(counts[name]), **means.loc[name].to_dict()}
             for name in means.index]
 
 
 @router.get("/table")
 def get_table(request: Request, trim: bool = False):
+    """Every examination's measures, plus averages: over everyone, and per experience level and mode
+    (those two need participants.csv / exams.csv in the data folder; otherwise everyone is "unknown")."""
     table = store_of(request).table(trim)
+    overall = {"category": "All", "group": "All examinations", "count": int(len(table)),
+               **table.drop(columns=metrics.INFO_COLUMNS).mean(numeric_only=True).to_dict()}
     return payloads.clean({
         "rows": table.to_dict(orient="records"),
-        "groups": _group_rows(table, "level", "Experience") + _group_rows(table, "mode", "Mode"),
+        "groups": [overall] + _group_rows(table, "level", "Experience") + _group_rows(table, "mode", "Mode"),
     })
 
 

@@ -1,18 +1,15 @@
-// Top-down map of the model: shaded surface, breast outlines, heat overlay, finger paths.
-// Screen x = Z (across the chest), screen y = X (head at the top).
+// Draws the top-down map of the model on a canvas: shaded surface, breast outlines, heat overlay,
+// finger paths and finger dots. Screen x = Z (across the chest), screen y = X (head at the top).
+// components/common/MapCanvas.tsx owns the canvas and calls draw().
 
 import { Dataset, Surface } from "../api";
 import { hillshade } from "../colours";
-import { el } from "../dom";
 import { forceLevel } from "../timeline";
 
 export interface Finger { hand: number; x: number; z: number; force: number }
 export interface Path { x: ArrayLike<number>; z: ArrayLike<number> }
 
-export class MapView {
-  readonly el: HTMLDivElement;
-  private title = el("div", { class: "map-title" });
-  private canvas = el("canvas");
+export class MapPainter {
   private dataset: Dataset | null = null;
   private surface: Surface | null = null;
   private shaded: HTMLCanvasElement | null = null;
@@ -25,19 +22,13 @@ export class MapView {
   ghost: Path | null = null;
   showLumps = false;
 
-  constructor(title = "") {
-    this.title.textContent = title;
-    this.el = el("div", { class: "map" }, this.title, this.canvas);
-    new ResizeObserver(() => this.draw()).observe(this.el);
-  }
+  constructor(private canvas: HTMLCanvasElement) {}
 
-  setTitle(text: string): void { this.title.textContent = text; }
-
-  setScene(dataset: Dataset, surface: Surface | null): void {
+  setScene(dataset: Dataset | null, surface: Surface | null): void {
+    if (dataset === this.dataset && surface === this.surface) return;
     this.dataset = dataset;
     this.surface = surface;
     this.shaded = surface ? hillshade(surface) : null;
-    this.clear();
   }
 
   clear(): void {
@@ -129,14 +120,4 @@ export class MapView {
       ctx.strokeStyle = s.handColours[String(f.hand)]; ctx.lineWidth = 2.5; ctx.stroke();
     }
   }
-}
-
-export function legend(s: Dataset["settings"]): HTMLDivElement {
-  const dot = (colour: string, text: string, square = false) =>
-    el("span", { class: "legend-item" }, el("i", { class: square ? "square" : "dot", style: `background:${colour}` }), text);
-  return el("div", { class: "legend" },
-    dot(s.handColours["1"], "left finger path"), dot(s.handColours["2"], "right finger path"),
-    el("span", { class: "sep" }, "pressure:"),
-    dot(s.levelColours.light, "light"), dot(s.levelColours.medium, "medium"), dot(s.levelColours.deep, "deep"),
-    el("span", { class: "sep" }, ""), dot("#238b45", "examined", true), dot(s.missedColour, "missed", true));
 }

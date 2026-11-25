@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, FolderListing } from "../../lib/api";
-import { showError } from "../../lib/dom";
+import { showError } from "../../lib/log";
 
 const VERSION_NAMES: Record<string, string> = { raw: "raw", hff: "high force filtered", maf: "moving average" };
 

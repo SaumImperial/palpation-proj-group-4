@@ -54,6 +54,7 @@ def dataset(store: Store) -> dict:
         "hasLumps": bool(d.geometry.lumps),
         "folder": str(d.folder),
         "problems": d.problems,
+        "notes": d.notes,
         "settings": settings(),
         "exams": [{"id": e.exam_id, "participant": e.participant.participant_id, "level": e.level,
                    "mode": e.mode, "title": e.title, "hasPad": e.pad_path is not None} for e in d.exams],
@@ -103,5 +104,4 @@ def exam(store: Store, d: ExamData, trim: bool = False) -> dict:
         "checklist": [{"label": c.label, "passed": c.passed, "detail": c.detail}
                       for c in technique.checklist(d.metrics, geometry)],
         "coverageCurve": {"t": column(curve_t, 2), "pct": column(curve_pct, 1)},
-        "transcript": store.transcript(d.exam.exam_id, trim),
     })

@@ -37,3 +37,20 @@ export function reportError<E extends Error & { path?: string; status?: number }
   console.error(`[palpation] ${err.path ?? ""} failed${err.status ? ` (${err.status})` : ""}: ${err.message}`, details ?? "");
   return err;
 }
+
+/** Show an error in the banner: plain words and what to do. The details go to the console. */
+export function showError(err: unknown): void {
+  const e = err as { message?: string; hint?: string; status?: number; name?: string } | null;
+  if (e && typeof e === "object" && "hint" in e) {
+    if (e.status === 401) return;           // the sign-in screen takes over
+    showNotice("error", e.message ?? "Something went wrong.", e.hint ?? "");
+    return;
+  }
+  console.error("[palpation] unexpected error", err);
+  showNotice("error", "Something unexpected went wrong.", "Reload the page. The details are in the browser console.");
+}
+
+/** Run an async handler; any failure goes to the banner and the console. */
+export function guard(fn: () => Promise<void> | void): void {
+  Promise.resolve().then(fn).catch(showError);
+}

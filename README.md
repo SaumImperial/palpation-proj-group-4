@@ -30,6 +30,8 @@ npm install
 ```
 
 If you already have a `venv` made with another Python version, delete it and create it again.
+No `python3.11` command? Either install it (`brew install python@3.11`) or use conda:
+`conda create -y -p ./.py311 python=3.11` then `./.py311/bin/python -m venv venv`.
 Then put the recordings in `data/` as described in **[data/README.md](data/README.md)**.
 
 ## Running
@@ -72,12 +74,15 @@ app/                       FRONTEND (Next.js + React, TypeScript)
   page.tsx, layout.tsx, globals.css
   components/App.tsx       sign-in, then the app
   components/shell/        AppShell (toolbar, tabs, status line), FolderPicker, ErrorBanner, LoginScreen
-  components/tabs/         the tab list, 3D view
+  components/tabs/         one component per tab: ReviewTab, CompareTab, ReportTab, AnalysisTab, ExamsTab, View3DTab
+  components/common/       shared pieces: ExamPane (maps + pressure plot), MapCanvas, PressurePlot, ChartCanvas,
+                           PlaybackBar, MetricTable, Legend, ExamSelect, Check
   lib/api.ts               data shapes and one function per endpoint
+  lib/state.ts             what is loaded (cached), read with useAppData()
+  lib/playback.ts          the playback clock, read with useClock()
   lib/log.ts               banner messages + console logging
-  lib/state.ts             what is loaded, shared by every tab
-  lib/views/               the content of each tab: review, compare, summary (Report), analysis, table
-  lib/widgets/             map, pressure plot, playback bar, charts, measures table
+  lib/draw/                canvas drawing: the map, the pressure plot, the charts
+  lib/timeline.ts, colours.ts, format.ts
 data/                      recordings, transcripts, videos, 3D model (not in git, see data/README.md)
 scripts/                   make_mesh.py, add_user.py, list_videos.py
 docs/FEATURES.md           the agreed feature list and integration plan

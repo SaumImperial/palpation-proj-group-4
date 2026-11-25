@@ -21,7 +21,7 @@ export interface GridInfo { x0: number; z0: number; cell: number; nx: number; nz
 export interface PadInfo { x0: number; z0: number; pitch: number; rows: number; cols: number }
 export interface MetricInfo { key: string; label: string; unit: string; decimals: number; group: string }
 export interface Dataset {
-  folder: string; problems: string[]; settings: Settings;
+  folder: string; problems: string[]; notes: string[]; settings: Settings;
   version: string; versions: VersionInfo[]; hasLumps: boolean;
   exams: ExamInfo[]; breasts: Breast[]; lumps: Lump[]; grid: GridInfo; pad: PadInfo; catalogue: MetricInfo[];
 }
@@ -40,7 +40,6 @@ export interface Exam {
   peak: number[];                        // hardest press per coverage cell, 0 = never touched
   checklist: Check[];
   coverageCurve: { t: number[]; pct: number[] };
-  transcript: TranscriptEvent[];         // what the examiner said; empty when there is no transcript
 }
 export interface Check { label: string; passed: boolean; detail: string }
 export interface TranscriptEvent { time: number; kind: string; label: string; where: string; note: string }
@@ -50,7 +49,9 @@ export interface Styles {
   groups: StyleGroup[]; leftOut: string[]; features: string[]; explained: number[]; axes?: string[];
 }
 export interface TimeEvent { label: string; time: number | null }
-export interface TableData { rows: Record<string, string | number | null>[]; groups: Record<string, string | number | null>[] }
+export type TableRow = Record<string, string | number | null>;
+/** rows: one per examination. groups: averages; `category` is "All", "Experience" or "Mode", `group` its value, `count` how many. */
+export interface TableData { rows: TableRow[]; groups: TableRow[] }
 
 export interface FolderListing {
   path: string; parent: string | null; versions: string[]; csvCount: number;

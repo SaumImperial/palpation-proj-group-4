@@ -1,65 +1,12 @@
-// Small canvas charts: bars, scatter and a line, with hover labels and click-to-pick.
+// Small canvas charts: bars, scatter and a line. Each paint function returns the marks that can be
+// hovered or clicked; components/common/ChartCanvas.tsx owns the canvas, tooltip and clicks.
 
-import { el } from "../dom";
-
-export interface Mark { id: string; x: number; y: number; r: number; tip: string }
+/** Something on a chart that can be hovered or clicked: a circle around (x, y), or a rectangle if `box` is set. */
+export interface Mark { id: string; x: number; y: number; r: number; tip: string; box?: { x0: number; y0: number; x1: number; y1: number } }
 export interface Bar { id: string; label: string; value: number | null; colour: string }
 export interface Dot { id: string; x: number; y: number; colour: string; label: string }
 
 const INK = "#1f2328", SOFT = "#6b7480", GRID = "#e8ebef", FONT = "11px system-ui, -apple-system, sans-serif";
-
-/** A canvas that redraws when resized and shows a label for the nearest mark under the mouse. */
-export class Chart {
-  readonly el: HTMLDivElement;
-  private canvas = el("canvas");
-  private tip = el("div", { class: "chart-tip", hidden: true });
-  private marks: Mark[] = [];
-  /** Called with (ctx, width, height); returns the marks that can be hovered or clicked. */
-  paint: (ctx: CanvasRenderingContext2D, w: number, h: number) => Mark[] = () => [];
-  onPick: (id: string) => void = () => {};
-
-  constructor(className = "chart") {
-    this.el = el("div", { class: className }, this.canvas, this.tip);
-    new ResizeObserver(() => this.draw()).observe(this.el);
-    this.canvas.addEventListener("mousemove", (e) => this.hover(e));
-    this.canvas.addEventListener("mouseleave", () => { this.tip.hidden = true; this.canvas.style.cursor = ""; });
-    this.canvas.addEventListener("click", (e) => { const m = this.near(e); if (m) this.onPick(m.id); });
-  }
-
-  draw(): void {
-    const ratio = window.devicePixelRatio || 1;
-    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
-    if (!w || !h) return;
-    this.canvas.width = Math.round(w * ratio);
-    this.canvas.height = Math.round(h * ratio);
-    const ctx = this.canvas.getContext("2d")!;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    ctx.font = FONT;
-    this.marks = this.paint(ctx, w, h);
-  }
-
-  private near(e: MouseEvent): Mark | null {
-    const box = this.canvas.getBoundingClientRect();
-    const x = e.clientX - box.left, y = e.clientY - box.top;
-    let best: Mark | null = null, bestD = Infinity;
-    for (const m of this.marks) {
-      const d = Math.hypot(m.x - x, m.y - y);
-      if (d <= m.r && d < bestD) { best = m; bestD = d; }
-    }
-    return best;
-  }
-
-  private hover(e: MouseEvent): void {
-    const m = this.near(e);
-    this.canvas.style.cursor = m ? "pointer" : "";
-    this.tip.hidden = !m;
-    if (!m) return;
-    this.tip.textContent = m.tip;
-    this.tip.style.left = `${Math.min(m.x + 10, this.canvas.clientWidth - 150)}px`;
-    this.tip.style.top = `${Math.max(m.y - 34, 0)}px`;
-  }
-}
 
 function niceTicks(lo: number, hi: number, count = 5): number[] {
   if (!(hi > lo)) { hi = lo + 1; }
@@ -107,7 +54,9 @@ export function paintBars(ctx: CanvasRenderingContext2D, w: number, h: number, b
     ctx.font = highlight === b.id ? "bold " + FONT : FONT;
     ctx.save(); ctx.translate(cx, top + ph + 6); if (slot < 44) ctx.rotate(-Math.PI / 5); ctx.fillText(b.label, 0, 0); ctx.restore();
     ctx.font = FONT;
-    marks.push({ id: b.id, x: cx, y: b.value == null ? sy(0) : sy(b.value), r: Math.max(bw, 18),
+    // the whole column (bar, the space above it and its label) is clickable
+    marks.push({ id: b.id, x: cx, y: b.value == null ? sy(0) : sy(b.value), r: 0,
+                 box: { x0: cx - slot / 2, y0: top, x1: cx + slot / 2, y1: top + ph + bottom },
                  tip: `${b.label}: ${b.value == null ? "–" : b.value.toFixed(digits)}` });
   });
   if (median != null) {
@@ -179,3 +128,17 @@ export function paintLine(ctx: CanvasRenderingContext2D, w: number, h: number, t
 }
 
 export const GROUP_COLOURS = ["#2f6fb5", "#e07b39", "#2e9d6b", "#a0469c", "#c9a227"];
+
+/** The mark under a point: inside its box, or the nearest circle that contains it. */
+export function markAt(marks: Mark[], x: number, y: number): Mark | null {
+  let best: Mark | null = null, bestD = Infinity;
+  for (const m of marks) {
+    if (m.box) {
+      if (x >= m.box.x0 && x <= m.box.x1 && y >= m.box.y0 && y <= m.box.y1) return m;
+      continue;
+    }
+    const d = Math.hypot(m.x - x, m.y - y);
+    if (d <= m.r && d < bestD) { best = m; bestD = d; }
+  }
+  return best;
+}

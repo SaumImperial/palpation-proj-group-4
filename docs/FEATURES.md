@@ -14,7 +14,7 @@ features from both are moved into it.
 | Errors | Banner at the top of the page in plain words, details in the browser console and the backend terminal |
 | Login | Kept from Carla's prototype (participant data) |
 | Data | A folder picker, defaulting to `data/` in the repo. Videos in `data/videos/`. Neither goes into git; `data/README.md` says where to download them and where to put them |
-| Versions | Raw / high force filtered / moving average, switched in the toolbar |
+| Versions | Raw / high force filtered / moving average, switched in the toolbar. Nine high-force-filtered files (ID002–ID011) were saved with 3 significant figures; their exact times and positions are restored from the matching raw file when loading |
 | Trim | Toolbar option to cut the waiting time at the start and end |
 | Fake data | None: the app uses the real recordings in `data/` |
 | Measures | Desktop's measures (the 18 headline measures plus per-breast and per-quadrant breakdowns), in module C |
@@ -57,8 +57,9 @@ features from both are moved into it.
 
 1. ✅ Backend modules A → B → C with the measures, plus the data-folder routes
 2. ✅ The tab shell with the toolbar's folder, version and trim controls
-3. ✅ Review, Compare, Report, Analysis, All examinations (desktop's views, inside the Next.js shell)
-4. ⬜ 3D view (Carla's viewer, converted to TSX), then Carla's extras: force timeline, video, pattern thumbnails, pressure box plots
-5. ⬜ Feedback round
-6. ⬜ Tests (pytest for the backend, Vitest for the frontend helpers), CI
-7. ⬜ Dark mode
+3. ✅ Review, Compare, Report, Analysis, All examinations, rewritten as React components
+4. ✅ Filtered files saved with rounded numbers: exact times restored from the raw files
+5. ⬜ 3D view (Carla's viewer, converted to TSX), then Carla's extras: force timeline, video, pattern thumbnails, pressure box plots
+6. ⬜ Feedback round
+7. ⬜ Tests (pytest for the backend, Vitest for the frontend helpers), CI
+8. ⬜ Dark mode

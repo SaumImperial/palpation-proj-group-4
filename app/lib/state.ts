@@ -1,5 +1,7 @@
-// What is loaded right now, shared by every view.
+// What is loaded right now, shared by every tab, with fetched examinations cached.
+// React components read it through useAppData(), which re-renders them when data or trim change.
 
+import { useSyncExternalStore } from "react";
 import { api, Dataset, Exam, Surface, TableData } from "./api";
 
 type Listener = () => void;
@@ -11,10 +13,20 @@ class AppState {
   private exams = new Map<string, Promise<Exam>>();
   private pads = new Map<string, Promise<Uint8Array>>();
   private listeners: Listener[] = [];
+  /** Goes up by one whenever the data or the trim option changes. */
+  revision = 0;
   private tables = new Map<boolean, Promise<TableData>>();
 
-  /** Views call this to be told when new data is loaded or the trim option changes. */
-  onChange(listener: Listener): void { this.listeners.push(listener); }
+  /** Be told when new data is loaded or the trim option changes. Returns the unsubscribe function. */
+  onChange = (listener: Listener): (() => void) => {
+    this.listeners.push(listener);
+    return () => { this.listeners = this.listeners.filter((l) => l !== listener); };
+  };
+
+  private changed(): void {
+    this.revision++;
+    this.listeners.forEach((l) => l());
+  }
 
   async setDataset(dataset: Dataset): Promise<void> {
     this.dataset = dataset;
@@ -22,7 +34,7 @@ class AppState {
     this.exams.clear();
     this.pads.clear();
     this.tables.clear();
-    this.listeners.forEach((l) => l());
+    this.changed();
   }
 
   setTrim(trim: boolean): void {
@@ -30,7 +42,8 @@ class AppState {
     this.trim = trim;
     this.exams.clear();
     this.pads.clear();
-    this.listeners.forEach((l) => l());
+    this.tables.clear();
+    this.changed();
   }
 
   /** One examination with samples and metrics; fetched once, then remembered. */
@@ -73,3 +86,9 @@ class AppState {
 }
 
 export const state = new AppState();
+
+/** The loaded dataset, the shaded surface and the trim option; re-renders the component when they change. */
+export function useAppData(): { dataset: Dataset | null; surface: Surface | null; trim: boolean; revision: number } {
+  const revision = useSyncExternalStore(state.onChange, () => state.revision, () => 0);
+  return { dataset: state.dataset, surface: state.surface, trim: state.trim, revision };
+}

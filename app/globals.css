@@ -210,3 +210,32 @@ button.link:hover { background: var(--accent-soft) !important; }
 .login .field input { padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid var(--line-strong); font: inherit; font-size: 14px; }
 .login button.primary { height: 38px; justify-content: center; }
 .login-error { margin: 0; color: var(--fail); font-size: 13px; }
+
+/* ---------- compact measures table (Compare tab) ---------- */
+.compare-table { flex: 0 0 auto; max-width: 430px; padding: 0; overflow: auto; }
+table.metrics.compact { font-size: 12px; width: auto; }
+table.metrics.compact th, table.metrics.compact td { padding: 3px 7px; }
+table.metrics.compact th { font-size: 11px; text-transform: none; letter-spacing: 0; line-height: 1.2; }
+table.metrics.compact th small { font-weight: 500; color: var(--faint); }
+table.metrics.compact td.label { white-space: normal; min-width: 120px; max-width: 165px; line-height: 1.25; }
+table.metrics.compact tr.group td { font-size: 11.5px; padding-top: 5px; padding-bottom: 5px; }
+
+/* ---------- measure pickers in card headings (Analysis tab) ---------- */
+select.measure-select { max-width: 190px; padding: 3px 6px; font-size: 12.5px; }
+.card-head label { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ---------- all-examinations table: headings wrap onto two lines ---------- */
+table.metrics.wide th { white-space: normal; vertical-align: bottom; min-width: 64px; max-width: 112px; text-transform: none;
+  letter-spacing: 0; font-size: 11.5px; line-height: 1.25; }
+table.metrics.wide th small { font-weight: 500; color: var(--faint); }
+table.metrics.wide td { padding: 5px 8px; }
+.averages-head { display: flex; align-items: baseline; gap: 12px; }
+.averages-head h4 { margin: 0; white-space: nowrap; }
+.averages-head .hint { font-size: 12px; }
+
+/* ---------- Compare: every recording fits on screen, also with 3 or 4 ---------- */
+.compare-cols { min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+.compare-col { min-height: 0; overflow: hidden; }
+.compare-col .pane { min-height: 0; }
+.compare-cols[data-count="4"] .plot, .compare-cols[data-count="3"] .plot { height: 120px; }
+.compare-cols[data-count="4"] .compare-col { padding: 6px 10px; gap: 4px; }
