@@ -37,6 +37,8 @@ SAMPLE_RATE_HZ = 12.0            # rows per second (measured: about 11.9)
 POSITION_LIMIT_MM = 660.0        # tracker's maximum range; anything beyond is a glitch
 MIN_ROWS = 5                     # a recording shorter than this is rejected
 MAX_DUPLICATE_TIMES = 0.05       # more repeated time stamps than this share means the file lost precision
+ROUNDED_DIGITS = 3               # those copies kept 3 significant figures (e.g. 1.02E+01)
+RESTORE_SEARCH_ROWS = 400        # how far ahead in the raw file to look for the next matching row
 
 # force
 FORCE_UNIT = "N"                 # newtons, from the customer's readme

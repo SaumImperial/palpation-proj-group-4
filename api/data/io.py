@@ -36,9 +36,8 @@ PARTICIPANT_COLUMNS = {"participant_id": "participant_id", "experience_level": "
 
 
 # one recording
-def load_recording(path: Path | str) -> pd.DataFrame:
-    """Read the time, position, orientation and force columns of one CSV, with standard names."""
-    path = Path(path)
+def _read_core(path: Path) -> pd.DataFrame:
+    """The time, position, orientation and force columns with standard names, sorted by time."""
     if not path.is_file():
         raise DataError(f"The file '{path.name}' could not be found.",
                         "Check it has not been moved or renamed.")
@@ -48,20 +47,86 @@ def load_recording(path: Path | str) -> pd.DataFrame:
     except Exception as exc:
         raise DataError(f"'{path.name}' could not be read as a recording.",
                         f"Each row should start with {N_CORE_COLUMNS} numbers separated by commas.") from exc
-
     cols = {**COLUMN_POSITIONS, **ORIENTATION_POSITIONS}
     df = raw[list(cols.values())].apply(pd.to_numeric, errors="coerce")
     df.columns = list(cols.keys())
-    df = df.dropna(subset=list(COLUMN_POSITIONS)).sort_values("t", kind="stable").reset_index(drop=True)
+    return df.dropna(subset=list(COLUMN_POSITIONS)).sort_values("t", kind="stable").reset_index(drop=True)
+
+
+def _rounding(values: np.ndarray, digits: int = config.ROUNDED_DIGITS) -> np.ndarray:
+    """Largest error from rounding each value to `digits` significant figures (half a unit in the last place)."""
+    mag = np.floor(np.log10(np.where(values != 0, np.abs(values), 1.0)))
+    return 0.5 * 10.0 ** (mag - (digits - 1)) * 1.001 + 1e-12
+
+
+# columns copied back from the raw file; forces stay as the filtered file has them (spikes removed, zeroed)
+RESTORED = ["t", "x1", "y1", "z1", "x2", "y2", "z2", *ORIENTATION_POSITIONS]
+MATCHED = ["t", "x1", "y1", "z1", "x2", "y2", "z2"]
+
+
+def restore_precision(rounded: pd.DataFrame, raw: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """Give a file saved with too few digits its exact times and positions back from the raw recording.
+
+    The filtered files are the raw rows minus some removed ones, so each filtered row is the next raw
+    row whose values round to it. Returns the repaired table and how many rows found no match
+    (their times are spread evenly instead)."""
+    out = rounded.copy()
+    a, b = rounded[MATCHED].to_numpy(float), raw[MATCHED].to_numpy(float)
+    tol = _rounding(a)
+    match = np.full(len(a), -1)
+    j = 0
+    for i in range(len(a)):
+        k, stop = j, min(len(b), j + config.RESTORE_SEARCH_ROWS)
+        while k < stop and not (np.abs(b[k] - a[i]) <= tol[i]).all():
+            k += 1
+        if k < stop:
+            match[i], j = k, k + 1
+    ok = match >= 0
+    for col in RESTORED:
+        out.loc[ok, col] = raw[col].to_numpy()[match[ok]]
+    if not ok.all():
+        out = spread_repeated_times(out)
+    return out, int((~ok).sum())
+
+
+def spread_repeated_times(df: pd.DataFrame) -> pd.DataFrame:
+    """Rows that share a rounded time stamp are spread evenly up to the next time stamp."""
+    t = df["t"].to_numpy(float).copy()
+    starts = np.flatnonzero(np.r_[True, t[1:] != t[:-1]])
+    ends = np.r_[starts[1:], len(t)]
+    for a, b in zip(starts, ends):
+        if b - a > 1:
+            nxt = t[b] if b < len(t) else t[a] + (b - a) / config.SAMPLE_RATE_HZ
+            t[a:b] = t[a] + (nxt - t[a]) * np.arange(b - a) / (b - a)
+    out = df.copy()
+    out["t"] = t
+    return out
+
+
+def load_recording(path: Path | str, raw_path: Path | None = None, notes: list[str] | None = None) -> pd.DataFrame:
+    """Read one recording with standard column names.
+
+    Some filtered copies were saved with only three significant figures, so many rows share a time
+    stamp. Their exact times and positions are then restored from the raw file (`raw_path`), or,
+    without one, repeated times are spread evenly. What was done is added to `notes`."""
+    path = Path(path)
+    df = _read_core(path)
     if len(df) < config.MIN_ROWS:
         raise DataError(f"'{path.name}' has fewer than {config.MIN_ROWS} usable rows.",
                         "The recording may be empty or cut short.")
 
-    repeated = df["t"].duplicated()
-    if repeated.mean() > config.MAX_DUPLICATE_TIMES:
-        raise DataError(f"'{path.name}' repeats the same time stamp on {repeated.sum()} rows.",
-                        "This copy was saved with too few digits. Use the raw or moving-average version instead.")
-    return df.loc[~repeated].reset_index(drop=True)
+    if df["t"].duplicated().mean() > config.MAX_DUPLICATE_TIMES:
+        if raw_path is not None and raw_path.is_file():
+            df, missed = restore_precision(df, _read_core(raw_path))
+            note = f"'{path.name}' was saved with rounded numbers; exact times and positions were taken from '{raw_path.name}'"
+            note += f" ({missed} rows had no match and were spaced evenly)." if missed else "."
+        else:
+            df = spread_repeated_times(df)
+            note = (f"'{path.name}' was saved with rounded numbers and has no raw file to restore them from; "
+                    "repeated time stamps were spaced evenly.")
+        if notes is not None:
+            notes.append(note)
+    return df.loc[~df["t"].duplicated()].reset_index(drop=True)
 
 
 def has_pad_columns(path: Path) -> bool:
@@ -195,12 +260,23 @@ def subject_id(file_name: str) -> str | None:
     return m.group(0) if m else None
 
 
-def _make_exam(path: Path, version: str, people: dict[str, Participant], info: dict | None = None) -> Examination:
+def raw_sibling(root: Path, exam_id: str) -> Path | None:
+    """The raw recording of the same subject, if the raw version folder is there."""
+    name = config.VERSIONS["raw"][0]
+    for folder in (root / name, root / config.VERSIONS_PARENT / name):
+        if folder.is_dir():
+            return next((p for p in sorted(folder.glob("*.csv")) if subject_id(p.name) == exam_id), None)
+    return None
+
+
+def _make_exam(path: Path, version: str, people: dict[str, Participant], info: dict | None = None,
+               root: Path | None = None, notes: list[str] | None = None) -> Examination:
     sid = subject_id(path.name) or path.stem
     info = info or {}
     pid = info.get("participant_id") or sid
     number = int(info["exam"]) if str(info.get("exam", "")).isdigit() else None
-    return Examination(exam_id=sid, path=path, samples=load_recording(path),
+    raw = raw_sibling(root, sid) if root is not None and version != "raw" else None
+    return Examination(exam_id=sid, path=path, samples=load_recording(path, raw, notes),
                        participant=people.get(pid, Participant(pid)), exam_number=number,
                        mode=(info.get("mode") or "unknown").lower(),
                        pad_path=path if has_pad_columns(path) else None,
@@ -245,18 +321,18 @@ def load_dataset(folder: Path | str, version: str = config.DEFAULT_VERSION) -> D
         raise DataError(f"No recording CSV files were found in '{rec_dir.name}'.",
                         "Recordings are named after the subject, for example ID002.csv.")
 
-    exams, problems = [], []
+    exams, problems, notes = [], [], []
     for path in files:
         if not subject_id(path.name):
             problems.append(f"'{path.name}' is not named after a subject (IDxxx), so it was skipped.")
             continue
         try:
-            exams.append(_make_exam(path, version, people, info.get(subject_id(path.name))))
+            exams.append(_make_exam(path, version, people, info.get(subject_id(path.name)), root, notes))
         except DataError as err:
             problems.append(str(err))
     if not exams:
         raise DataError("None of the CSV files in this folder could be used.", "First problem: " + problems[0])
-    return Dataset(root, exams, load_geometry(root), load_surface(root), problems)
+    return Dataset(root, exams, load_geometry(root), load_surface(root), problems, notes)
 
 
 def load_single(path: Path | str) -> Dataset:
@@ -266,8 +342,9 @@ def load_single(path: Path | str) -> Dataset:
         raise DataError(f"The file '{path.name}' could not be found.", "Check it has not been moved.")
     version = version_of_folder(path.parent) or config.DEFAULT_VERSION
     root = _resolve(path.parent, version)[0]
-    exam = _make_exam(path, version, _participants(root), _exam_info(root).get(subject_id(path.name) or ""))
-    return Dataset(root, [exam], load_geometry(root), load_surface(root))
+    notes: list[str] = []
+    exam = _make_exam(path, version, _participants(root), _exam_info(root).get(subject_id(path.name) or ""), root, notes)
+    return Dataset(root, [exam], load_geometry(root), load_surface(root), notes=notes)
 
 
 # trainer notes (small JSON file kept beside the data)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -21,6 +22,9 @@ class ExamData:
     metrics: dict[str, float]
     dwell: np.ndarray
     first_touch: np.ndarray
+
+
+log = logging.getLogger("palpation")
 
 
 class Store:
@@ -44,6 +48,8 @@ class Store:
             raise DataError(f"'{version}' is not one of the data versions.",
                             "Choose raw data, high force filtered or moving average.")
         dataset = io.load_single(path) if path.is_file() else io.load_dataset(path, version)
+        for note in dataset.notes:
+            log.info(note)
         self.path, self.version = path, dataset.exams[0].version or version
         self.dataset = dataset
         self.grid = metrics.CoverageGrid(dataset.geometry)

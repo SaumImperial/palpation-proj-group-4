@@ -159,6 +159,7 @@ class Dataset:
     geometry: Geometry
     surface: Surface | None = None
     problems: list[str] = field(default_factory=list)   # files that were skipped, in plain words
+    notes: list[str] = field(default_factory=list)      # files that were repaired while loading
 
     def exam(self, exam_id: str) -> Examination:
         for e in self.exams:
