@@ -13,7 +13,10 @@ downstream gets its data through `Session` getters.
 ## Raw file format (confirmed on the SiMMS recordings, Nov 2026)
 
 Headerless CSV, one row per frame, about **12 Hz** (median frame gap 84 ms).
-14 recordings of 90 to 315 s (1 100 to 3 700 frames). Columns:
+14 raw recordings of 90 to 315 s (1 100 to 3 700 frames), plus ID013, which
+exists only as the lab's `high force filtered` export (rows around force
+glitches removed, so it has gaps of up to 2 s and starts at t = 52 s; ingest it
+with `scripts/ingest_all.py --max-gap-s 3`). Columns:
 
 | index | content | unit |
 |---|---|---|

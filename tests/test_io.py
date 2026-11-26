@@ -109,3 +109,23 @@ def test_ingest_load_list_roundtrip(tmp_path):
         data_io.load_session("SAMPLE-A", processed)
     with pytest.raises(KeyError):
         data_io.ingest(tmp_path / "ID777.csv", SAMPLE / "metadata.csv", processed)
+
+
+def test_validate_gap_tolerance_can_be_raised():
+    """The lab's filtered exports drop rows around force glitches; the caller may allow larger gaps."""
+    import numpy as np
+
+    from api.data import io as data_io
+    from api.data.models import Participant, Session
+
+    t = np.arange(0, 20, 1 / 12.0)
+    t = np.concatenate([t[:100], t[112:]])  # a 1 s hole
+    n = len(t)
+    s = Session(
+        id="GAP", participant=Participant("P", "r", "l"), date=None, sample_rate_hz=12.0, readings=None,
+        timestamps=t, finger_positions=np.zeros((n, 2, 3)), finger_orientations=np.tile([1.0, 0, 0, 0], (n, 2, 1)), finger_forces=np.zeros((n, 2)),
+        layout=None, source_file="gap.csv",
+    )
+    with pytest.raises(ValueError, match="gap"):
+        data_io.validate(s)
+    assert data_io.validate(s, max_gap_frames=36) is s

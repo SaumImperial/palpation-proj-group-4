@@ -221,13 +221,14 @@ def load_metadata(path: str | Path) -> pd.DataFrame:
     return df.set_index("session_id", drop=False)
 
 
-def validate(session: Session) -> Session:
+def validate(session: Session, max_gap_frames: float = MAX_GAP_FRAMES) -> Session:
     """Check a parsed session and return it unchanged if it passes.
 
     Checks beyond what the :class:`Session` constructor already enforces:
 
-    * timestamps strictly increasing, no gap larger than ``MAX_GAP_FRAMES``
-      frames at the nominal rate
+    * timestamps strictly increasing, no gap larger than ``max_gap_frames``
+      frames at the nominal rate (raise it for the lab's filtered exports,
+      which drop whole rows around force glitches)
     * duration at least ``MIN_DURATION_S``
     * finger positions and orientations finite; quaternions near unit norm
     * forces finite. No magnitude check: the raw FingerTPS channel contains
@@ -246,7 +247,7 @@ def validate(session: Session) -> Session:
     if np.any(dt <= 0):
         bad = int(np.argmax(dt <= 0))
         raise ValueError(f"{session.id}: timestamps not strictly increasing at frame {bad}")
-    max_gap = MAX_GAP_FRAMES / session.sample_rate_hz
+    max_gap = max_gap_frames / session.sample_rate_hz
     if np.any(dt > max_gap):
         bad = int(np.argmax(dt > max_gap))
         raise ValueError(f"{session.id}: gap of {dt[bad]:.2f}s at frame {bad} exceeds {max_gap:.2f}s")
@@ -310,7 +311,7 @@ def _frame_to_arrays(df: pd.DataFrame) -> dict[str, np.ndarray | None]:
     }
 
 
-def ingest(raw_path: str | Path, metadata_path: str | Path, processed_dir: str | Path) -> Session:
+def ingest(raw_path: str | Path, metadata_path: str | Path, processed_dir: str | Path, max_gap_frames: float = MAX_GAP_FRAMES) -> Session:
     """Parse, validate and cache one raw file.
 
     Pipeline: :func:`load_metadata` -> :func:`parse_session` -> :func:`validate`
@@ -343,7 +344,7 @@ def ingest(raw_path: str | Path, metadata_path: str | Path, processed_dir: str |
         row = rows.iloc[0]
     participant = Participant(row["participant_id"], row["role"], row["experience_level"])
     session = parse_session(raw_path, participant, session_id=row["session_id"], date=row["date"])
-    validate(session)
+    validate(session, max_gap_frames)
 
     processed_dir.mkdir(parents=True, exist_ok=True)
     pq_path, json_path = _cache_paths(session.id, processed_dir)

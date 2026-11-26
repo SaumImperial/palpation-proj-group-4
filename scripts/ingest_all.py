@@ -23,6 +23,8 @@ from api.data import io as data_io  # noqa: E402
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--max-gap-s", type=float, default=None, help="largest allowed gap between frames (default 5 frames); the lab's filtered exports need about 3")
+    ap.add_argument("--only", nargs="*", default=None, metavar="ID", help="ingest only these session ids")
     args = ap.parse_args()
     meta_path, raw_dir, processed_dir = config.metadata_csv(), config.raw_dir(), config.processed_dir()
     if not meta_path.is_file():
@@ -30,13 +32,18 @@ def main() -> None:
     entries = data_io.list_sessions(meta_path, processed_dir)
     ok = skipped = failed = 0
     for e in entries:
+        if args.only is not None and e["session_id"] not in {x.upper() for x in args.only}:
+            continue
         if e["ingested"] and not args.force:
             skipped += 1
             continue
         raw = raw_dir / e["raw_file"]
         t0 = time.time()
         try:
-            s = data_io.ingest(raw, meta_path, processed_dir)
+            kw = {}
+            if args.max_gap_s is not None:
+                kw["max_gap_frames"] = args.max_gap_s * float(e.get("sample_rate_hz") or 12.0)
+            s = data_io.ingest(raw, meta_path, processed_dir, **kw)
             print(f"{s.id}: {s.n_frames} frames, {s.duration_s:.0f}s, pad={'yes' if s.has_pressure_pad else 'no'} ({time.time() - t0:.1f}s)")
             ok += 1
         except Exception as exc:  # noqa: BLE001
