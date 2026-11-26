@@ -11,14 +11,14 @@ Four modules in a forward-only pipeline:
 
 ```
 A. data  ->  B. processing  ->  C. analysis  ->  D. visualisation
-      (api/data/)        (api/processing.py)       (api/analysis.py, api/ml.py)   (app/)
+      (api/data/)        (api/processing.py)       (api/analysis.py, patterns.py, ml.py)   (app/)
 ```
 
 | module | turns | into |
 |---|---|---|
 | A data layer | raw files | validated, typed `Session` objects |
 | B signal processing | a `Session` | strokes, contact mask, surface pressure map |
-| C analysis and ML | B's output | feature vector per session, group statistics, model results |
+| C analysis and ML | B's output | feature vector per session, group statistics, search-pattern analysis (regions, directions, episodes), motion motifs and session similarity (see `docs/analysis.md`, `docs/references.md`) |
 | D visualisation | the API's JSON | the web app |
 
 **Data only flows forward.** D never parses files, C never touches raw sensor
@@ -33,13 +33,13 @@ Python under `api/`, the web app under `app/`, one `npm run dev` for both.
 
 ```
 api/index.py                FastAPI app; every route is served under /api/py
-api/{data/, processing.py, analysis.py, ml.py}   modules A, B, C
+api/{data/, processing.py, analysis.py, patterns.py, ml.py}   modules A, B, C
 api/{routes.py, schemas.py, auth.py, store.py, fake.py, config.py}
 app/{layout.tsx, page.tsx, globals.css}          Next.js 14 entry (the page loads the React app client-side)
 app/components/             React components (App.jsx, Viewer3D.jsx, ...)
 app/lib/                    api.js client, theme, playback helpers + their Vitest tests
 tests/                      pytest
-docs/                       module notes (processing, analysis, api)
+docs/                       module notes (processing, analysis, api) and references
 data/{raw/, processed/, sample/, metadata.csv, users.json}
 scripts/                    ingest, metadata, mesh, sample data, add_user
 next.config.js              proxies /api/py/* to uvicorn on port 8000 in development
@@ -126,7 +126,17 @@ npm run dev
 ```
 
 The summary report is computed by a provisional module C baseline; its
-`notes` say how each estimated figure was obtained.
+`notes` say how each estimated figure was obtained. The **Paths** tab of a
+session and of the Compare page shows the search-pattern analysis and the
+motion-motif / similarity results (`docs/analysis.md` explains the methods,
+`docs/references.md` lists the sources). The motif autoencoder needs PyTorch:
+
+```bash
+pip install -r requirements-ml.txt   # optional; without it PCA is used
+```
+
+The first start after a data change trains it in the background (about 30 s)
+and caches the result in `data/processed/derived_similarity.json`.
 
 To run the two servers separately: `npm run next-dev` and
 `python -m uvicorn api.index:app --reload --port 8000`. To point the page at a

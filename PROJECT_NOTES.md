@@ -15,7 +15,7 @@ Four modules, forward-only pipeline:
 
 - **A data** (`api/data/`): raw files -> validated typed `Session` objects
 - **B processing** (`api/processing.py`): `Session` -> strokes, contact mask, surface pressure map
-- **C analysis** (`api/analysis.py`, `api/ml.py`): B's output -> feature vector per session, group stats, model results
+- **C analysis** (`api/analysis.py`, `api/patterns.py`, `api/ml.py`): B's output -> feature vector per session, group stats, search-pattern analysis (regions, directions, episodes), motion motifs and session similarity
 - **D visualisation** (`app/`): shows everything in the web app
 
 Rules: data only flows forward. D never parses files. C never touches raw
@@ -34,9 +34,9 @@ receive data through `Session` getters; `Session` fields are private.
 
 ```
 api/{index.py, config.py, routes.py, schemas.py, auth.py, store.py, fake.py}
-api/{data/, processing.py, analysis.py, ml.py}      modules A, B, C
+api/{data/, processing.py, analysis.py, patterns.py, ml.py}   modules A, B, C
 app/{layout.tsx, page.tsx, globals.css, components/, lib/}   Next.js + React (module D)
-tests/   pytest.ini   requirements.txt   requirements-dev.txt
+tests/   pytest.ini   requirements.txt   requirements-dev.txt   requirements-ml.txt (optional torch)
 package.json   next.config.js   tsconfig.json   vitest.config.mjs
 data/{raw/, processed/, sample/, metadata.csv, lumps.csv, layout_v1.csv, users.json}
 scripts/   docs/   .github/workflows/ci.yml
@@ -53,6 +53,19 @@ baseline (`api/analysis.py`), which consumes module B outputs
 only and lists its estimates in `notes`.
 `GET /analysis/features` and `/analysis/groups` give the per-session feature
 table and group means (the frontend's Compare view).
+
+Search-pattern analysis (`api/patterns.py`, `GET /sessions/{id}/patterns`,
+`/path_images`) and path ML (`api/ml.py`, `GET /analysis/similarity`) apply
+published methods only; `docs/analysis.md` explains each one and
+`docs/references.md` lists the sources. Every response carries `notes` and
+`references`, and the UI cards name the method they show, so keep the
+citations when changing the code. The similarity result is slow (it trains a
+small convolutional autoencoder when `torch` is installed, see
+`requirements-ml.txt`; PCA otherwise) and is computed once per data state in
+a start-up thread, cached in memory and in
+`data/processed/derived_similarity.json`. `PALPATION_WARM_UP=0` disables the
+thread (tests do), `PALPATION_NO_TORCH=1` forces PCA, `PALPATION_CAE_EPOCHS`
+sets the epochs.
 
 Run (venv active, repo root): `FAKE_DATA=1 npm run dev` starts Next.js on
 3000 and uvicorn on 8000. Tests: `FAKE_DATA=1 pytest`, `npm test`, `npm run build`.
@@ -117,9 +130,15 @@ neutral lavender-grey; the three pressure bands are one warm sequential ramp
 Shell: a 64 px icon rail (`Rail.jsx`: Sessions, Compare, Upload; status dot,
 theme, sign out) and one content column. Pages: the sessions table
 (`SessionList`), the session review (`SessionDetail`: header with metadata chips,
-then `Path3DPlot` + `Viewer3D` with the transport and force timeline inside the
-viewer panel, the live scorecard beside it, then summary tiles, spatial and
-signal charts) and `CompareView`. Expert toggles live in the stage's Layers
+then three tabs (`Tabs.jsx`): Overview = `Path3DPlot` + `Viewer3D` with the
+transport and force timeline inside the viewer panel, the live scorecard beside
+it, then the summary tiles; Paths = `PathsTab` (pattern tiles, examination
+timeline, part selector with scores / direction rose / sequence, regions over
+time, transition matrix, finger path, trajectory images, similar sessions,
+methods); Pressure = force statistics, signals, pad heatmap) and `CompareView`
+(tabs Features / Pressure / Paths, the last being `SimilarityView`: MDS map,
+distance matrix, motif gallery and per-session motif shares). Region, pattern
+and cluster colours come from `app/lib/patterns.js` (Okabe-Ito set). Expert toggles live in the stage's Layers
 menu. Numbers are the hero on the scorecard (one large force reading, a thin
 ring for area palpated); avoid nesting boxes. Plotly charts take `baseLayout()`
 so they share type, grid and margins; icons come from `Icons.jsx`.
