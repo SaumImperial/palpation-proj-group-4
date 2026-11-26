@@ -92,6 +92,20 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
   const colors = fingers.map((f) => t.series[FINGER_ORDER.indexOf(f)]);
   const shares = useMemo(() => bandShares(paths.data), [paths.data]);
   const siteStarts = useMemo(() => (sitesState.data ? sitesState.data.sites.map((s) => s.t_start) : []), [sitesState.data]);
+  /** First moment either finger presses (>= contact force for 3 consecutive frames): the recordings start with a flat lead-in. */
+  const firstPress = useMemo(() => {
+    if (!paths.data) return null;
+    let best = null;
+    paths.data.forEach((d) => {
+      for (let i = 0; i + 2 < d.force_n.length; i += 1) {
+        if (d.force_n[i] >= CONTACT_FORCE_N && d.force_n[i + 1] >= CONTACT_FORCE_N && d.force_n[i + 2] >= CONTACT_FORCE_N) {
+          if (best === null || d.timestamps_s[i] < best) best = d.timestamps_s[i];
+          break;
+        }
+      }
+    });
+    return best;
+  }, [paths.data]);
 
   // ---- model geometry in world coordinates + first-contact time per vertex ----
   const geom = useMemo(() => {
@@ -338,6 +352,9 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
                     <Icon name={playing ? 'pause' : 'play'} />
                   </button>
                   <button type="button" className="icon-btn" onClick={() => { setPlaying(false); seek(0); }} aria-label="Restart" title="Restart"><Icon name="restart" /></button>
+                  {firstPress !== null && firstPress > 1 && (
+                    <button type="button" className="icon-btn" onClick={() => seek(firstPress)} aria-label="Skip to the first press" title={`Skip the flat lead-in: first press at ${formatDuration(firstPress)}`}><Icon name="hand" /></button>
+                  )}
                   <SegmentedControl options={SPEEDS} value={speed} onChange={setSpeed} label="Playback speed" />
                   <input ref={scrubRef} className="scrub" type="range" min="0" max={duration} step="0.05" defaultValue="0" aria-label="Playback position" onInput={(e) => seek(Number(e.target.value))} />
                   <span className="clock tabular"><b ref={clockRef}>0:00</b> / {formatDuration(duration)}</span>
@@ -404,7 +421,7 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
                 </div>
               )}
               <div className="sc-media">
-                <VideoTile sessionId={sessionId} videoRef={videoRef} videoFile={videoFile} onVideoFile={setVideoFile} offset={videoOffset} onOffset={setVideoOffset} />
+                <VideoTile sessionId={sessionId} videoRef={videoRef} videoFile={videoFile} onVideoFile={setVideoFile} offset={videoOffset} onOffset={setVideoOffset} firstPress={firstPress} onSeek={(v) => { setPlaying(false); seek(v); }} />
                 <div className="sc-tile">
                   <h3>Pad {pad.data ? <span className="hint">live</span> : null}</h3>
                   {pad.data ? (
@@ -444,7 +461,7 @@ function clipLabel(v) {
  * with the sensors, so the mapping and the offset are set by eye and saved to
  * metadata.csv through PUT /sessions/{id}/video).
  */
-function VideoTile({ sessionId, videoRef, videoFile, onVideoFile, offset, onOffset }) {
+function VideoTile({ sessionId, videoRef, videoFile, onVideoFile, offset, onOffset, firstPress, onSeek }) {
   const clips = useAsync(() => listVideos().catch(() => ({ videos: [] })), [sessionId]);
   const [saveState, setSaveState] = useState('');
   const lastSaved = useRef(offset);
@@ -484,11 +501,26 @@ function VideoTile({ sessionId, videoRef, videoFile, onVideoFile, offset, onOffs
       </h3>
       {videoFile ? (
         <>
-          <video key={videoFile} ref={videoRef} className="sc-video-el" src={`${videoUrl(sessionId)}?v=${encodeURIComponent(videoFile)}`} crossOrigin="use-credentials" muted playsInline preload="metadata" />
-          <label className="sc-offset" title="Seconds added to the session clock to find the matching video frame. Scrub to the first press and adjust until the video shows it.">
+          <video key={videoFile} ref={videoRef} className="sc-video-el" src={`${videoUrl(sessionId)}?v=${encodeURIComponent(videoFile)}`} crossOrigin="use-credentials" muted playsInline preload="metadata" controls />
+          <label className="sc-offset" title="Seconds added to the session clock to find the matching video frame.">
             <span>offset</span>
             <input type="number" step="0.5" value={offset} onChange={(e) => onOffset(Number(e.target.value) || 0)} aria-label="video offset in seconds" />
             <span>s</span>
+            {firstPress !== null && (
+              <button
+                type="button"
+                className="btn small"
+                title={`Pause the player, scrub the video to the moment the examiner first presses, then click: the offset is set so that frame matches the first press in the data (${formatDuration(firstPress)}).`}
+                onClick={() => {
+                  const vid = videoRef.current;
+                  if (!vid) return;
+                  onOffset(Math.round((vid.currentTime - firstPress) * 2) / 2);
+                  onSeek(firstPress);
+                }}
+              >
+                Align first press
+              </button>
+            )}
           </label>
         </>
       ) : (
