@@ -1353,7 +1353,7 @@ dialog.upload::backdrop {
 }
 .sc-media {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr; /* video above pad: each gets the full width of the scorecard */
   gap: 10px;
 }
 .sc-tile {
@@ -1808,8 +1808,5 @@ ol.refs {
   }
   .meter {
     grid-template-columns: 90px 1fr 56px;
-  }
-  .sc-media {
-    grid-template-columns: 1fr;
   }
 }

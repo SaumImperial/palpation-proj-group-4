@@ -422,22 +422,24 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
               )}
               <div className="sc-media">
                 <VideoTile sessionId={sessionId} videoRef={videoRef} videoFile={videoFile} onVideoFile={setVideoFile} offset={videoOffset} onOffset={setVideoOffset} firstPress={firstPress} onSeek={(v) => { setPlaying(false); seek(v); }} />
-                <div className="sc-tile">
-                  <h3>Pad {pad.data ? <span className="hint">live</span> : null}</h3>
-                  {pad.data ? (
-                    <Plot
-                      data={[{ z: padFrameGrid(pad.data, 0), type: 'heatmap', colorscale: colorscale(t.ramp), zmin: 0, zmax: pad.data.vmax, zsmooth: 'best', showscale: false, hoverinfo: 'skip' }]}
-                      onInitialized={(_, gd) => { padGdRef.current = gd; }}
-                      onPurge={() => { padGdRef.current = null; }}
-                      layout={baseLayout(isDark, { height: 104, margin: { l: 0, r: 0, t: 0, b: 0 }, xaxis: { visible: false, constrain: 'domain' }, yaxis: { visible: false, autorange: 'reversed', scaleanchor: 'x', scaleratio: 1, constrain: 'domain' } })}
-                      config={{ displayModeBar: false, responsive: true, scrollZoom: false, staticPlot: true }}
-                      useResizeHandler
-                      style={{ width: '100%', height: 104 }}
-                    />
-                  ) : (
-                    <div className="sc-empty">{hasPad === false ? 'No pad in this recording' : 'Pad frames not available'}</div>
-                  )}
-                </div>
+                {hasPad !== false && (
+                  <div className="sc-tile">
+                    <h3>Pad {pad.data ? <span className="hint">live</span> : null}</h3>
+                    {pad.data ? (
+                      <Plot
+                        data={[{ z: padFrameGrid(pad.data, 0), type: 'heatmap', colorscale: colorscale(t.ramp), zmin: 0, zmax: pad.data.vmax, zsmooth: 'best', showscale: false, hoverinfo: 'skip' }]}
+                        onInitialized={(_, gd) => { padGdRef.current = gd; }}
+                        onPurge={() => { padGdRef.current = null; }}
+                        layout={baseLayout(isDark, { height: 200, margin: { l: 0, r: 0, t: 0, b: 0 }, xaxis: { visible: false, constrain: 'domain' }, yaxis: { visible: false, autorange: 'reversed', scaleanchor: 'x', scaleratio: 1, constrain: 'domain' } })}
+                        config={{ displayModeBar: false, responsive: true, scrollZoom: false, staticPlot: true }}
+                        useResizeHandler
+                        style={{ width: '100%', height: 200 }}
+                      />
+                    ) : (
+                      <div className="sc-empty">{hasPad === false ? 'No pad in this recording' : 'Pad frames not available'}</div>
+                    )}
+                  </div>
+                )}
               </div>
             </aside>
           </div>
