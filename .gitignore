@@ -7,6 +7,7 @@ data/metadata.csv
 data/videos/
 data/model/
 data/login-local.txt
+data/.session_secret
 *.zip
 
 # ---- Python ----

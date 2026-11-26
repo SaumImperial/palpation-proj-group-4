@@ -4,9 +4,10 @@ Why this and not a framework: the tool runs on a lab machine or a laptop for
 a handful of named people; it needs to keep participant data off anyone who
 merely finds the port, not to federate identities. Passwords are stored as
 salted PBKDF2-SHA256 hashes (``scripts/add_user.py``), sessions are an
-HMAC-signed ``user|expiry`` token in a cookie. Set ``PALPATION_SECRET`` so
-sessions survive a backend restart; otherwise a random per-process key is
-used and everyone has to log in again after a restart.
+HMAC-signed ``user|expiry`` token in a cookie. The signing key is
+``PALPATION_SECRET`` when set; otherwise a random key generated once and kept
+in the gitignored ``data/.session_secret`` so sessions survive the backend's
+restarts (the dev server reloads on every code change).
 
 Auth is required when a users file exists (or ``PALPATION_AUTH=1``). A fresh
 clone with no users file stays open, and ``/health`` says so.
@@ -31,12 +32,27 @@ COOKIE = "palpation_session"
 SESSION_SECONDS = 12 * 3600
 PBKDF2_ITERATIONS = 200_000
 
-_process_secret = secrets.token_bytes(32)
+_process_secret: bytes | None = None
 
 
 def _secret() -> bytes:
+    global _process_secret
     env = os.environ.get("PALPATION_SECRET")
-    return env.encode() if env else _process_secret
+    if env:
+        return env.encode()
+    if _process_secret is None:
+        path = config.data_dir() / ".session_secret"
+        try:
+            if path.is_file():
+                _process_secret = bytes.fromhex(path.read_text().strip())
+            else:
+                _process_secret = secrets.token_bytes(32)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(_process_secret.hex())
+                path.chmod(0o600)
+        except (OSError, ValueError):
+            _process_secret = _process_secret or secrets.token_bytes(32)
+    return _process_secret
 
 
 def auth_required() -> bool:
@@ -82,7 +98,10 @@ def read_token(token: str | None, now: float | None = None) -> str | None:
         return None
     try:
         raw = base64.urlsafe_b64decode(token.encode())
-        payload, sig = raw.rsplit(b".", 1)
+        # the signature is the last 32 bytes (it may itself contain a '.'), then the '.' separator
+        payload, sig = raw[:-33], raw[-32:]
+        if len(raw) < 34 or raw[-33:-32] != b".":
+            return None
         if not hmac.compare_digest(hmac.new(_secret(), payload, hashlib.sha256).digest(), sig):
             return None
         username, expiry = payload.decode().split("|")
