@@ -884,6 +884,7 @@ dialog.upload::backdrop {
   white-space: nowrap;
 }
 .stage-overlay {
+  z-index: 10; /* above the viewer's HTML labels (zIndexRange 5) */
   position: absolute;
   inset: 0;
   pointer-events: none;

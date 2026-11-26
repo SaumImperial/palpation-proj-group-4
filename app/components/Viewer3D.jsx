@@ -358,10 +358,10 @@ function OrientationLabels({ frame }) {
   const { center, radius, floorY } = frame;
   return (
     <>
-      <Html position={[center.x - radius * 0.92, floorY + 2, center.z]} center style={{ pointerEvents: 'none' }}>
+      <Html position={[center.x - radius * 0.92, floorY + 2, center.z]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
         <span className="viewer-label">head</span>
       </Html>
-      <Html position={[center.x + radius * 0.92, floorY + 2, center.z]} center style={{ pointerEvents: 'none' }}>
+      <Html position={[center.x + radius * 1.02, floorY + 2, center.z + radius * 0.22]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
         <span className="viewer-label">feet</span>
       </Html>
     </>
@@ -375,7 +375,7 @@ function Navel({ position }) {
         <ringGeometry args={[4, 6, 32]} />
         <meshBasicMaterial color="#dfe7f0" transparent opacity={0.9} side={THREE.DoubleSide} />
       </mesh>
-      <Html position={[0, 0, 10]} center style={{ pointerEvents: 'none' }}>
+      <Html position={[0, 0, -26]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
         <span className="viewer-label">navel</span>
       </Html>
     </group>

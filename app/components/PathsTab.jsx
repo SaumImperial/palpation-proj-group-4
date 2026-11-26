@@ -294,7 +294,7 @@ function DirectionRose({ stats, isDark }) {
           },
         ]}
         layout={{
-          ...baseLayout(isDark, { height: 260, margin: { l: 24, r: 24, t: 18, b: 18 }, showlegend: false }),
+          ...baseLayout(isDark, { height: 320, margin: { l: 40, r: 40, t: 44, b: 44 }, showlegend: false }),
           polar: {
             bgcolor: 'rgba(0,0,0,0)',
             angularaxis: { direction: 'clockwise', rotation: 0, tickvals: HEADING_TICKS.tickvals, ticktext: HEADING_TICKS.ticktext, tickfont: { size: 14, color: t.textSecondary }, gridcolor: t.grid, linecolor: t.axis },
@@ -303,7 +303,7 @@ function DirectionRose({ stats, isDark }) {
         }}
         config={{ displayModeBar: false, responsive: true, scrollZoom: false }}
         useResizeHandler
-        style={{ width: '100%', height: 260 }}
+        style={{ width: '100%', height: 320 }}
       />
       <p className="hint method">
         Mean direction {formatNumber(h.mean_direction_deg, 0)}° (R = {formatNumber(h.resultant_length, 2)}); 16 bins on the arc-length resampled track so dwell does not count as direction.

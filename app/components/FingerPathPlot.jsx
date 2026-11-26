@@ -143,17 +143,17 @@ export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
             <Plot
               data={traces}
               layout={baseLayout(isDark, {
-                height: 420,
-                margin: { l: 56, r: 16, t: 8, b: 44 },
+                height: 480,
+                margin: { l: 56, r: 16, t: 84, b: 44 },
                 showlegend: true,
-                legend: { orientation: 'h', x: 0, y: 1.08, font: { color: t.textSecondary, size: 14 }, bgcolor: 'rgba(0,0,0,0)' },
+                legend: { orientation: 'h', x: 0, y: 1.02, yanchor: 'bottom', font: { color: t.textSecondary, size: 14 }, bgcolor: 'rgba(0,0,0,0)' },
                 hovermode: 'closest',
                 xaxis: { title: { text: 'z, across the body (mm)' }, zeroline: false, constrain: 'domain' },
                 yaxis: { title: { text: 'x, head to feet (mm)' }, autorange: 'reversed', zeroline: false, scaleanchor: 'x', scaleratio: 1, constrain: 'domain' },
               })}
               config={{ displayModeBar: false, responsive: true }}
               useResizeHandler
-              style={{ width: '100%', height: 420 }}
+              style={{ width: '100%', height: 480 }}
             />
           </div>
         )}
