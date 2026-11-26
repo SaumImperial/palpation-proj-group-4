@@ -6,6 +6,7 @@ from __future__ import annotations
 import csv
 import json
 import shutil
+import threading
 from datetime import date as _date
 from functools import lru_cache
 from pathlib import Path
@@ -29,22 +30,65 @@ def _stamp(session_id: str) -> float:
     return pq.stat().st_mtime if pq.is_file() else -1.0
 
 
-_features_cache: dict[str, object] = {"stamp": None, "rows": None}
+_derived_cache: dict[str, tuple[tuple, object]] = {}
+_derived_locks: dict[str, threading.Lock] = {}
+_locks_guard = threading.Lock()
+
+
+def _data_stamp() -> tuple:
+    paths = [config.metadata_csv(), config.model_mesh_json(), config.session_offsets_json(), config.lumps_csv()]
+    return tuple(p.stat().st_mtime if p.is_file() else -1 for p in paths) + tuple(
+        sorted(p.stat().st_mtime for p in config.processed_dir().glob("*.parquet")) if config.processed_dir().is_dir() else ()
+    )
+
+
+def cached(name: str, compute, persist: bool = False):
+    """``compute()`` once per data state (processed cache, metadata, model, lumps), then from memory.
+
+    Concurrent callers wait for the first computation instead of repeating
+    it. With ``persist`` the JSON-serialisable result is also written to
+    ``data/processed/derived_<name>.json`` with its stamp, so a server
+    restart does not recompute it (useful for the slow ML analysis).
+    """
+    stamp = _data_stamp()
+    hit = _derived_cache.get(name)
+    if hit is not None and hit[0] == stamp:
+        return hit[1]
+    with _locks_guard:
+        lock = _derived_locks.setdefault(name, threading.Lock())
+    with lock:
+        hit = _derived_cache.get(name)
+        if hit is not None and hit[0] == stamp:
+            return hit[1]
+        path = config.processed_dir() / f"derived_{name}.json"
+        if persist and path.is_file():
+            try:
+                blob = json.loads(path.read_text())
+                if tuple(tuple(x) if isinstance(x, list) else x for x in blob.get("stamp", [])) == _flat(stamp):
+                    _derived_cache[name] = (stamp, blob["value"])
+                    return blob["value"]
+            except (OSError, ValueError, KeyError):
+                pass
+        value = compute()
+        _derived_cache[name] = (stamp, value)
+        if persist:
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps({"stamp": list(_flat(stamp)), "value": value}))
+            except (OSError, TypeError):
+                pass
+        return value
+
+
+def _flat(stamp: tuple) -> tuple:
+    return tuple(float(x) for x in stamp)
 
 
 def features_table(compute_row) -> list[dict]:
     """Per-session feature rows for every ingested session, cached until the
-    processed cache, metadata, model or lumps change. ``compute_row(entry)``
-    builds one row (routes supply it so the pipeline stays in one place)."""
-    paths = [config.metadata_csv(), config.model_mesh_json(), config.session_offsets_json(), config.lumps_csv()]
-    stamp = tuple(p.stat().st_mtime if p.is_file() else -1 for p in paths) + tuple(
-        sorted(p.stat().st_mtime for p in config.processed_dir().glob("*.parquet")) if config.processed_dir().is_dir() else ()
-    )
-    if _features_cache["stamp"] == stamp and _features_cache["rows"] is not None:
-        return _features_cache["rows"]  # type: ignore[return-value]
-    rows = [compute_row(e) for e in list_sessions() if e["ingested"]]
-    _features_cache.update(stamp=stamp, rows=rows)
-    return rows
+    data change. ``compute_row(entry)`` builds one row (routes supply it so
+    the pipeline stays in one place)."""
+    return cached("features", lambda: [compute_row(e) for e in list_sessions() if e["ingested"]])
 
 
 def model_offset(session_id: str) -> tuple[float, float, float] | None:

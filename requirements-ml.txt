@@ -1,0 +1,3 @@
+-r requirements.txt
+# Optional: the convolutional autoencoder for motion motifs (api/ml.py). Without it PCA is used.
+torch>=2.2

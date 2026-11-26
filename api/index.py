@@ -12,11 +12,14 @@ http://localhost:3000/docs (or http://localhost:8000/api/py/docs directly).
 
 from __future__ import annotations
 
+import os
+import threading
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
-from .routes import public, router
+from .routes import public, router, warm_up
 
 API_PREFIX = "/api/py"
 BASE_URL = f"http://testserver{API_PREFIX}"  # for TestClient(app, base_url=...)
@@ -39,3 +42,11 @@ app.add_middleware(
 
 app.include_router(public, prefix=API_PREFIX)
 app.include_router(router, prefix=API_PREFIX)
+
+
+@app.on_event("startup")
+def _warm_up() -> None:
+    """Start the slow cross-session ML analysis in the background so the first
+    visit to a Paths tab does not wait for it (skipped in tests and fake mode)."""
+    if os.environ.get("PALPATION_WARM_UP", "1") == "1" and not config.fake_mode_enabled():
+        threading.Thread(target=warm_up, name="similarity-warm-up", daemon=True).start()

@@ -157,3 +157,38 @@ def test_features_and_groups(fake_client):
 
 def test_fake_ids_are_stable():
     assert fake.fake_ids()[0] == "FAKE-001" and fake.fake_ids()[-1] == "FAKE-014"
+
+
+def test_patterns_endpoint(fake_client):
+    r = fake_client.get("/sessions/FAKE-004/patterns")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["session_id"] == "FAKE-004" and body["source"] in ("contact", "motion")
+    assert [p["name"] for p in body["phases"]] == ["early", "middle", "late"]
+    tm = body["transitions"]
+    assert len(tm["regions"]) == 11 and len(tm["counts"]) == 11 and 0 <= tm["transition_entropy_norm"] <= 1
+    assert body["overall"]["pattern"]["label"] in ("strip", "circular", "radial", "mixed", "too short")
+    assert "saslow2004" in body["references"]
+    assert fake_client.get("/sessions/NOPE/patterns").status_code == 404
+
+
+def test_path_images_endpoint(fake_client):
+    r = fake_client.get("/sessions/FAKE-004/path_images", params={"size": 32})
+    assert r.status_code == 200
+    body = r.json()
+    assert set(body["views"]) == {"top", "front", "side"} and body["size"] == 32
+    import base64
+
+    assert base64.b64decode(body["views"]["top"])[:4] == b"\x89PNG"
+
+
+def test_similarity_endpoint(fake_client):
+    r = fake_client.get("/analysis/similarity")
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body["session_ids"]) == 14
+    assert set(body["methods"]) == {"motif", "shape", "path", "sequence"}
+    d = body["methods"]["path"]["distances"]
+    assert len(d) == 14 and all(len(row) == 14 for row in d)
+    assert body["motifs"]["embedding"]["method"] == "pca"
+    assert set(body["motifs"]["histograms"]) == set(body["session_ids"])

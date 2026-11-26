@@ -346,3 +346,57 @@ def report(session_id: str) -> SummaryReport:
         lump_contacts=contacts,
         pressure=pressure,
     )
+
+
+# ---------------------------------------------------------------------------
+# Pattern analysis and path ML run the real module C code on the fake paths.
+# ---------------------------------------------------------------------------
+
+from . import ml as _ml  # noqa: E402
+from . import patterns as _patterns  # noqa: E402
+from .schemas import PathImagesResponse, PatternsResponse, SimilarityResponse  # noqa: E402
+
+_FAKE_CENTRES = {"neg_z": np.array([0.0, 120.0, -110.0]), "pos_z": np.array([0.0, 120.0, 110.0])}  # the two bumps of fake.mesh()
+
+
+def _tracking_arrays(session_id: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[dict]]:
+    paths = [finger_path(session_id, f) for f in ("left", "right")]
+    t = np.asarray(paths[0].timestamps_s)
+    positions = np.stack([np.stack([p.x_mm, p.y_mm, p.z_mm], axis=1) for p in paths], axis=1)
+    forces = np.stack([np.asarray(p.force_n) for p in paths], axis=1)
+    sts = [s.model_dump() for s in sites(session_id, "both").sites]
+    return t, positions, forces, sts
+
+
+def patterns_response(session_id: str) -> PatternsResponse:
+    t, positions, forces, sts = _tracking_arrays(session_id)
+    out = _patterns.analyse(timestamps=t, positions=positions, forces=forces, sites=sts, centres=_FAKE_CENTRES)
+    out["notes"].insert(0, "synthetic session (FAKE_DATA=1): a random walk, so no real pattern is expected")
+    return PatternsResponse(session_id=session_id, **out)
+
+
+def path_images_response(session_id: str, size: int) -> PathImagesResponse:
+    t, positions, forces, _ = _tracking_arrays(session_id)
+    images, source = _patterns.trajectory_images(positions, forces, t, _FAKE_CENTRES, size)
+    return PathImagesResponse(
+        session_id=session_id, source=source, size=size,
+        views={k: _patterns.png_b64(v) for k, v in images.items()},
+        bounds_mm={k: [list(a) for a in v] for k, v in _patterns.VIEW_BOUNDS.items()},
+    )
+
+
+_similarity_cache: dict[str, SimilarityResponse] = {}
+
+
+def similarity_response() -> SimilarityResponse:
+    """Cross-session analysis of the 14 fake sessions (PCA embedding, computed once per process)."""
+    if "fake" not in _similarity_cache:
+        inputs = []
+        for sid in fake_ids():
+            t, positions, forces, sts = _tracking_arrays(sid)
+            pat = _patterns.analyse(timestamps=t, positions=positions, forces=forces, sites=sts, centres=_FAKE_CENTRES)
+            inputs.append({"session_id": sid, "timestamps": t, "positions": positions, "forces": forces, "centres": _FAKE_CENTRES, "region_string": pat["region_string"]})
+        out = _ml.analyse_sessions(inputs, allow_cae=False)
+        out["notes"].insert(0, "synthetic sessions (FAKE_DATA=1); PCA embedding instead of the autoencoder")
+        _similarity_cache["fake"] = SimilarityResponse(**out)
+    return _similarity_cache["fake"]

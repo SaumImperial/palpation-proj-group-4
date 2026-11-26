@@ -370,3 +370,161 @@ class HealthResponse(BaseModel):
     status: Literal["ok"]
     fake_data: bool
     auth_required: bool = False
+
+
+# ---------------------------------------------------------------------------
+# Search-pattern analysis (api/patterns.py) and path machine learning (api/ml.py)
+# ---------------------------------------------------------------------------
+
+
+class HeadingStats(BaseModel):
+    """Circular statistics of the fingertip heading in the top view (0 deg = +z, 90 deg = towards the feet)."""
+
+    n_steps: int = Field(ge=0)
+    path_length_mm: float = Field(ge=0)
+    bin_edges_deg: list[float]
+    rose_counts: list[int]
+    rose_share: list[float]
+    mean_direction_deg: float
+    resultant_length: float = Field(ge=0, le=1)
+    mean_axis_deg: float
+    axial_resultant_length: float = Field(ge=0, le=1)
+    head_feet_share: float = Field(ge=0, le=1)
+    across_share: float = Field(ge=0, le=1)
+    reversals: int = Field(ge=0)
+    reversals_per_100mm: float = Field(ge=0)
+    tortuosity: float = Field(ge=0, description="raw over smoothed path length: local circling at each site")
+    radial_share: float | None = Field(default=None, ge=0, le=1)
+    tangential_share: float | None = Field(default=None, ge=0, le=1)
+    rotation_consistency: float | None = Field(default=None, ge=0, le=1)
+    rotation_sense: str | None = None
+    mean_radius_mm: float | None = None
+
+
+class PatternScores(BaseModel):
+    strip: float = Field(ge=0)
+    circular: float = Field(ge=0)
+    radial: float = Field(ge=0)
+    label: str = Field(description="strip | circular | radial | mixed | too short")
+    confidence: float = Field(ge=0)
+
+
+class SequenceSummary(BaseModel):
+    n_visits: int = Field(ge=0)
+    n_regions_visited: int = Field(ge=0)
+    first_visit_order: list[str]
+    revisits: int = Field(ge=0)
+    dwell_s: dict[str, float]
+    string: str
+
+
+class PartStats(BaseModel):
+    """One part of the examination (whole, a breast, an episode or a phase)."""
+
+    index: int | None = None
+    name: str | None = None
+    t_start: float = Field(ge=0)
+    t_end: float = Field(ge=0)
+    active_s: float = Field(ge=0)
+    breast: str | None = None
+    breast_share: float = Field(ge=0, le=1)
+    n_sites: int = Field(ge=0)
+    mean_force_n: float = Field(ge=0)
+    peak_force_n: float = Field(ge=0)
+    path_length_mm: float = Field(ge=0)
+    speed_mm_s: float = Field(ge=0)
+    heading: HeadingStats
+    pattern: PatternScores
+    sequence: SequenceSummary
+
+
+class RegionVisit(BaseModel):
+    region: str
+    t_start: float = Field(ge=0)
+    t_end: float = Field(ge=0)
+    n: int = Field(ge=1)
+
+
+class TransitionMatrix(BaseModel):
+    regions: list[str]
+    counts: list[list[int]]
+    probabilities: list[list[float]]
+    n_transitions: int = Field(ge=0)
+    transition_entropy_bits: float = Field(ge=0)
+    stationary_entropy_bits: float = Field(ge=0)
+    transition_entropy_norm: float = Field(ge=0, le=1)
+    stationary_entropy_norm: float = Field(ge=0, le=1)
+
+
+class PatternsResponse(BaseModel):
+    """GET /sessions/{id}/patterns: the search pattern of one examination, part by part."""
+
+    session_id: str
+    source: Literal["contact", "motion"] = Field(description="frames the analysis is built on")
+    n_active_frames: int = Field(ge=0)
+    active_share: float = Field(ge=0, le=1)
+    overall: PartStats | dict
+    per_breast: dict[str, PartStats]
+    episodes: list[PartStats]
+    phases: list[PartStats]
+    visits: list[RegionVisit]
+    region_string: str
+    transitions: TransitionMatrix
+    notes: list[str]
+    references: dict[str, str]
+
+
+class PathImagesResponse(BaseModel):
+    """GET /sessions/{id}/path_images: the trajectory drawn in three orthographic views (PNG, base64)."""
+
+    session_id: str
+    source: Literal["contact", "motion"]
+    size: int = Field(gt=0)
+    views: dict[str, str] = Field(description="view name -> base64 PNG (8-bit grey)")
+    bounds_mm: dict[str, list[list[float | str]]] = Field(description="view -> [[axis, low, high], [axis, low, high]]")
+
+
+class MotifRepresentative(BaseModel):
+    session_id: str
+    t_start: float = Field(ge=0)
+    t_end: float = Field(ge=0)
+    views: dict[str, str]
+
+
+class MotifWindow(BaseModel):
+    t_start: float = Field(ge=0)
+    t_end: float = Field(ge=0)
+    cluster: int = Field(ge=0)
+
+
+class Motifs(BaseModel):
+    n_windows: int = Field(ge=0)
+    window_s: float
+    stride: float
+    image_size: int
+    embedding: dict
+    clustering: dict
+    k: int = Field(ge=1)
+    cluster_sizes: list[int]
+    representatives: list[MotifRepresentative | None]
+    timelines: dict[str, list[MotifWindow]]
+    histograms: dict[str, list[float]]
+
+
+class SimilarityMethod(BaseModel):
+    description: str
+    distances: list[list[float]]
+    clusters: dict[str, int]
+    clustering: dict
+    map: dict[str, list[float]]
+    nearest: dict[str, list[dict]]
+
+
+class SimilarityResponse(BaseModel):
+    """GET /analysis/similarity: motion motifs and session-to-session distances (four methods)."""
+
+    session_ids: list[str]
+    motifs: Motifs
+    methods: dict[str, SimilarityMethod]
+    notes: list[str]
+    references: dict[str, str]

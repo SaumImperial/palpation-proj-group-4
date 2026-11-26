@@ -1,4 +1,8 @@
+import os
+
 import pytest
+
+os.environ.setdefault("PALPATION_WARM_UP", "0")  # no background ML thread in tests
 from fastapi.testclient import TestClient
 
 from api.index import BASE_URL, app

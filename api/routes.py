@@ -23,7 +23,7 @@ from .data.models import NAVEL_MM, LayoutV1
 from . import analysis
 from .data import io as data_io
 from . import processing as baseline
-from . import auth, fake, schemas, store
+from . import auth, fake, ml, patterns, schemas, store
 
 public = APIRouter()
 router = APIRouter(dependencies=[Depends(auth.require_user)])
@@ -303,19 +303,36 @@ def get_model_mesh() -> schemas.MeshResponse:
     return schemas.MeshResponse(**payload, navel_mm=NAVEL_MM)
 
 
+def _model_arrays(session_id: str) -> tuple[np.ndarray | None, np.ndarray | None]:
+    """Model vertices (shifted by the session's fitted offset) and breast-region flags, or Nones."""
+    mesh_path = config.model_mesh_json()
+    if not mesh_path.is_file():
+        return None, None
+    payload = json.loads(mesh_path.read_text())
+    if not payload.get("breast_region"):
+        return None, None
+    offset = np.asarray(store.model_offset(session_id) or (0.0, 0.0, 0.0))
+    return np.asarray(payload["vertices"], dtype=float) + offset, np.asarray(payload["breast_region"], dtype=bool)
+
+
+def _tracking_arrays(session_id: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[dict], dict | None]:
+    """Timestamps, cleaned positions ``[n, 2, 3]``, forces ``[n, 2]``, sites and breast centres of a real session."""
+    session = store.load_session(session_id)
+    if session.finger_positions is None:
+        raise HTTPException(status_code=404, detail=f"session {session_id} has no finger tracking")
+    forces = np.stack([baseline.finger_force(session, f) for f in range(2)], axis=1)
+    positions = np.stack([baseline.clean_positions(session, f)[0] for f in range(2)], axis=1)
+    sites = sorted((dict(x, finger="left" if f == 0 else "right") for f in (0, 1) for x in baseline.palpation_sites(session, f)), key=lambda d: d["t_start"])
+    centres = analysis.breast_centres(*_model_arrays(session_id))
+    return session.timestamps, positions, forces, sites, centres
+
+
 def _real_report(session_id: str) -> dict:
     session = store.load_session(session_id)
     if session.finger_positions is None:
         raise HTTPException(status_code=404, detail=f"session {session_id} has no finger tracking")
     forces = np.stack([baseline.finger_force(session, f) for f in range(2)], axis=1)
-    mesh_vertices = breast_region = None
-    mesh_path = config.model_mesh_json()
-    if mesh_path.is_file():
-        payload = json.loads(mesh_path.read_text())
-        if payload.get("breast_region"):
-            offset = np.asarray(store.model_offset(session_id) or (0.0, 0.0, 0.0))
-            mesh_vertices = np.asarray(payload["vertices"], dtype=float) + offset
-            breast_region = np.asarray(payload["breast_region"], dtype=bool)
+    mesh_vertices, breast_region = _model_arrays(session_id)
     positions = np.stack([baseline.clean_positions(session, f)[0] for f in range(2)], axis=1)
     return analysis.session_report(
         session_id,
@@ -377,3 +394,58 @@ def get_report(session_id: str) -> schemas.SummaryReport:
         _check_fake_id(session_id)
         return fake.report(session_id)
     return schemas.SummaryReport(**_real_report(session_id))
+
+
+@router.get("/sessions/{session_id}/patterns", response_model=schemas.PatternsResponse)
+def get_patterns(session_id: str) -> schemas.PatternsResponse:
+    """Search-pattern analysis: regions visited, directions, episodes and phases (module C)."""
+    if _fake():
+        _check_fake_id(session_id)
+        return fake.patterns_response(session_id)
+    t, positions, forces, sites, centres = _tracking_arrays(session_id)
+    return schemas.PatternsResponse(session_id=session_id, **patterns.analyse(timestamps=t, positions=positions, forces=forces, sites=sites, centres=centres))
+
+
+@router.get("/sessions/{session_id}/path_images", response_model=schemas.PathImagesResponse)
+def get_path_images(session_id: str, size: int = Query(patterns.IMAGE_SIZE, ge=16, le=256)) -> schemas.PathImagesResponse:
+    """The examination's trajectory as three orthographic images at a fixed scale (module C)."""
+    if _fake():
+        _check_fake_id(session_id)
+        return fake.path_images_response(session_id, size)
+    t, positions, forces, _sites, centres = _tracking_arrays(session_id)
+    images, source = patterns.trajectory_images(positions, forces, t, centres, size)
+    return schemas.PathImagesResponse(
+        session_id=session_id, source=source, size=size,
+        views={k: patterns.png_b64(v) for k, v in images.items()},
+        bounds_mm={k: [list(a) for a in v] for k, v in patterns.VIEW_BOUNDS.items()},
+    )
+
+
+def warm_up() -> None:
+    """Compute the slow cross-session analysis in the background at start-up (real mode only)."""
+    if _fake():
+        return
+    try:
+        store.cached("similarity", _real_similarity, persist=True)
+    except Exception:  # noqa: BLE001 - a missing data dir is fine at start-up
+        pass
+
+
+def _real_similarity() -> dict:
+    inputs = []
+    for e in store.list_sessions():
+        if not e["ingested"]:
+            continue
+        sid = e["session_id"]
+        t, positions, forces, sites, centres = _tracking_arrays(sid)
+        pat = patterns.analyse(timestamps=t, positions=positions, forces=forces, sites=sites, centres=centres)
+        inputs.append({"session_id": sid, "timestamps": t, "positions": positions, "forces": forces, "centres": centres, "region_string": pat["region_string"]})
+    return ml.analyse_sessions(inputs)
+
+
+@router.get("/analysis/similarity", response_model=schemas.SimilarityResponse)
+def get_similarity() -> schemas.SimilarityResponse:
+    """Motion motifs (windows -> images -> autoencoder -> k-means) and four session-to-session distances (module C)."""
+    if _fake():
+        return fake.similarity_response()
+    return schemas.SimilarityResponse(**store.cached("similarity", _real_similarity, persist=True))
