@@ -74,7 +74,7 @@ body,
 body {
   margin: 0;
   font-family: var(--font);
-  font-size: 13.5px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--text);
   background: var(--page);
@@ -92,10 +92,10 @@ h1 {
   letter-spacing: -0.02em;
 }
 h2 {
-  font-size: 14px;
+  font-size: 15px;
 }
 h3 {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
@@ -122,11 +122,11 @@ a {
 }
 .hint {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
 }
 .eyebrow {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -201,7 +201,7 @@ a {
   border-radius: 6px;
   background: var(--text);
   color: var(--page);
-  font-size: 12px;
+  font-size: 14px;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
@@ -253,7 +253,7 @@ a {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 14px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -298,7 +298,7 @@ a {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-2);
-  font-size: 12px;
+  font-size: 14px;
   white-space: nowrap;
 }
 .mchip svg {
@@ -329,7 +329,7 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-2);
 }
 .live-pill::before {
@@ -378,7 +378,7 @@ a {
   white-space: nowrap;
 }
 .session-table th {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -406,11 +406,11 @@ a {
 }
 .session-table td .sub {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 .badge {
   display: inline-block;
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1;
   padding: 4px 7px;
   border-radius: 999px;
@@ -451,7 +451,7 @@ a {
   gap: 8px;
 }
 .card-head .hint {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--muted);
 }
@@ -472,7 +472,7 @@ a {
   gap: 10px;
 }
 .details-head h2 {
-  font-size: 11px;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--muted);
@@ -520,13 +520,13 @@ a {
   font-variant-numeric: tabular-nums;
 }
 .tile .u {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--muted);
   margin-left: 3px;
 }
 .tile .k {
-  font-size: 11.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -538,7 +538,7 @@ a {
 }
 .meter {
   display: grid;
-  grid-template-columns: 112px 1fr 64px;
+  grid-template-columns: 150px 1fr 72px;
   align-items: center;
   gap: 10px;
 }
@@ -547,7 +547,7 @@ a {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 12.5px;
+  font-size: 15px;
 }
 .meter .track {
   height: 6px;
@@ -565,7 +565,7 @@ a {
   font-variant-numeric: tabular-nums;
 }
 .meter .sub {
-  font-size: 11px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -573,7 +573,7 @@ a {
 table.data {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 15px;
 }
 table.data th,
 table.data td {
@@ -584,7 +584,7 @@ table.data td {
 table.data th {
   font-weight: 600;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 14px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -605,7 +605,7 @@ table.data.compare th {
 }
 table.data.compare .sub {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 14px;
 }
 table.data tr.clickable {
   cursor: pointer;
@@ -637,7 +637,7 @@ table.data tr.clickable:hover td {
   border-radius: 5px;
   color: var(--text-2);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 14px;
   white-space: nowrap;
 }
 .segmented button:disabled {
@@ -681,7 +681,7 @@ table.data tr.clickable:hover td {
 .btn.small {
   height: 26px;
   padding: 0 9px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .btn.ghost {
   background: transparent;
@@ -756,7 +756,7 @@ table.data tr.clickable:hover td {
 }
 .banner code,
 .hint code {
-  font-size: 11.5px;
+  font-size: 14px;
   padding: 1px 5px;
   border-radius: 4px;
   background: var(--surface-2);
@@ -792,7 +792,7 @@ dialog.upload::backdrop {
   gap: 4px;
 }
 .field label {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-2);
 }
 .field input,
@@ -827,7 +827,7 @@ dialog.upload::backdrop {
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
-  font-size: 13px;
+  font-size: 15px;
 }
 .result.ok {
   border-left: 3px solid var(--good);
@@ -877,7 +877,7 @@ dialog.upload::backdrop {
   touch-action: none;
 }
 .viewer-label {
-  font-size: 10.5px;
+  font-size: 14px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -921,7 +921,7 @@ dialog.upload::backdrop {
   backdrop-filter: blur(10px) saturate(1.2);
   -webkit-backdrop-filter: blur(10px) saturate(1.2);
   border: 1px solid var(--border);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--text);
   max-width: calc(100% - 28px);
@@ -954,7 +954,7 @@ dialog.upload::backdrop {
 }
 @media (max-width: 700px) {
   .stage-bl {
-    font-size: 12px;
+    font-size: 14px;
     padding: 8px 10px;
     gap: 4px 12px;
   }
@@ -985,7 +985,7 @@ dialog.upload::backdrop {
   backdrop-filter: blur(10px);
   color: var(--text-2);
   cursor: pointer;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1;
 }
 .icon-btn svg {
@@ -1003,7 +1003,7 @@ dialog.upload::backdrop {
   list-style: none;
   cursor: pointer;
   user-select: none;
-  font-size: 12.5px;
+  font-size: 15px;
   color: var(--text-2);
   padding: 0.33rem 0.75rem;
   display: inline-flex;
@@ -1036,7 +1036,7 @@ dialog.upload::backdrop {
 }
 .menu-panel .group {
   padding: 0.35rem 0.4rem 0.2rem;
-  font-size: 10.5px;
+  font-size: 14px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1046,7 +1046,7 @@ dialog.upload::backdrop {
   grid-template-columns: 1fr auto;
   gap: 0.5rem;
   align-items: center;
-  font-size: 12.5px;
+  font-size: 15px;
   color: var(--text-2);
   padding: 0.2rem 0.4rem;
 }
@@ -1056,7 +1056,7 @@ dialog.upload::backdrop {
   gap: 8px;
   padding: 0.3rem 0.4rem;
   border-radius: 5px;
-  font-size: 12.5px;
+  font-size: 15px;
   color: var(--text-2);
   cursor: pointer;
 }
@@ -1093,7 +1093,7 @@ dialog.upload::backdrop {
   height: 4px;
 }
 .transport .clock {
-  font-size: 12.5px;
+  font-size: 15px;
   color: var(--text-2);
   white-space: nowrap;
   min-width: 9ch;
@@ -1143,7 +1143,7 @@ dialog.upload::backdrop {
 .timeline-legend {
   display: grid;
   gap: 4px;
-  font-size: 11px;
+  font-size: 14px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -1202,13 +1202,13 @@ dialog.upload::backdrop {
 }
 .sc-force .k {
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .band-chip {
   display: inline-block;
   font-style: normal;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.02em;
   padding: 3px 9px;
@@ -1249,21 +1249,21 @@ dialog.upload::backdrop {
   line-height: 1;
 }
 .ring .val .u {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   font-weight: 500;
 }
 .ring .k {
   position: absolute;
   top: calc(100% + 4px);
-  font-size: 11px;
+  font-size: 14px;
   color: var(--muted);
   white-space: nowrap;
 }
 .sc-fingers {
   display: flex;
   gap: 16px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-2);
   margin-top: 14px;
 }
@@ -1301,13 +1301,13 @@ dialog.upload::backdrop {
   line-height: 1;
 }
 .sc-row .n .u {
-  font-size: 12.5px;
+  font-size: 15px;
   color: var(--muted);
   margin-left: 3px;
   font-weight: 500;
 }
 .sc-row .k {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 .sc-block {
@@ -1336,7 +1336,7 @@ dialog.upload::backdrop {
   display: flex;
   gap: 0.9rem;
   flex-wrap: wrap;
-  font-size: 11.5px;
+  font-size: 14px;
   color: var(--text-2);
 }
 .share-legend span i {
@@ -1371,7 +1371,7 @@ dialog.upload::backdrop {
   align-items: baseline;
 }
 .sc-tile .hint {
-  font-size: 11px;
+  font-size: 14px;
 }
 .sc-tile .js-plotly-plot {
   border-radius: 4px;
@@ -1392,7 +1392,7 @@ dialog.upload::backdrop {
   border-radius: 4px;
   border: 1px dashed var(--border-strong);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 14px;
   text-align: center;
   padding: 8px;
 }
@@ -1401,13 +1401,13 @@ dialog.upload::backdrop {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.4rem;
-  font-size: 11.5px;
+  font-size: 14px;
   color: var(--text-2);
 }
 .sc-clip {
   width: 100%;
   font: inherit;
-  font-size: 11.5px;
+  font-size: 14px;
   padding: 0.25rem 0.4rem;
   border-radius: 4px;
   border: 1px solid var(--border-strong);
@@ -1426,7 +1426,7 @@ dialog.upload::backdrop {
 .report-notes {
   margin: 0;
   padding-left: 1.1rem;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   line-height: 1.55;
 }
@@ -1452,7 +1452,7 @@ dialog.upload::backdrop {
   padding: 8px 14px;
   color: var(--text-2);
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
   cursor: pointer;
   display: flex;
@@ -1460,7 +1460,7 @@ dialog.upload::backdrop {
   gap: 6px;
 }
 .tabs button .hint {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 400;
 }
 .tabs button:hover {
@@ -1479,12 +1479,12 @@ dialog.upload::backdrop {
 }
 .hint.method {
   margin: 8px 0 0;
-  font-size: 11.5px;
+  font-size: 14px;
   line-height: 1.5;
 }
 table.data.kv {
   margin-top: 10px;
-  font-size: 12.5px;
+  font-size: 15px;
 }
 table.data.kv td {
   padding: 5px 4px;
@@ -1501,7 +1501,7 @@ table.data.kv td.num {
   overflow: auto;
 }
 .seq-chip {
-  font-size: 11px;
+  font-size: 14px;
   padding: 1px 6px;
   border-radius: 4px;
   border: 1px solid var(--border-strong);
@@ -1561,7 +1561,7 @@ img.invert {
   gap: 14px;
 }
 .similar-col h3 {
-  font-size: 12px;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -1570,7 +1570,7 @@ img.invert {
 .similar-col ol {
   margin: 0;
   padding-left: 1.2rem;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.7;
 }
 button.link {
@@ -1588,7 +1588,7 @@ button.link:hover {
 ol.refs {
   margin: 10px 0 0;
   padding-left: 1.3rem;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-2);
   line-height: 1.55;
 }
@@ -1608,7 +1608,7 @@ ol.refs {
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text-2);
-  font-size: 12.5px;
+  font-size: 15px;
   cursor: pointer;
 }
 .chip.on {
@@ -1647,7 +1647,7 @@ ol.refs {
 }
 .thumb-foot {
   margin-top: 0.1rem;
-  font-size: 11.5px;
+  font-size: 14px;
 }
 .compare-grid {
   display: grid;
@@ -1662,7 +1662,7 @@ ol.refs {
   gap: 0.9rem;
   align-items: center;
   flex-wrap: wrap;
-  font-size: 0.8rem;
+  font-size: 14px;
   color: var(--muted);
   margin: 0 0 0.35rem;
 }
@@ -1719,7 +1719,7 @@ ol.refs {
 .login .field {
   display: grid;
   gap: 0.3rem;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-2);
 }
 .login .field input {
@@ -1727,7 +1727,7 @@ ol.refs {
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   background: var(--page);
-  font-size: 14px;
+  font-size: 15px;
 }
 .login .btn.primary {
   height: 38px;

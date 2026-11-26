@@ -74,8 +74,8 @@ export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
             thickness: 10,
             len: 0.8,
             outlinewidth: 0,
-            tickfont: { color: t.muted, size: 10 },
-            title: { text: 'force (N)', side: 'right', font: { color: t.textSecondary, size: 11 } },
+            tickfont: { color: t.muted, size: 14 },
+            title: { text: 'force (N)', side: 'right', font: { color: t.textSecondary, size: 14 } },
           },
         },
         hovertemplate: '%{marker.color:.2f} N<br>z %{x:.0f} mm, x %{y:.0f} mm<extra>%{customdata:.1f} s</extra>',
@@ -88,7 +88,7 @@ export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
         name: 'navel (reference)',
         text: ['navel'],
         textposition: 'bottom center',
-        textfont: { color: t.textSecondary, size: 11 },
+        textfont: { color: t.textSecondary, size: 14 },
         marker: { symbol: 'x', size: 10, color: t.textSecondary, line: { width: 1.5 } },
         hovertemplate: 'navel<br>z %{x:.1f} mm, x %{y:.1f} mm<extra></extra>',
       },
@@ -96,6 +96,7 @@ export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
     if (pattern && sites.data && sites.data.sites.length) {
       const ss = sites.data.sites;
       const showNumbers = ss.length <= 80 ? 1 : Math.ceil(ss.length / 80);
+      const numbered = ss.length <= 160; // 14 px numbers need room: hide them on very dense patterns
       out.push({
         x: ss.map((s) => s.z_mm),
         y: ss.map((s) => s.x_mm),
@@ -110,13 +111,13 @@ export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
         x: ss.map((s) => s.z_mm),
         y: ss.map((s) => s.x_mm),
         customdata: ss.map((s) => [s.index, s.t_start, s.duration_s, s.peak_force_n, s.band || 'light']),
-        text: ss.map((s) => (s.index % showNumbers === 0 || s.index === 1 ? String(s.index) : '')),
+        text: numbered ? ss.map((s) => (s.index % showNumbers === 0 || s.index === 1 ? String(s.index) : '')) : ss.map(() => ''),
         type: 'scatter',
         mode: 'markers+text',
         name: 'palpation sites (colour = peak band)',
         textposition: 'middle center',
-        textfont: { size: 9, color: ss.map((s) => (s.band === 'light' || !s.band ? '#2b1a05' : '#fff')) },
-        marker: { symbol: finger === 'right' ? 'square' : 'circle', size: ss.length > 120 ? 11 : 15, color: ss.map((s) => bands[s.band] || bands.light), line: { color: t.surface, width: 1 }, opacity: 0.9 },
+        textfont: { size: 14, color: ss.map((s) => (s.band === 'light' || !s.band ? '#2b1a05' : '#fff')) },
+        marker: { symbol: finger === 'right' ? 'square' : 'circle', size: ss.length > 120 ? 14 : 22, color: ss.map((s) => bands[s.band] || bands.light), line: { color: t.surface, width: 1 }, opacity: 0.9 },
         hovertemplate: 'site %{customdata[0]}<br>at %{customdata[1]:.1f} s for %{customdata[2]:.1f} s<br>peak %{customdata[3]:.2f} N (%{customdata[4]})<extra></extra>',
       });
     }
@@ -145,7 +146,7 @@ export default function FingerPathPlot({ sessionId, isDark, hasTracking }) {
                 height: 420,
                 margin: { l: 56, r: 16, t: 8, b: 44 },
                 showlegend: true,
-                legend: { orientation: 'h', x: 0, y: 1.08, font: { color: t.textSecondary, size: 11 }, bgcolor: 'rgba(0,0,0,0)' },
+                legend: { orientation: 'h', x: 0, y: 1.08, font: { color: t.textSecondary, size: 14 }, bgcolor: 'rgba(0,0,0,0)' },
                 hovermode: 'closest',
                 xaxis: { title: { text: 'z, across the body (mm)' }, zeroline: false, constrain: 'domain' },
                 yaxis: { title: { text: 'x, head to feet (mm)' }, autorange: 'reversed', zeroline: false, scaleanchor: 'x', scaleratio: 1, constrain: 'domain' },

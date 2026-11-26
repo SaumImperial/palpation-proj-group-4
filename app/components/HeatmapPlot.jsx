@@ -45,8 +45,8 @@ export default function HeatmapPlot({ sessionId, isDark, hasPad }) {
                     thickness: 10,
                     len: 0.9,
                     outlinewidth: 0,
-                    tickfont: { color: t.muted, size: 10 },
-                    title: { text: state.data.units, side: 'right', font: { color: t.textSecondary, size: 11 } },
+                    tickfont: { color: t.muted, size: 14 },
+                    title: { text: state.data.units, side: 'right', font: { color: t.textSecondary, size: 14 } },
                   },
                 },
               ]}

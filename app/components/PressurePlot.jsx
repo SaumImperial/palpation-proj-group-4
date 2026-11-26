@@ -42,7 +42,7 @@ export default function PressurePlot({ sessionId, isDark, hasPad }) {
       : [];
   const bandLabels =
     isForce && bands.data && state.data
-      ? bands.data.bands.filter((b) => b.low < yTop).map((b) => ({ xref: 'paper', x: 0.995, xanchor: 'right', yref: 'y', y: b.low, yanchor: 'bottom', text: b.band, showarrow: false, font: { size: 10, color: t.muted } }))
+      ? bands.data.bands.filter((b) => b.low < yTop).map((b) => ({ xref: 'paper', x: 0.995, xanchor: 'right', yref: 'y', y: b.low, yanchor: 'bottom', text: b.band, showarrow: false, font: { size: 14, color: t.muted } }))
       : [];
 
   return (

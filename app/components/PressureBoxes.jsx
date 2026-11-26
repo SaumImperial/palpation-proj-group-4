@@ -67,7 +67,7 @@ export default function PressureBoxes({ sessionIds, isDark }) {
               margin: { l: 44, r: 12, t: 8, b: 44 },
               showlegend: false,
               shapes,
-              xaxis: { showgrid: false, tickangle: sessionIds.length > 8 ? -45 : 0, tickfont: { size: 11 } },
+              xaxis: { showgrid: false, tickangle: sessionIds.length > 8 ? -45 : 0, tickfont: { size: 14 } },
               yaxis: { title: { text: 'N' }, range: [0, ymax], zeroline: false },
             })}
             config={{ displayModeBar: false, responsive: true, scrollZoom: false }}

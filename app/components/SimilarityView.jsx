@@ -56,7 +56,7 @@ export default function SimilarityView({ isDark, onOpenSession, sessionIds }) {
                       y: ids.map((id) => m.map[id][1]),
                       text: ids,
                       textposition: 'top center',
-                      textfont: { size: 11, color: t.textSecondary },
+                      textfont: { size: 14, color: t.textSecondary },
                       marker: { size: 12, color: ids.map((id) => clusterColor(m.clusters[id])), line: { color: t.surface, width: 1 } },
                       customdata: ids.map((id) => m.clusters[id] + 1),
                       hovertemplate: '%{text}<br>cluster %{customdata}<extra></extra>',
@@ -102,8 +102,8 @@ export default function SimilarityView({ isDark, onOpenSession, sessionIds }) {
                   layout={baseLayout(isDark, {
                     height: 360,
                     margin: { l: 56, r: 8, t: 4, b: 56 },
-                    xaxis: { tickangle: -45, showgrid: false, tickfont: { size: 10 } },
-                    yaxis: { autorange: 'reversed', showgrid: false, tickfont: { size: 10 } },
+                    xaxis: { tickangle: -45, showgrid: false, tickfont: { size: 14 } },
+                    yaxis: { autorange: 'reversed', showgrid: false, tickfont: { size: 14 } },
                   })}
                   config={{ displayModeBar: false, responsive: true, scrollZoom: false }}
                   useResizeHandler
@@ -155,9 +155,9 @@ export default function SimilarityView({ isDark, onOpenSession, sessionIds }) {
               barmode: 'stack',
               bargap: 0.35,
               showlegend: true,
-              legend: { orientation: 'h', x: 0, y: 1.1, font: { size: 11, color: t.textSecondary } },
+              legend: { orientation: 'h', x: 0, y: 1.1, font: { size: 14, color: t.textSecondary } },
               xaxis: { range: [0, 100], ticksuffix: ' %', zeroline: false },
-              yaxis: { autorange: 'reversed', showgrid: false, zeroline: false, tickfont: { size: 11, color: t.textSecondary } },
+              yaxis: { autorange: 'reversed', showgrid: false, zeroline: false, tickfont: { size: 14, color: t.textSecondary } },
             })}
             onClick={(e) => {
               const id = e.points && e.points[0] && e.points[0].y;

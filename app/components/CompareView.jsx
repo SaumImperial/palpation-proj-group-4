@@ -183,7 +183,7 @@ export default function CompareView({ isDark, onOpenSession }) {
                       bargap: 0.35,
                       showlegend: false,
                       xaxis: { rangemode: 'tozero', showgrid: true, zeroline: false },
-                      yaxis: { autorange: 'reversed', showgrid: false, zeroline: false, tickfont: { size: 11, color: t.textSecondary } },
+                      yaxis: { autorange: 'reversed', showgrid: false, zeroline: false, tickfont: { size: 14, color: t.textSecondary } },
                     })}
                     onClick={(e) => {
                       const id = e.points && e.points[0] && e.points[0].y;
@@ -218,9 +218,9 @@ export default function CompareView({ isDark, onOpenSession }) {
                   barmode: 'stack',
                   bargap: 0.35,
                   showlegend: true,
-                  legend: { orientation: 'h', x: 0, y: 1.12, font: { size: 11, color: t.textSecondary } },
+                  legend: { orientation: 'h', x: 0, y: 1.12, font: { size: 14, color: t.textSecondary } },
                   xaxis: { range: [0, 100], showgrid: true, zeroline: false, ticksuffix: ' %' },
-                  yaxis: { autorange: 'reversed', showgrid: false, zeroline: false, tickfont: { size: 11, color: t.textSecondary } },
+                  yaxis: { autorange: 'reversed', showgrid: false, zeroline: false, tickfont: { size: 14, color: t.textSecondary } },
                 })}
                 config={{ displayModeBar: false, responsive: true, scrollZoom: false }}
                 useResizeHandler

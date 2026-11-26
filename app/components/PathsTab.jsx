@@ -54,7 +54,7 @@ export default function PathsTab({ sessionId, session, isDark, onOpenSession }) 
             </section>
 
             <div className="card-head" style={{ marginBottom: 0 }}>
-              <h2 style={{ fontSize: 13 }}>
+              <h2 style={{ fontSize: 15 }}>
                 Part under inspection <span className="hint">{hasStats ? `${formatDuration(stats.t_start)} – ${formatDuration(stats.t_end)} · ${stats.n_sites} sites · ${formatNumber(stats.path_length_mm / 1000, 2)} m of path` : ''}</span>
               </h2>
               <select className="session-jump" value={current ? current.value : 'overall'} onChange={(e) => setPart(e.target.value)} aria-label="Part of the examination">
@@ -193,7 +193,7 @@ function Timeline({ p, isDark, selected, onSelect }) {
         bargap: 0.2,
         hovermode: 'closest',
         xaxis: { title: { text: 'time (s)' }, rangemode: 'tozero', zeroline: false },
-        yaxis: { categoryorder: 'array', categoryarray: ['regions', 'phases', 'episodes'], showgrid: false, zeroline: false, tickfont: { size: 11, color: t.textSecondary } },
+        yaxis: { categoryorder: 'array', categoryarray: ['regions', 'phases', 'episodes'], showgrid: false, zeroline: false, tickfont: { size: 14, color: t.textSecondary } },
       })}
       onClick={(e) => {
         const pt = e.points && e.points[0];
@@ -297,7 +297,7 @@ function DirectionRose({ stats, isDark }) {
           ...baseLayout(isDark, { height: 260, margin: { l: 24, r: 24, t: 18, b: 18 }, showlegend: false }),
           polar: {
             bgcolor: 'rgba(0,0,0,0)',
-            angularaxis: { direction: 'clockwise', rotation: 0, tickvals: HEADING_TICKS.tickvals, ticktext: HEADING_TICKS.ticktext, tickfont: { size: 11, color: t.textSecondary }, gridcolor: t.grid, linecolor: t.axis },
+            angularaxis: { direction: 'clockwise', rotation: 0, tickvals: HEADING_TICKS.tickvals, ticktext: HEADING_TICKS.ticktext, tickfont: { size: 14, color: t.textSecondary }, gridcolor: t.grid, linecolor: t.axis },
             radialaxis: { showticklabels: false, gridcolor: t.grid, linecolor: 'rgba(0,0,0,0)', ticks: '' },
           },
         }}
@@ -397,7 +397,7 @@ function RegionStrip({ p, isDark }) {
           barmode: 'overlay',
           hovermode: 'closest',
           xaxis: { title: { text: 'time (s)' }, rangemode: 'tozero', zeroline: false },
-          yaxis: { categoryorder: 'array', categoryarray: ['periphery', BREAST_LABEL.neg_z, BREAST_LABEL.pos_z], showgrid: false, zeroline: false, tickfont: { size: 11, color: t.textSecondary } },
+          yaxis: { categoryorder: 'array', categoryarray: ['periphery', BREAST_LABEL.neg_z, BREAST_LABEL.pos_z], showgrid: false, zeroline: false, tickfont: { size: 14, color: t.textSecondary } },
         })}
         config={{ displayModeBar: false, responsive: true, scrollZoom: false }}
         useResizeHandler
@@ -441,8 +441,8 @@ function TransitionMatrix({ p, isDark }) {
         layout={baseLayout(isDark, {
           height: 300,
           margin: { l: 56, r: 8, t: 4, b: 56 },
-          xaxis: { title: { text: 'to' }, tickangle: -45, showgrid: false, tickfont: { size: 10 } },
-          yaxis: { title: { text: 'from' }, autorange: 'reversed', showgrid: false, tickfont: { size: 10 } },
+          xaxis: { title: { text: 'to' }, tickangle: -45, showgrid: false, tickfont: { size: 14 } },
+          yaxis: { title: { text: 'from' }, autorange: 'reversed', showgrid: false, tickfont: { size: 14 } },
         })}
         config={{ displayModeBar: false, responsive: true, scrollZoom: false }}
         useResizeHandler
@@ -525,7 +525,7 @@ function SimilarSessions({ sessionId, isDark, onOpenSession }) {
             {hist && hist.length > 0 && (
               <>
                 <div className="card-head" style={{ marginTop: 10 }}>
-                  <h2 style={{ fontSize: 13 }}>
+                  <h2 style={{ fontSize: 15 }}>
                     Motion motifs in this session <span className="hint">{timeline ? timeline.length : 0} windows of {d.motifs.window_s} s · {k} motif clusters over all sessions ({d.motifs.embedding.method === 'cae' ? 'convolutional autoencoder' : 'PCA'} + k-means)</span>
                   </h2>
                 </div>
@@ -544,7 +544,7 @@ function SimilarSessions({ sessionId, isDark, onOpenSession }) {
                       opacity: 0.85,
                     },
                   ]}
-                  layout={baseLayout(isDark, { height: 90, margin: { l: 64, r: 12, t: 4, b: 28 }, barmode: 'overlay', xaxis: { title: { text: 'time (s)' }, rangemode: 'tozero', zeroline: false }, yaxis: { showgrid: false, zeroline: false, tickfont: { size: 11 } } })}
+                  layout={baseLayout(isDark, { height: 90, margin: { l: 64, r: 12, t: 4, b: 28 }, barmode: 'overlay', xaxis: { title: { text: 'time (s)' }, rangemode: 'tozero', zeroline: false }, yaxis: { showgrid: false, zeroline: false, tickfont: { size: 14 } } })}
                   config={{ displayModeBar: false, responsive: true, scrollZoom: false }}
                   useResizeHandler
                   style={{ width: '100%', height: 90 }}
