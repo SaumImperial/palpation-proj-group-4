@@ -1425,6 +1425,163 @@ dialog.upload::backdrop {
   gap: 14px;
 }
 
+/* ---------- tabs ---------- */
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+  margin: 2px 0 4px;
+}
+.tabs button {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 8px 14px;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.tabs button .hint {
+  font-size: 11px;
+  font-weight: 400;
+}
+.tabs button:hover {
+  color: var(--text);
+}
+.tabs button[aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+/* ---------- paths tab ---------- */
+.paths-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.hint.method {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+table.data.kv {
+  margin-top: 10px;
+  font-size: 12.5px;
+}
+table.data.kv td {
+  padding: 5px 4px;
+  color: var(--text-2);
+}
+table.data.kv td.num {
+  color: var(--text);
+}
+.seq-string {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 88px;
+  overflow: auto;
+}
+.seq-chip {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  border-left-width: 3px;
+  background: var(--surface-2);
+  font-variant-numeric: tabular-nums;
+}
+.traj-images {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.traj-images figure,
+.motif-reps figure {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+.traj-images img,
+.motif-reps img {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  image-rendering: pixelated;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: #000;
+}
+img.invert {
+  filter: invert(1);
+  background: #fff;
+}
+.motif-reps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.motif-reps img {
+  width: 72px;
+  border-width: 2px;
+}
+.motif-reps.large figure {
+  width: 220px;
+}
+.motif-reps.large .views {
+  display: flex;
+  gap: 4px;
+}
+.motif-reps.large img {
+  width: 70px;
+}
+.similar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.similar-col h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+.similar-col ol {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 13px;
+  line-height: 1.7;
+}
+button.link {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+button.link:hover {
+  text-decoration: underline;
+}
+ol.refs {
+  margin: 10px 0 0;
+  padding-left: 1.3rem;
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.55;
+}
+
 /* ---------- compare: selection chips and thumbnails ---------- */
 .chips {
   display: flex;
@@ -1568,6 +1725,10 @@ dialog.upload::backdrop {
 
 /* ---------- responsive ---------- */
 @media (max-width: 1280px) {
+  .paths-grid,
+  .similar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1585,6 +1746,11 @@ dialog.upload::backdrop {
   }
 }
 @media (max-width: 900px) {
+  .paths-grid,
+  .similar-grid,
+  .traj-images {
+    grid-template-columns: 1fr;
+  }
   .shell {
     grid-template-columns: 1fr;
   }

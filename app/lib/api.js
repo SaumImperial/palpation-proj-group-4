@@ -232,3 +232,18 @@ export async function uploadSession(file, { participantId, role, experienceLevel
   }
   return res.json();
 }
+
+/** Search-pattern analysis of one session: regions, directions, episodes, phases (api/patterns.py). */
+export function getPatterns(sessionId) {
+  return getJson(`/sessions/${encodeURIComponent(sessionId)}/patterns`);
+}
+
+/** The session's trajectory as three orthographic PNG views (base64). */
+export function getPathImages(sessionId, size = 64) {
+  return getJson(`/sessions/${encodeURIComponent(sessionId)}/path_images`, { size });
+}
+
+/** Motion motifs and session-to-session distances over every session (api/ml.py). Slow on first call. */
+export function getSimilarity() {
+  return getJson('/analysis/similarity');
+}

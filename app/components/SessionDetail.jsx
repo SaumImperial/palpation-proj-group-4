@@ -1,13 +1,21 @@
+import { useState } from 'react';
 import { getSession } from '../lib/api.js';
 import { formatDate, formatDuration } from '../lib/format.js';
 import { useAsync } from '../lib/useAsync.js';
-import FingerPathPlot from './FingerPathPlot.jsx';
 import HeatmapPlot from './HeatmapPlot.jsx';
 import Icon from './Icons.jsx';
 import Path3DPlot from './Path3DPlot.jsx';
+import PathsTab from './PathsTab.jsx';
 import PressurePlot from './PressurePlot.jsx';
 import ReportCard from './ReportCard.jsx';
 import StatePanel from './StatePanel.jsx';
+import Tabs from './Tabs.jsx';
+
+const TABS = [
+  { value: 'overview', label: 'Overview', hint: 'player & summary' },
+  { value: 'paths', label: 'Paths', hint: 'search pattern' },
+  { value: 'pressure', label: 'Pressure', hint: 'forces & pad' },
+];
 
 function Chip({ icon, label, value, on }) {
   return (
@@ -19,11 +27,13 @@ function Chip({ icon, label, value, on }) {
 }
 
 /**
- * Session page: header with the recording's facts, the player with its live
- * scorecard as the hero, then the report and the detail charts.
+ * Session page: header with the recording's facts, then three tabs. Overview
+ * holds the player with its live scorecard and the summary; Paths the
+ * search-pattern analysis; Pressure the force statistics and pad charts.
  */
 export default function SessionDetail({ sessionId, sessions = [], isDark, health, onBack, onSwitch }) {
   const state = useAsync(() => getSession(sessionId), [sessionId]);
+  const [tab, setTab] = useState('overview');
   const s = state.data;
   const live = health && health.status === 'ok' ? (health.data.fake_data ? 'Fake data' : 'Live data') : health && health.status === 'error' ? 'Backend offline' : 'Connecting';
   const liveCls = health && health.status === 'ok' ? '' : health && health.status === 'error' ? 'down' : 'wait';
@@ -66,28 +76,36 @@ export default function SessionDetail({ sessionId, sessions = [], isDark, health
         </div>
       </div>
 
-      <StatePanel {...state} skeletonHeight={560}>
-        {s && <Path3DPlot sessionId={sessionId} session={s} isDark={isDark} hasTracking={s.has_finger_tracking} hasPad={s.has_pressure_pad} />}
-      </StatePanel>
+      <Tabs tabs={TABS} value={tab} onChange={setTab} label="Session views" />
 
-      <div className="details-head">
-        <h2>Session summary</h2>
-        {s && s.notes ? <span className="hint">{s.notes}</span> : null}
-      </div>
-      <ReportCard sessionId={sessionId} />
+      {tab === 'overview' && (
+        <div role="tabpanel" className="review">
+          <StatePanel {...state} skeletonHeight={560}>
+            {s && <Path3DPlot sessionId={sessionId} session={s} isDark={isDark} hasTracking={s.has_finger_tracking} hasPad={s.has_pressure_pad} />}
+          </StatePanel>
+          <div className="details-head">
+            <h2>Session summary</h2>
+            {s && s.notes ? <span className="hint">{s.notes}</span> : null}
+          </div>
+          <ReportCard sessionId={sessionId} section="summary" />
+        </div>
+      )}
 
-      <div className="details-head">
-        <h2>Spatial</h2>
-      </div>
-      <div className="section-grid">
-        <FingerPathPlot sessionId={sessionId} isDark={isDark} hasTracking={s ? s.has_finger_tracking : undefined} />
-        <HeatmapPlot sessionId={sessionId} isDark={isDark} hasPad={s ? s.has_pressure_pad : undefined} />
-      </div>
+      {tab === 'paths' && <PathsTab sessionId={sessionId} session={s} isDark={isDark} onOpenSession={onSwitch} />}
 
-      <div className="details-head">
-        <h2>Signals</h2>
-      </div>
-      <PressurePlot key={`${sessionId}-${s ? s.has_pressure_pad : 'x'}`} sessionId={sessionId} isDark={isDark} hasPad={s ? s.has_pressure_pad : undefined} />
+      {tab === 'pressure' && (
+        <div role="tabpanel" className="review">
+          <ReportCard sessionId={sessionId} section="pressure" />
+          <div className="details-head">
+            <h2>Signals</h2>
+          </div>
+          <PressurePlot key={`${sessionId}-${s ? s.has_pressure_pad : 'x'}`} sessionId={sessionId} isDark={isDark} hasPad={s ? s.has_pressure_pad : undefined} />
+          <div className="details-head">
+            <h2>Pressure pad</h2>
+          </div>
+          <HeatmapPlot sessionId={sessionId} isDark={isDark} hasPad={s ? s.has_pressure_pad : undefined} />
+        </div>
+      )}
     </>
   );
 }

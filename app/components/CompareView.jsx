@@ -9,7 +9,15 @@ import { baseLayout, chartTheme } from '../lib/theme.js';
 import PatternThumb from './PatternThumb.jsx';
 import PressureBoxes from './PressureBoxes.jsx';
 import SegmentedControl from './SegmentedControl.jsx';
+import SimilarityView from './SimilarityView.jsx';
 import StatePanel from './StatePanel.jsx';
+import Tabs from './Tabs.jsx';
+
+const TABS = [
+  { value: 'features', label: 'Features', hint: 'per session & by group' },
+  { value: 'pressure', label: 'Pressure', hint: 'force distributions' },
+  { value: 'paths', label: 'Paths', hint: 'similarity & motifs' },
+];
 
 const Plot = createPlotlyComponent(Plotly);
 
@@ -56,6 +64,7 @@ export default function CompareView({ isDark, onOpenSession }) {
   const [by, setBy] = useState('experience_level');
   const [selected, setSelected] = useState(null); // null = all sessions
   const [sortKey, setSortKey] = useState('session_id');
+  const [tab, setTab] = useState('features');
   const features = useAsync(getFeatures, []);
   const groups = useAsync(() => getGroups(by), [by]);
   const t = chartTheme(isDark);
@@ -121,7 +130,17 @@ export default function CompareView({ isDark, onOpenSession }) {
         </StatePanel>
       </section>
 
-      {features.data && chosenRows.length > 0 && (
+      <Tabs tabs={TABS} value={tab} onChange={setTab} label="Comparison views" />
+
+      {tab === 'paths' && <SimilarityView isDark={isDark} onOpenSession={onOpenSession} sessionIds={chosen} />}
+
+      {tab === 'pressure' && features.data && chosenRows.length > 0 && (
+        <div role="tabpanel" className="review">
+          <PressureBoxes sessionIds={chosenRows.map((r) => r.session_id)} isDark={isDark} />
+        </div>
+      )}
+
+      {tab === 'features' && features.data && chosenRows.length > 0 && (
         <>
           <div className="details-head">
             <h2>Side by side</h2>
@@ -132,11 +151,6 @@ export default function CompareView({ isDark, onOpenSession }) {
               <PatternThumb key={r.session_id} sessionId={r.session_id} feature={r} isDark={isDark} onOpen={onOpenSession} />
             ))}
           </div>
-
-          <div className="details-head">
-            <h2>Pressure</h2>
-          </div>
-          <PressureBoxes sessionIds={chosenRows.map((r) => r.session_id)} isDark={isDark} />
 
           <div className="details-head">
             <h2>Per session</h2>
@@ -217,6 +231,8 @@ export default function CompareView({ isDark, onOpenSession }) {
         </>
       )}
 
+      {tab === 'features' && (
+      <>
       <div className="details-head">
         <h2>By group</h2>
         <span className="hint">metadata groups across all ingested sessions</span>
@@ -382,6 +398,8 @@ export default function CompareView({ isDark, onOpenSession }) {
           </>
         )}
       </StatePanel>
+      </>
+      )}
     </>
   );
 }

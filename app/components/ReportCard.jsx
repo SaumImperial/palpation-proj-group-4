@@ -41,18 +41,21 @@ function Tile({ icon, label, value, unit }) {
   );
 }
 
-export default function ReportCard({ sessionId }) {
+/** `section`: 'summary' (tiles, bands, quadrants, lumps), 'pressure' (force statistics table) or 'all'. */
+export default function ReportCard({ sessionId, section = 'all' }) {
   const state = useAsync(() => getReport(sessionId), [sessionId]);
   const sites = useAsync(() => getSites(sessionId, 'both').catch(() => null), [sessionId]);
 
   return (
     <StatePanel {...state} skeletonHeight={120} unavailableText="The analysis module has not produced a summary for this recording yet.">
-      {state.data && <ReportBody report={state.data} sites={sites.data || null} />}
+      {state.data && <ReportBody report={state.data} sites={sites.data || null} section={section} />}
     </StatePanel>
   );
 }
 
-function ReportBody({ report, sites }) {
+function ReportBody({ report, sites, section }) {
+  const showSummary = section !== 'pressure';
+  const showPressure = section !== 'summary';
   const bands = report.time_per_pressure_band.map((b) => ({
     name: `${humanise(b.band)} (${b.low}${b.high === null || b.high === undefined ? '+' : `–${b.high}`} ${report.pressure_units})`,
     value: b.time_s,
@@ -62,6 +65,8 @@ function ReportBody({ report, sites }) {
 
   return (
     <div className="review">
+      {showSummary && (
+        <>
       <div className="tiles">
         <Tile icon="clock" label="Duration" value={formatDuration(report.duration_s)} unit="min" />
         <Tile icon="hand" label="Contact time" value={contact == null ? '—' : formatDuration(contact)} unit={contact == null ? '' : 'min'} />
@@ -121,7 +126,9 @@ function ReportBody({ report, sites }) {
           )}
         </section>
       </div>
-      {report.pressure && (
+        </>
+      )}
+      {showPressure && report.pressure && (
         <section className="card">
           <div className="card-head">
             <h2>
@@ -162,7 +169,7 @@ function ReportBody({ report, sites }) {
           </div>
         </section>
       )}
-      {report.notes && report.notes.length > 0 && (
+      {showPressure && report.notes && report.notes.length > 0 && (
         <ul className="report-notes" aria-label="How these figures were computed">
           {report.notes.map((n) => (
             <li key={n}>{n}</li>
