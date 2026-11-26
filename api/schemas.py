@@ -356,6 +356,27 @@ class GroupsResponse(BaseModel):
     feature_names: list[str]
 
 
+class VideoFile(BaseModel):
+    file: str
+    size_mb: float = Field(ge=0)
+    duration_s: float | None = Field(default=None, ge=0)
+    created: str | None = Field(default=None, description="recording start from the file's movie header, UTC, ISO 8601")
+    sessions: list[str] = Field(default_factory=list, description="sessions this file is mapped to")
+
+
+class VideoListResponse(BaseModel):
+    """GET /videos: clips available under data/videos for assignment."""
+
+    videos: list[VideoFile]
+
+
+class VideoAssignRequest(BaseModel):
+    """PUT /sessions/{id}/video"""
+
+    video_file: str | None = Field(default=None, description="file name under data/videos, or null to unmap")
+    video_offset_s: float = Field(default=0.0, description="seconds added to session time to get video time")
+
+
 class LoginRequest(BaseModel):
     username: str = Field(min_length=1, max_length=64)
     password: str = Field(min_length=1, max_length=256)

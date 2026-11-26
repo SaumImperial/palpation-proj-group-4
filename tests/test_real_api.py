@@ -193,3 +193,25 @@ def test_missing_metadata_is_503(tmp_path, monkeypatch):
     monkeypatch.setenv("PALPATION_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("PALPATION_AUTH", "0")
     assert TestClient(app, base_url=BASE_URL).get("/sessions").status_code == 503
+
+
+def test_video_listing_and_assignment(client, real_data):
+    _ingest_all(real_data)
+    assert client.get("/videos").json() == {"videos": []}
+    assert client.get("/sessions/SAMPLE-A").json()["video_available"] is False
+    vdir = real_data / "videos"
+    vdir.mkdir()
+    (vdir / "clip.mp4").write_bytes(b"\x00" * 64)  # not a real movie: header fields stay None
+    body = client.get("/videos").json()
+    assert [v["file"] for v in body["videos"]] == ["clip.mp4"] and body["videos"][0]["sessions"] == []
+    r = client.put("/sessions/SAMPLE-A/video", json={"video_file": "clip.mp4", "video_offset_s": 12.5})
+    assert r.status_code == 200
+    d = r.json()
+    assert d["video_file"] == "clip.mp4" and d["video_offset_s"] == 12.5 and d["video_available"] is True
+    assert client.get("/videos").json()["videos"][0]["sessions"] == ["SAMPLE-A"]
+    assert client.get("/sessions/SAMPLE-A/video").status_code == 200
+    assert "video_file" in (real_data / "metadata.csv").read_text()
+    assert client.put("/sessions/SAMPLE-A/video", json={"video_file": "nope.mp4"}).status_code == 404
+    assert client.put("/sessions/SAMPLE-A/video", json={"video_file": "../clip.mp4"}).status_code == 404
+    r = client.put("/sessions/SAMPLE-A/video", json={"video_file": None})
+    assert r.status_code == 200 and r.json()["video_file"] is None and r.json()["video_available"] is False

@@ -154,6 +154,25 @@ async def create_session(
 _VIDEO_TYPES = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"}
 
 
+@router.get("/videos", response_model=schemas.VideoListResponse)
+def list_videos() -> schemas.VideoListResponse:
+    """Clips under data/videos (gitignored) that can be assigned to sessions."""
+    if _fake():
+        return schemas.VideoListResponse(videos=[])
+    return schemas.VideoListResponse(videos=[schemas.VideoFile(**v) for v in store.list_videos()])
+
+
+@router.put("/sessions/{session_id}/video", response_model=schemas.SessionDetail)
+def assign_video(session_id: str, body: schemas.VideoAssignRequest) -> schemas.SessionDetail:
+    """Map a clip (and its time offset) to a session; persisted in metadata.csv."""
+    if _fake():
+        _check_fake_id(session_id)
+        raise HTTPException(status_code=501, detail="videos cannot be assigned in fake mode")
+    store.session_entry(session_id)
+    store.set_video(session_id, body.video_file, body.video_offset_s)
+    return get_session(session_id)
+
+
 @router.get("/sessions/{session_id}/video")
 def get_video(session_id: str) -> FileResponse:
     """Stream the session's video (mapped in metadata.csv, stored under data/videos)."""

@@ -113,7 +113,11 @@ cookie; `/health` and `/auth/*` stay public; `PALPATION_AUTH=0` disables it
 (tests use this except `test_auth.py`). The frontend sends cookies on every
 request and shows `LoginScreen` on 401. Videos live under `data/videos/`,
 mapped in `metadata.csv` (`video_file`, `video_offset_s`), served by
-`GET /sessions/{id}/video` and played in the scorecard in step with the clock.
+`GET /sessions/{id}/video` (Range requests, login required) and played in the
+scorecard in step with the clock; `GET /videos` lists the clips and
+`PUT /sessions/{id}/video` saves a mapping/offset from the app's video tile.
+`scripts/sync_videos.py` maps dated sessions to the clip starting nearest
+their file-name time (video creation times are UTC; file names are BST).
 
 ## Design
 

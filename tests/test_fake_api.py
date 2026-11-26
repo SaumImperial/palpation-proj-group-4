@@ -192,3 +192,8 @@ def test_similarity_endpoint(fake_client):
     assert len(d) == 14 and all(len(row) == 14 for row in d)
     assert body["motifs"]["embedding"]["method"] == "pca"
     assert set(body["motifs"]["histograms"]) == set(body["session_ids"])
+
+
+def test_videos_in_fake_mode(fake_client):
+    assert fake_client.get("/videos").json() == {"videos": []}
+    assert fake_client.put("/sessions/FAKE-001/video", json={"video_file": "x.mp4"}).status_code == 501

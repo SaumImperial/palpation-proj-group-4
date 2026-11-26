@@ -247,3 +247,22 @@ export function getPathImages(sessionId, size = 64) {
 export function getSimilarity() {
   return getJson('/analysis/similarity');
 }
+
+/** Clips under data/videos with duration, creation time and the sessions they are mapped to. */
+export function listVideos() {
+  return getJson('/videos');
+}
+
+/** Map `videoFile` (or null to unmap) and the offset to a session; returns the updated session. */
+export async function assignVideo(sessionId, videoFile, offsetS) {
+  const url = apiUrl(`/sessions/${encodeURIComponent(sessionId)}/video`);
+  let res;
+  try {
+    res = await fetch(url, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video_file: videoFile, video_offset_s: offsetS }) });
+  } catch (cause) {
+    throw networkError(cause, url.pathname);
+  }
+  if (res.status === 401) notifyUnauthorised();
+  if (!res.ok) throw httpError(res, url.pathname);
+  return res.json();
+}

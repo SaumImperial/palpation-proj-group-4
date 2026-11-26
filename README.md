@@ -164,12 +164,22 @@ runs anywhere other than a group member's own machine.
 
 ## Videos
 
-Put session videos under `data/videos/` (gitignored) and map them in
-`data/metadata.csv` with `video_file` and `video_offset_s`. The player then
-shows the video in the scorecard, following the playback clock; the offset
-(seconds added to session time to get video time) is adjustable in the app.
-`python scripts/list_videos.py "../Data/Videos"` lists candidate files, and
-`--copy ID014=IMG_9627.MOV` copies and maps one.
+Videos live under `data/videos/` (gitignored; they are participant data and
+only reach a logged-in browser through `GET /sessions/{id}/video`). The
+mapping lives in `data/metadata.csv` (`video_file`, `video_offset_s`) and can
+be edited from the app: the scorecard's video tile lists every clip in
+`data/videos` with its recording time and length, and saves the choice and
+the offset (`PUT /sessions/{id}/video`). The phone videos were never
+synchronised with the sensors, so the offset (seconds added to session time
+to get video time) is set by eye: scrub to the first press and adjust until
+the video shows it.
+
+`python scripts/sync_videos.py "../Data/Videos" --apply --copy-all` copies
+every clip in, maps each dated session to the clip that starts nearest its
+file-name time (the first of the two exams; the second clip of each pair is
+left for manual assignment) and writes a first guess at the offset from a
+motion cross-correlation. The undated sessions (ID002, ID014-ID019) have to be
+assigned in the app. `scripts/list_videos.py` is the older manual helper.
 
 ## Tests
 

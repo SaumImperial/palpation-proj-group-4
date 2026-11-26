@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Plotly from 'plotly.js-dist-min';
 import createPlotlyComponent from 'react-plotly.js/factory';
-import { decodePadFrames, getFingerPath, getMesh, getPadFrames, getSites, padFrameGrid, videoUrl } from '../lib/api.js';
+import { assignVideo, decodePadFrames, getFingerPath, getMesh, getPadFrames, getSites, listVideos, padFrameGrid, videoUrl } from '../lib/api.js';
 import { formatDuration } from '../lib/format.js';
 import { BAND_ORDER, CONTACT_FORCE_N, PALPATED_RADIUS_MM, bandColors, bandFor, bandShares, frameAt, toWorld } from '../lib/playback.js';
 import { useAsync } from '../lib/useAsync.js';
@@ -55,6 +55,7 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
   playingRef.current = playing;
   const [finalCoverage, setFinalCoverage] = useState(null);
   const [videoOffset, setVideoOffset] = useState(session && session.video_offset_s ? session.video_offset_s : 0);
+  const [videoFile, setVideoFile] = useState(session && session.video_available ? session.video_file : null);
   const videoRef = useRef(null);
   const videoOffsetRef = useRef(videoOffset);
   videoOffsetRef.current = videoOffset;
@@ -403,21 +404,7 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
                 </div>
               )}
               <div className="sc-media">
-                <div className="sc-tile">
-                  <h3>Video {session && session.video_available ? <span className="hint">synced</span> : null}</h3>
-                  {session && session.video_available ? (
-                    <>
-                      <video ref={videoRef} className="sc-video-el" src={videoUrl(sessionId)} crossOrigin="use-credentials" muted playsInline preload="metadata" />
-                      <label className="sc-offset">
-                        <span>offset</span>
-                        <input type="number" step="0.5" value={videoOffset} onChange={(e) => setVideoOffset(Number(e.target.value) || 0)} aria-label="video offset in seconds" />
-                        <span>s</span>
-                      </label>
-                    </>
-                  ) : (
-                    <div className="sc-empty">No video mapped for this session</div>
-                  )}
-                </div>
+                <VideoTile sessionId={sessionId} videoRef={videoRef} videoFile={videoFile} onVideoFile={setVideoFile} offset={videoOffset} onOffset={setVideoOffset} />
                 <div className="sc-tile">
                   <h3>Pad {pad.data ? <span className="hint">live</span> : null}</h3>
                   {pad.data ? (
@@ -441,5 +428,83 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
         </section>
       )}
     </StatePanel>
+  );
+}
+
+
+function clipLabel(v) {
+  const when = v.created ? new Date(v.created).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  const dur = v.duration_s ? `${Math.floor(v.duration_s / 60)}:${String(Math.round(v.duration_s % 60)).padStart(2, '0')}` : '';
+  return [v.file, when, dur].filter(Boolean).join(' · ');
+}
+
+/**
+ * Video tile of the scorecard: the clip mapped to the session, a picker over
+ * every clip under data/videos (the lab's phone videos were not synchronised
+ * with the sensors, so the mapping and the offset are set by eye and saved to
+ * metadata.csv through PUT /sessions/{id}/video).
+ */
+function VideoTile({ sessionId, videoRef, videoFile, onVideoFile, offset, onOffset }) {
+  const clips = useAsync(() => listVideos().catch(() => ({ videos: [] })), [sessionId]);
+  const [saveState, setSaveState] = useState('');
+  const lastSaved = useRef(offset);
+  const list = clips.data ? clips.data.videos : [];
+
+  const save = async (file, off) => {
+    setSaveState('saving');
+    try {
+      await assignVideo(sessionId, file, off);
+      setSaveState('saved');
+      clips.retry();
+    } catch (err) {
+      setSaveState(err.status === 501 ? 'not available in fake mode' : `not saved: ${err.message}`);
+    }
+  };
+
+  // offset edits are saved after a short pause (only when the value really changed)
+  useEffect(() => {
+    if (!videoFile || offset === lastSaved.current) return undefined;
+    const id = setTimeout(() => {
+      lastSaved.current = offset;
+      save(videoFile, offset);
+    }, 700);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offset]);
+
+  const choose = (file) => {
+    onVideoFile(file || null);
+    save(file || null, offset);
+  };
+
+  return (
+    <div className="sc-tile">
+      <h3>
+        Video {videoFile ? <span className="hint">{saveState || 'synced'}</span> : <span className="hint">{saveState}</span>}
+      </h3>
+      {videoFile ? (
+        <>
+          <video key={videoFile} ref={videoRef} className="sc-video-el" src={`${videoUrl(sessionId)}?v=${encodeURIComponent(videoFile)}`} crossOrigin="use-credentials" muted playsInline preload="metadata" />
+          <label className="sc-offset" title="Seconds added to the session clock to find the matching video frame. Scrub to the first press and adjust until the video shows it.">
+            <span>offset</span>
+            <input type="number" step="0.5" value={offset} onChange={(e) => onOffset(Number(e.target.value) || 0)} aria-label="video offset in seconds" />
+            <span>s</span>
+          </label>
+        </>
+      ) : (
+        <div className="sc-empty">{list.length ? 'No video mapped yet: pick a clip below' : 'No video mapped for this session'}</div>
+      )}
+      {list.length > 0 && (
+        <select className="sc-clip" value={videoFile || ''} onChange={(e) => choose(e.target.value)} aria-label="Clip for this session">
+          <option value="">— no video —</option>
+          {list.map((v) => (
+            <option key={v.file} value={v.file}>
+              {clipLabel(v)}
+              {v.sessions.length && !(v.sessions.length === 1 && v.sessions[0] === sessionId) ? ` (${v.sessions.join(', ')})` : ''}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
   );
 }
