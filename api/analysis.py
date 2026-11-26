@@ -20,6 +20,10 @@ from .processing import PRESSURE_BANDS_N, pressure_band
 PALPATED_RADIUS_MM = 12.0  # tissue within this distance of a press counts as palpated
 LUMP_MARGIN_MM = 10.0  # finger within radius + margin of a lump centre counts as "near"
 QUADRANTS = ("upper_outer", "upper_inner", "lower_outer", "lower_inner")
+# Under-mound (inframammary fold) estimate, see under_mound_mask()
+UNDER_FOOTPRINT_MM = 20.0  # fingertip within this of a mound vertex in the top view
+UNDER_RIM_MARGIN_MM = 5.0  # fingertip no higher than this above the surrounding chest-wall ring
+UNDER_INFERIOR_MM = 25.0  # and at least this far towards the feet from the mound centroid
 
 
 def _frame_dt(timestamps: np.ndarray) -> np.ndarray:
@@ -141,6 +145,74 @@ def breast_centres(mesh_vertices: np.ndarray | None, breast_region: np.ndarray |
     return out or None
 
 
+def under_mound_mask(
+    positions: np.ndarray,
+    forces: np.ndarray,
+    mesh_vertices: np.ndarray | None,
+    top_surface: np.ndarray | None,
+    breast_region: np.ndarray | None,
+    centres: dict[str, np.ndarray] | None = None,
+) -> np.ndarray:
+    """``[n_frames, n_fingers]`` bool: contact frames estimated to be *under* a breast mound.
+
+    The model is a rigid, undeformed surface, so when the examiner lifts the
+    breast and palpates the inframammary fold the tracked fingertip sits
+    where the mound would be. Three geometric cues mark such frames: the
+    fingertip is within the mound's footprint (``UNDER_FOOTPRINT_MM``), it is
+    no higher than the surrounding chest-wall ring (the nearest top-surface
+    vertex outside the mound, plus ``UNDER_RIM_MARGIN_MM``), and it lies on the
+    inferior side of the mound centroid (``UNDER_INFERIOR_MM`` towards the
+    feet). Pressing on top flattens the silicone by several centimetres, so the
+    height cue alone would not do; the inferior cue keeps deep presses on the
+    upper slope out. This is an estimate to be checked against the videos.
+    """
+    n, nf = forces.shape
+    out = np.zeros((n, nf), dtype=bool)
+    if mesh_vertices is None or top_surface is None or breast_region is None:
+        return out
+    top = np.asarray(top_surface, dtype=bool)
+    reg = np.asarray(breast_region, dtype=bool)
+    mound = mesh_vertices[top & reg]
+    rim = mesh_vertices[top & ~reg]
+    if len(mound) < 10 or len(rim) < 10:
+        return out
+    centres = centres or breast_centres(mesh_vertices, breast_region)
+    if not centres:
+        return out
+    from scipy.spatial import cKDTree
+
+    t_mound = cKDTree(mound[:, [0, 2]])
+    t_rim = cKDTree(rim[:, [0, 2]])
+    cs = np.stack(list(centres.values()))
+    for finger in range(nf):
+        m = forces[:, finger] >= PRESSURE_BANDS_N[0][1]
+        if not m.any():
+            continue
+        P = positions[m, finger, :]
+        d_mound, _ = t_mound.query(P[:, [0, 2]])
+        _, i_rim = t_rim.query(P[:, [0, 2]])
+        near = cs[np.linalg.norm(P[:, None, [0, 2]] - cs[None, :, [0, 2]], axis=2).argmin(axis=1)]
+        out[m, finger] = (d_mound <= UNDER_FOOTPRINT_MM) & (P[:, 1] - rim[i_rim, 1] <= UNDER_RIM_MARGIN_MM) & (P[:, 0] - near[:, 0] >= UNDER_INFERIOR_MM)
+    return out
+
+
+def time_under_mound(positions: np.ndarray, under: np.ndarray, timestamps: np.ndarray, centres: dict[str, np.ndarray] | None) -> dict[str, float]:
+    """Seconds with a fingertip under each mound (keys of ``centres``), any finger."""
+    out = {k: 0.0 for k in (centres or {})}
+    if not centres or not under.any():
+        return out
+    dt = _frame_dt(timestamps)
+    cs = np.stack(list(centres.values()))
+    keys = list(centres.keys())
+    any_under = under.any(axis=1)
+    finger = under.argmax(axis=1)
+    P = positions[np.arange(len(positions)), finger, :][any_under]
+    near = np.linalg.norm(P[:, None, [0, 2]] - cs[None, :, [0, 2]], axis=2).argmin(axis=1)
+    for k, w in zip(near, dt[any_under]):
+        out[keys[k]] += float(w)
+    return out
+
+
 def time_per_quadrant(positions: np.ndarray, forces: np.ndarray, timestamps: np.ndarray, centres: dict[str, np.ndarray] | None) -> tuple[dict[str, float], str]:
     """Seconds of contact in each quadrant, both breasts combined.
 
@@ -196,13 +268,17 @@ def session_report(
     mesh_vertices: np.ndarray | None = None,
     breast_region: np.ndarray | None = None,
     lumps: Iterable[Lump] = (),
+    top_surface: np.ndarray | None = None,
 ) -> dict:
     """Assemble the per-session summary (matches ``schemas.SummaryReport``)."""
     pts = contact_points(positions, forces)
+    centres = breast_centres(mesh_vertices, breast_region)
+    under = under_mound_mask(positions, forces, mesh_vertices, top_surface, breast_region, centres)
+    under_s = time_under_mound(positions, under, timestamps, centres)
     area, area_method = area_palpated_pct(pts, mesh_vertices, breast_region)
     mean_p, peak_p = pressure_stats(forces)
     pressure = pressure_summary(forces, timestamps)
-    quad, quad_method = time_per_quadrant(positions, forces, timestamps, breast_centres(mesh_vertices, breast_region))
+    quad, quad_method = time_per_quadrant(positions, forces, timestamps, centres)
     lumps = list(lumps)
     notes = [
         f"area palpated: {area_method}",
@@ -211,6 +287,8 @@ def session_report(
     ]
     if not lumps:
         notes.append("no lump positions (data/lumps.csv) yet, so lump contacts are empty")
+    if top_surface is not None and centres:
+        notes.append("time under the breast is a geometric estimate (fingertip inside the mound footprint, at chest-wall height, on the inferior side); the model does not deform, so check it against the video")
     return {
         "session_id": session_id,
         "duration_s": float(timestamps[-1] - timestamps[0]),
@@ -220,6 +298,7 @@ def session_report(
         "pressure_units": "N",
         "time_per_pressure_band": [{**b, "time_s": round(b["time_s"], 2)} for b in time_per_pressure_band(forces, timestamps)],
         "time_per_quadrant_s": {k: round(v, 2) for k, v in quad.items()},
+        "time_under_mound_s": {k: round(v, 2) for k, v in under_s.items()},
         "lump_contacts": lump_contacts(positions, forces, timestamps, lumps),
         "pressure": {k: ({kk: round(vv, 3) for kk, vv in v.items()} if k == "overall" else {fk: {kk: round(vv, 3) for kk, vv in fv.items()} for fk, fv in v.items()}) for k, v in pressure.items()},
         "notes": notes,
@@ -252,6 +331,7 @@ FEATURE_NAMES: tuple[str, ...] = (
     "upper_inner_s",
     "lower_outer_s",
     "lower_inner_s",
+    "under_mound_s",
 )
 
 GROUP_KEYS: tuple[str, ...] = ("role", "experience_level", "has_pressure_pad")
@@ -289,6 +369,7 @@ def session_features(report: dict, sites: dict, meta: dict) -> dict:
         "upper_inner_s": round(float(q.get("upper_inner", 0.0)), 2),
         "lower_outer_s": round(float(q.get("lower_outer", 0.0)), 2),
         "lower_inner_s": round(float(q.get("lower_inner", 0.0)), 2),
+        "under_mound_s": round(float(sum(report.get("time_under_mound_s", {}).values())), 2),
     }
 
 

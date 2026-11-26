@@ -245,6 +245,12 @@ def get_finger_path(session_id: str, finger: Literal["left", "right"] = "right")
     f = 0 if finger == "left" else 1
     pos, n_invalid = baseline.clean_positions(session, f)
     t = session.timestamps - session.timestamps[0]
+    vertices, region, top = _model_arrays(session_id)
+    under: list[int] = []
+    if vertices is not None and top is not None:
+        forces2 = np.stack([baseline.finger_force(session, k) for k in range(2)], axis=1)
+        positions2 = np.stack([baseline.clean_positions(session, k)[0] for k in range(2)], axis=1)
+        under = analysis.under_mound_mask(positions2, forces2, vertices, top, region)[:, f].astype(int).tolist()
     return schemas.FingerPathResponse(
         session_id=session_id, finger=finger,
         timestamps_s=np.round(t, 4).tolist(),
@@ -254,6 +260,7 @@ def get_finger_path(session_id: str, finger: Literal["left", "right"] = "right")
         model_offset_mm=store.model_offset(session_id),
         pressure_bands=[schemas.PressureBand(band=b, low=lo, high=hi) for b, lo, hi in baseline.PRESSURE_BANDS_N],
         n_invalid_frames=n_invalid,
+        under_mound=under,
     )
 
 
@@ -322,28 +329,31 @@ def get_model_mesh() -> schemas.MeshResponse:
     return schemas.MeshResponse(**payload, navel_mm=NAVEL_MM)
 
 
-def _model_arrays(session_id: str) -> tuple[np.ndarray | None, np.ndarray | None]:
-    """Model vertices (shifted by the session's fitted offset) and breast-region flags, or Nones."""
+def _model_arrays(session_id: str) -> tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None]:
+    """Model vertices (shifted by the session's fitted offset), breast-region and top-surface flags, or Nones."""
     mesh_path = config.model_mesh_json()
     if not mesh_path.is_file():
-        return None, None
+        return None, None, None
     payload = json.loads(mesh_path.read_text())
     if not payload.get("breast_region"):
-        return None, None
+        return None, None, None
     offset = np.asarray(store.model_offset(session_id) or (0.0, 0.0, 0.0))
-    return np.asarray(payload["vertices"], dtype=float) + offset, np.asarray(payload["breast_region"], dtype=bool)
+    top = np.asarray(payload["top_surface"], dtype=bool) if payload.get("top_surface") else None
+    return np.asarray(payload["vertices"], dtype=float) + offset, np.asarray(payload["breast_region"], dtype=bool), top
 
 
-def _tracking_arrays(session_id: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[dict], dict | None]:
-    """Timestamps, cleaned positions ``[n, 2, 3]``, forces ``[n, 2]``, sites and breast centres of a real session."""
+def _tracking_arrays(session_id: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[dict], dict | None, np.ndarray]:
+    """Timestamps, cleaned positions ``[n, 2, 3]``, forces ``[n, 2]``, sites, breast centres and the under-mound mask of a real session."""
     session = store.load_session(session_id)
     if session.finger_positions is None:
         raise HTTPException(status_code=404, detail=f"session {session_id} has no finger tracking")
     forces = np.stack([baseline.finger_force(session, f) for f in range(2)], axis=1)
     positions = np.stack([baseline.clean_positions(session, f)[0] for f in range(2)], axis=1)
     sites = sorted((dict(x, finger="left" if f == 0 else "right") for f in (0, 1) for x in baseline.palpation_sites(session, f)), key=lambda d: d["t_start"])
-    centres = analysis.breast_centres(*_model_arrays(session_id))
-    return session.timestamps, positions, forces, sites, centres
+    vertices, region, top = _model_arrays(session_id)
+    centres = analysis.breast_centres(vertices, region)
+    under = analysis.under_mound_mask(positions, forces, vertices, top, region, centres)
+    return session.timestamps, positions, forces, sites, centres, under
 
 
 def _real_report(session_id: str) -> dict:
@@ -351,7 +361,7 @@ def _real_report(session_id: str) -> dict:
     if session.finger_positions is None:
         raise HTTPException(status_code=404, detail=f"session {session_id} has no finger tracking")
     forces = np.stack([baseline.finger_force(session, f) for f in range(2)], axis=1)
-    mesh_vertices, breast_region = _model_arrays(session_id)
+    mesh_vertices, breast_region, top_surface = _model_arrays(session_id)
     positions = np.stack([baseline.clean_positions(session, f)[0] for f in range(2)], axis=1)
     return analysis.session_report(
         session_id,
@@ -361,6 +371,7 @@ def _real_report(session_id: str) -> dict:
         mesh_vertices=mesh_vertices,
         breast_region=breast_region,
         lumps=data_io.load_lumps(config.lumps_csv()),
+        top_surface=top_surface,
     )
 
 
@@ -421,8 +432,8 @@ def get_patterns(session_id: str) -> schemas.PatternsResponse:
     if _fake():
         _check_fake_id(session_id)
         return fake.patterns_response(session_id)
-    t, positions, forces, sites, centres = _tracking_arrays(session_id)
-    return schemas.PatternsResponse(session_id=session_id, **patterns.analyse(timestamps=t, positions=positions, forces=forces, sites=sites, centres=centres))
+    t, positions, forces, sites, centres, under = _tracking_arrays(session_id)
+    return schemas.PatternsResponse(session_id=session_id, **patterns.analyse(timestamps=t, positions=positions, forces=forces, sites=sites, centres=centres, under=under))
 
 
 @router.get("/sessions/{session_id}/path_images", response_model=schemas.PathImagesResponse)
@@ -431,7 +442,7 @@ def get_path_images(session_id: str, size: int = Query(patterns.IMAGE_SIZE, ge=1
     if _fake():
         _check_fake_id(session_id)
         return fake.path_images_response(session_id, size)
-    t, positions, forces, _sites, centres = _tracking_arrays(session_id)
+    t, positions, forces, _sites, centres, _under = _tracking_arrays(session_id)
     images, source = patterns.trajectory_images(positions, forces, t, centres, size)
     return schemas.PathImagesResponse(
         session_id=session_id, source=source, size=size,
@@ -456,8 +467,8 @@ def _real_similarity() -> dict:
         if not e["ingested"]:
             continue
         sid = e["session_id"]
-        t, positions, forces, sites, centres = _tracking_arrays(sid)
-        pat = patterns.analyse(timestamps=t, positions=positions, forces=forces, sites=sites, centres=centres)
+        t, positions, forces, sites, centres, under = _tracking_arrays(sid)
+        pat = patterns.analyse(timestamps=t, positions=positions, forces=forces, sites=sites, centres=centres, under=under)
         inputs.append({"session_id": sid, "timestamps": t, "positions": positions, "forces": forces, "centres": centres, "region_string": pat["region_string"]})
     return ml.analyse_sessions(inputs)
 

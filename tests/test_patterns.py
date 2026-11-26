@@ -204,3 +204,53 @@ def test_cae_embedding_runs(monkeypatch):
     imgs = np.random.default_rng(0).random((20, 3, 32, 32)).round()
     Z, info = ml.embed_cae(imgs, epochs=2)
     assert Z.shape == (20, ml.CAE_LATENT) and info["method"] == "cae"
+
+
+def _synthetic_model(centre=(35.0, 100.0, 90.0), radius=60.0, height=60.0, rim_y=100.0):
+    """A flat chest wall at ``rim_y`` with one cone-shaped mound; all vertices on the top surface."""
+    xs = np.arange(-120, 200, 5.0)
+    zs = np.arange(-60, 240, 5.0)
+    X, Z = np.meshgrid(xs, zs, indexing="ij")
+    r = np.hypot(X - centre[0], Z - centre[2])
+    Y = rim_y + np.where(r < radius, height * (1 - r / radius), 0.0)
+    V = np.stack([X.ravel(), Y.ravel(), Z.ravel()], axis=1)
+    region = (r < radius).ravel()
+    top = np.ones(len(V), dtype=bool)
+    return V, region, top
+
+
+def test_under_mound_mask_marks_low_inferior_contacts_only():
+    from api import analysis as A
+
+    V, region, top = _synthetic_model()
+    c = (35.0, 90.0)
+    # frames: on top at the apex, pressed deep at the apex, under the inferior fold, low on the superior side, off the model
+    pts = np.array([[c[0], 150.0, c[1]], [c[0], 110.0, c[1]], [c[0] + 40.0, 98.0, c[1]], [c[0] - 40.0, 98.0, c[1]], [c[0] + 150.0, 98.0, c[1]]])
+    n = len(pts)
+    pos = np.zeros((n, 2, 3))
+    pos[:, 1, :] = pts
+    pos[:, 0, :] = [250.0, 200.0, 0.0]
+    forces = np.zeros((n, 2))
+    forces[:, 1] = 2.0
+    under = A.under_mound_mask(pos, forces, V, top, region)
+    assert under[:, 1].tolist() == [False, False, True, False, False]
+    assert not under[:, 0].any()
+    forces[:, 1] = 0.0
+    assert not A.under_mound_mask(pos, forces, V, top, region).any()  # no contact, nothing under
+    assert not A.under_mound_mask(pos, forces, None, None, None).any()  # no model, nothing under
+
+
+def test_region_of_under_override_and_time_under_mound():
+    from api import analysis as A
+
+    pts = np.array([[CENTRES["pos_z"][0] + 40, CENTRES["pos_z"][2]], [CENTRES["pos_z"][0] + 40, CENTRES["pos_z"][2]]])
+    labels, breast = P.region_of(pts, CENTRES, np.array([True, False]))
+    assert list(labels) == ["pos_z:under", "pos_z:lower_inner"] and list(breast) == ["pos_z", "pos_z"]
+    assert P._short("pos_z:under") == "LU"
+    t = np.arange(4) / 12.0
+    pos = np.zeros((4, 2, 3))
+    pos[:, 1, :] = [CENTRES["pos_z"][0] + 40, 98.0, CENTRES["pos_z"][2]]
+    under = np.zeros((4, 2), dtype=bool)
+    under[1:3, 1] = True
+    out = A.time_under_mound(pos, under, t, CENTRES)
+    assert out["pos_z"] == pytest.approx(2 / 12.0) and out["neg_z"] == 0.0

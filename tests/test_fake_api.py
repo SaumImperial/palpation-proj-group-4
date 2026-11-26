@@ -166,7 +166,7 @@ def test_patterns_endpoint(fake_client):
     assert body["session_id"] == "FAKE-004" and body["source"] in ("contact", "motion")
     assert [p["name"] for p in body["phases"]] == ["early", "middle", "late"]
     tm = body["transitions"]
-    assert len(tm["regions"]) == 11 and len(tm["counts"]) == 11 and 0 <= tm["transition_entropy_norm"] <= 1
+    assert len(tm["regions"]) == 13 and len(tm["counts"]) == 13 and 0 <= tm["transition_entropy_norm"] <= 1
     assert body["overall"]["pattern"]["label"] in ("strip", "circular", "radial", "mixed", "too short")
     assert "saslow2004" in body["references"]
     assert fake_client.get("/sessions/NOPE/patterns").status_code == 404

@@ -180,12 +180,15 @@ class FingerPathResponse(BaseModel):
     )
     pressure_bands: list[PressureBand] = Field(default_factory=list, description="force bands, ascending; below the first low is no contact")
     n_invalid_frames: int = Field(default=0, ge=0, description="frames whose tracked position was sensor noise (beyond ±300 mm) and were replaced by the last valid one")
+    under_mound: list[int] = Field(default_factory=list, description="1 per frame when the pressing fingertip is estimated to be under the lifted breast (empty when no model)")
 
     @model_validator(mode="after")
     def _same_length(self) -> "FingerPathResponse":
         n = len(self.timestamps_s)
         if not (len(self.x_mm) == len(self.y_mm) == len(self.z_mm) == len(self.force_n) == n):
             raise ValueError("timestamps_s, x_mm, y_mm, z_mm and force_n must have the same length")
+        if self.under_mound and len(self.under_mound) != n:
+            raise ValueError("under_mound must be empty or one entry per frame")
         return self
 
 
@@ -289,6 +292,7 @@ class SummaryReport(BaseModel):
     pressure_units: str
     time_per_pressure_band: list[PressureBandTime]
     time_per_quadrant_s: dict[str, float] = Field(description="keys are QUADRANTS")
+    time_under_mound_s: dict[str, float] = Field(default_factory=dict, description="seconds palpating beneath each breast mound (keys neg_z, pos_z), geometric estimate")
     lump_contacts: list[LumpContact]
     pressure: PressureSummary | None = Field(default=None, description="detailed force statistics over contact frames")
     notes: list[str] = Field(default_factory=list, description="how estimated fields were computed and what is still missing")
@@ -329,6 +333,7 @@ class SessionFeatures(BaseModel):
     upper_inner_s: float = Field(ge=0)
     lower_outer_s: float = Field(ge=0)
     lower_inner_s: float = Field(ge=0)
+    under_mound_s: float = Field(default=0.0, ge=0)
 
 
 class FeaturesResponse(BaseModel):

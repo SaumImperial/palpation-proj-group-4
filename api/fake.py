@@ -343,6 +343,7 @@ def report(session_id: str) -> SummaryReport:
             for b, (lo, hi), tt in zip(PRESSURE_BANDS, edges, band_times)
         ],
         time_per_quadrant_s={q: round(float(v), 2) for q, v in zip(QUADRANTS, quad)},
+        time_under_mound_s={"neg_z": round(float(rng.uniform(0, 6)), 2), "pos_z": round(float(rng.uniform(0, 6)), 2)},
         lump_contacts=contacts,
         pressure=pressure,
     )

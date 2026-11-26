@@ -57,7 +57,7 @@ STEP_MM = 4.0  # arc-length resampling step before heading statistics (removes d
 SMOOTH_S = 2.0  # moving-average window that removes the small circles made at each site before the macro-pattern headings
 N_HEADING_BINS = 16
 QUADRANT_NAMES = ("upper_outer", "upper_inner", "lower_outer", "lower_inner")
-REGION_KINDS = ("centre",) + QUADRANT_NAMES
+REGION_KINDS = ("centre",) + QUADRANT_NAMES + ("under",)  # under = beneath the lifted mound (analysis.under_mound_mask)
 BREAST_KEYS = ("neg_z", "pos_z")  # keys of analysis.breast_centres()
 PERIPHERY = "periphery"
 # Provisional thresholds for the pattern label; see docs/analysis.md.
@@ -158,7 +158,7 @@ def active_mask(forces: np.ndarray, positions: np.ndarray, centres: dict[str, np
     return out, "motion"
 
 
-def combined_track(positions: np.ndarray, forces: np.ndarray, active: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def combined_track(positions: np.ndarray, forces: np.ndarray, active: np.ndarray, return_pick: bool = False):
     """One ``[k]`` index list of active frames and the ``[k, 3]`` position and ``[k]`` force of the finger that leads.
 
     Per frame the finger with the larger force is used (or the moving one in
@@ -167,11 +167,12 @@ def combined_track(positions: np.ndarray, forces: np.ndarray, active: np.ndarray
     any_active = active.any(axis=1)
     idx = np.where(any_active)[0]
     if idx.size == 0:
-        return idx, np.zeros((0, 3)), np.zeros(0)
+        empty = (idx, np.zeros((0, 3)), np.zeros(0))
+        return empty + (np.zeros(0, dtype=int),) if return_pick else empty
     pick = np.where(active[idx, 0] & ~active[idx, 1], 0, np.where(active[idx, 1] & ~active[idx, 0], 1, forces[idx].argmax(axis=1)))
     pos = positions[idx, pick, :]
     f = forces[idx, pick]
-    return idx, pos, f
+    return (idx, pos, f, pick) if return_pick else (idx, pos, f)
 
 
 # ---------------------------------------------------------------------------
@@ -179,13 +180,15 @@ def combined_track(positions: np.ndarray, forces: np.ndarray, active: np.ndarray
 # ---------------------------------------------------------------------------
 
 
-def region_of(points_xz: np.ndarray, centres: dict[str, np.ndarray] | None) -> tuple[np.ndarray, np.ndarray]:
+def region_of(points_xz: np.ndarray, centres: dict[str, np.ndarray] | None, under: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Region label and breast key for each top-view point ``[k, 2]`` (x, z).
 
     Labels are ``"<breast>:<kind>"`` with kind in :data:`REGION_KINDS` or
     :data:`PERIPHERY` (more than ``BREAST_RADIUS_MM`` from either centre).
     "Upper" is towards the head (smaller x); "outer" is further from the
     midline than the centre (larger |z|). Quadrants follow Saslow et al. (2004).
+    ``under`` (``[k]`` bool, from :func:`analysis.under_mound_mask`) overrides
+    the kind with ``"under"``: the fingertip is beneath the lifted mound.
     """
     n = len(points_xz)
     if centres is None or n == 0:
@@ -200,9 +203,11 @@ def region_of(points_xz: np.ndarray, centres: dict[str, np.ndarray] | None) -> t
     outer = np.abs(points_xz[:, 1]) > np.abs(c[:, 2])
     kind = np.where(upper & outer, "upper_outer", np.where(upper & ~outer, "upper_inner", np.where(~upper & outer, "lower_outer", "lower_inner"))).astype(object)
     kind[dist <= CENTRE_RADIUS_MM] = "centre"
+    if under is not None:
+        kind[np.asarray(under, dtype=bool)] = "under"
     breast = np.array([keys[i] for i in nearest], dtype=object)
     labels = np.array([f"{b}:{k}" for b, k in zip(breast, kind)], dtype=object)
-    labels[dist > BREAST_RADIUS_MM] = PERIPHERY
+    labels[(dist > BREAST_RADIUS_MM) & (kind != "under")] = PERIPHERY
     return labels, breast
 
 
@@ -286,7 +291,7 @@ def sequence_summary(visits: list[dict], dt_by_region: dict[str, float]) -> dict
     }
 
 
-_SHORT = {"centre": "C", "upper_outer": "UO", "upper_inner": "UI", "lower_outer": "LO", "lower_inner": "LI"}
+_SHORT = {"centre": "C", "upper_outer": "UO", "upper_inner": "UI", "lower_outer": "LO", "lower_inner": "LI", "under": "U"}
 
 
 def _short(region: str) -> str:
@@ -637,20 +642,25 @@ def analyse(
     forces: np.ndarray,
     sites: list[dict],
     centres: dict[str, np.ndarray] | None,
+    under: np.ndarray | None = None,
 ) -> dict:
     """Pattern analysis of one examination (matches ``schemas.PatternsResponse`` minus the id).
 
     ``positions`` ``[n, 2, 3]`` cleaned, ``forces`` ``[n, 2]`` glitch-clipped,
     ``sites`` from module B in time order (``t_start`` relative to the first
-    frame), ``centres`` from :func:`analysis.breast_centres`.
+    frame), ``centres`` from :func:`analysis.breast_centres`, ``under``
+    ``[n, 2]`` bool from :func:`analysis.under_mound_mask` (optional).
     """
     t = np.asarray(timestamps, dtype=float)
     t0 = float(t[0]) if t.size else 0.0
     dt = _frame_dt(t)
     active, source = active_mask(forces, positions, centres)
-    idx, pos, f = combined_track(positions, forces, active)
-    labels, breast = region_of(pos[:, [0, 2]], centres)
+    idx, pos, f, pick = combined_track(positions, forces, active, return_pick=True)
+    under_flags = np.asarray(under, dtype=bool)[idx, pick] if under is not None and idx.size else None
+    labels, breast = region_of(pos[:, [0, 2]], centres, under_flags)
     notes = []
+    if under_flags is not None and under_flags.any():
+        notes.append("'under' regions are a geometric estimate of palpation beneath the lifted breast (inframammary fold); the model does not deform, so check against the video")
     if source == "motion":
         notes.append("the force channel shows almost no contact in this recording, so the pattern is computed from fingertip motion over the breast mounds instead of from presses")
     if centres is None:

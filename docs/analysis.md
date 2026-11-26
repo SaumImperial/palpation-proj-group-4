@@ -39,10 +39,11 @@ recording has fewer than 60 contact frames (the force channel failed, e.g.
 ID016) the analysis falls back to *motion* frames over the breast mounds
 and says so in `source` and `notes`.
 
-**Regions and sequence by area.** Each frame is assigned to one of five
+**Regions and sequence by area.** Each frame is assigned to one of six
 regions of the nearer breast (centre within 20 mm of the mound centroid,
-else the four quadrants: upper = towards the head, outer = away from the
-midline) or to the periphery beyond 95 mm. Quadrants are the regions CBE
+the four quadrants: upper = towards the head, outer = away from the
+midline, or *under* when the fingertip is estimated to be beneath the lifted
+breast, see below) or to the periphery beyond 95 mm. Quadrants are the regions CBE
 teaching uses (Saslow et al. 2004). Consecutive frames in one region form a
 *visit*; flickers shorter than 0.25 s are dropped. The visit sequence is
 treated like an eye-tracking scanpath: a first-order Markov transition
@@ -90,6 +91,25 @@ late), so the pattern can be followed through the examination.
 track in three orthographic views (top, front, side) at a fixed scale with
 dwell as brightness (log-compressed). This is the representation the
 previous analysis of this data set used for its autoencoder (Ding 2023).
+
+**Under the breast (`analysis.under_mound_mask`).** The model is a rigid,
+undeformed surface; when the examiner lifts the breast and palpates the
+inframammary fold, the tracked fingertip sits where the mound would be. The
+videos show this happens in most exams, but eight handheld clips cannot
+train a classifier, so the estimate is geometric. A contact frame is marked
+*under* when the fingertip is within 20 mm of the mound's footprint in the
+top view, no more than 5 mm above the surrounding chest-wall ring (nearest
+top-surface vertex outside the mound), and at least 25 mm towards the feet
+from the mound centroid. The height cue alone is not enough, because pressing
+on top flattens the silicone by several centimetres (contacts reach 17 mm
+below the ring in some sessions); the inferior cue keeps deep presses on the
+upper slope out. On the 15 recordings 0 to 18 % of contact frames qualify.
+The mask feeds `GET /sessions/{id}/path` (`under_mound`), the report
+(`time_under_mound_s` per breast, feature `under_mound_s`), the *under*
+region of the pattern analysis, and the viewer, which draws those contacts
+in purple through the model. Check it against the aligned videos; the
+thresholds are provisional. The finger orientation quaternion was tried as a
+palm-up cue and discarded: the sensor's axis on the nail differs per session.
 
 ## Motion motifs and similarity (`ml.py`)
 

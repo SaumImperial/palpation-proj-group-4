@@ -7,7 +7,7 @@
  * the breast is shown by row or label, never by colour.
  */
 
-export const REGION_KINDS = ['centre', 'upper_outer', 'upper_inner', 'lower_outer', 'lower_inner'];
+export const REGION_KINDS = ['centre', 'upper_outer', 'upper_inner', 'lower_outer', 'lower_inner', 'under'];
 export const PERIPHERY = 'periphery';
 
 export const KIND_COLORS = {
@@ -16,10 +16,11 @@ export const KIND_COLORS = {
   upper_inner: '#CC79A7',
   lower_outer: '#009E73',
   lower_inner: '#D55E00',
+  under: '#b26bd6',
   periphery: '#8b93a1',
 };
 
-export const KIND_LABEL = { centre: 'centre', upper_outer: 'upper outer', upper_inner: 'upper inner', lower_outer: 'lower outer', lower_inner: 'lower inner', periphery: 'periphery' };
+export const KIND_LABEL = { centre: 'centre', upper_outer: 'upper outer', upper_inner: 'upper inner', lower_outer: 'lower outer', lower_inner: 'lower inner', under: 'under the breast', periphery: 'periphery' };
 
 /** Breast keys of the backend and how they are presented (assumption noted in the API's notes). */
 export const BREAST_LABEL = { pos_z: 'left breast (z+)', neg_z: 'right breast (z−)' };
@@ -42,7 +43,7 @@ export function regionColor(region) {
 export function shortRegion(region) {
   const { breast, kind } = splitRegion(region);
   if (!breast) return 'P';
-  const k = { centre: 'C', upper_outer: 'UO', upper_inner: 'UI', lower_outer: 'LO', lower_inner: 'LI' }[kind] || '?';
+  const k = { centre: 'C', upper_outer: 'UO', upper_inner: 'UI', lower_outer: 'LO', lower_inner: 'LI', under: 'U' }[kind] || '?';
   return `${breast === 'pos_z' ? 'L' : 'R'}·${k}`;
 }
 

@@ -351,7 +351,7 @@ function SequenceCard({ stats }) {
 function kindOfShort(s) {
   if (s === 'P') return 'periphery';
   const k = s.slice(1);
-  return { C: 'centre', UO: 'upper_outer', UI: 'upper_inner', LO: 'lower_outer', LI: 'lower_inner' }[k] || 'periphery';
+  return { C: 'centre', UO: 'upper_outer', UI: 'upper_inner', LO: 'lower_outer', LI: 'lower_inner', U: 'under' }[k] || 'periphery';
 }
 
 /** Region visits over time, one row per breast plus periphery, coloured by region kind. */

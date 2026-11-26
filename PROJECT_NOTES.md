@@ -88,6 +88,10 @@ The lab's breast model (OBJ, captured with the same tracker) is converted by
 tracker frame: `tracker = (-(mesh_y - 1649.2), -(mesh_z + 58.2), mesh_x + 5.0)`,
 an estimate fitted to finger contact points (median residual 5.9 mm) until the
 lab confirms it. `GET /model/mesh` serves it for the 3D view;
+`analysis.under_mound_mask()` estimates palpation beneath the lifted breast
+from geometry (footprint, chest-wall height, inferior side; see
+`docs/analysis.md`); the viewer draws those contacts in purple (`UNDER_COLOR`
+in `app/lib/playback.js`) and the Paths tab has an `under` region.
 Finger-force bands (light / medium / deep) are defined once in
 `api/processing.py` (`PRESSURE_BANDS_N`, provisional edges) and
 served by `GET /config/pressure_bands`; the frontend colours them from

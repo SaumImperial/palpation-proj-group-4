@@ -25,6 +25,8 @@ export const DENT_RADIUS_MM = 34; // where the dent skirt rejoins the surface
 export const GLOW_DEPTH_MM = 25; // dent depth shown as full glow
 export const PALPATED_RADIUS_MM = 12; // a press marks tissue within this radius as palpated
 export const TRAIL_S = 6;
+/** Contacts estimated to be under the lifted breast (inframammary fold); same hue in the viewer, legend and Paths tab. */
+export const UNDER_COLOR = '#b26bd6';
 
 /** Smooth 0..1 skirt: 0 inside the finger core, 1 at the dent radius. */
 export function dentSkirt(d) {

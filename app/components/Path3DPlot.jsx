@@ -4,6 +4,7 @@ import createPlotlyComponent from 'react-plotly.js/factory';
 import { assignVideo, decodePadFrames, getFingerPath, getMesh, getPadFrames, getSites, listVideos, padFrameGrid, videoUrl } from '../lib/api.js';
 import { formatDuration } from '../lib/format.js';
 import { BAND_ORDER, CONTACT_FORCE_N, PALPATED_RADIUS_MM, bandColors, bandFor, bandShares, frameAt, toWorld } from '../lib/playback.js';
+import { UNDER_COLOR } from '../lib/playback.js';
 import { useAsync } from '../lib/useAsync.js';
 import { baseLayout, chartTheme, colorscale } from '../lib/theme.js';
 import ForceTimeline from './ForceTimeline.jsx';
@@ -91,6 +92,16 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
   const offsetKey = offset.join(',');
   const colors = fingers.map((f) => t.series[FINGER_ORDER.indexOf(f)]);
   const shares = useMemo(() => bandShares(paths.data), [paths.data]);
+  /** Seconds (whole recording) with a fingertip estimated under the lifted breast. */
+  const underS = useMemo(() => {
+    if (!paths.data) return 0;
+    const ref = paths.data[0];
+    let total = 0;
+    for (let i = 0; i + 1 < ref.timestamps_s.length; i += 1) {
+      if (paths.data.some((d) => d.under_mound && d.under_mound[i])) total += ref.timestamps_s[i + 1] - ref.timestamps_s[i];
+    }
+    return total;
+  }, [paths.data]);
   const siteStarts = useMemo(() => (sitesState.data ? sitesState.data.sites.map((s) => s.t_start) : []), [sitesState.data]);
   /** First moment either finger presses (>= contact force for 3 consecutive frames): the recordings start with a flat lead-in. */
   const firstPress = useMemo(() => {
@@ -173,21 +184,21 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
   // ---- per-frame DOM/pad updates (the 3D scene reads timeRef itself) ----
   const render = (time) => {
     if (!paths.data) return;
-    let hero = { f: 0, finger: null, bands: paths.data[0].pressure_bands };
+    let hero = { f: 0, finger: null, bands: paths.data[0].pressure_bands, under: false };
     fingers.forEach((finger, idx) => {
       const d = paths.data[idx];
       const i = frameAt(d.timestamps_s, time);
       const f = d.force_n[i];
       const el = forceRefs.current[finger];
       if (el) el.textContent = `${f.toFixed(2)} N`;
-      if (f > hero.f) hero = { f, finger, bands: d.pressure_bands };
+      if (f > hero.f) hero = { f, finger, bands: d.pressure_bands, under: !!(d.under_mound && d.under_mound[i]) };
     });
     if (heroForceRef.current) heroForceRef.current.textContent = hero.f.toFixed(1);
     if (heroBandRef.current) {
       const band = bandFor(hero.f, hero.bands);
-      heroBandRef.current.textContent = band ? `${band[0].toUpperCase()}${band.slice(1)} pressure` : 'No contact';
-      heroBandRef.current.style.background = band ? bands[band] : '';
-      heroBandRef.current.style.color = band ? (band === 'light' ? '#2b1a05' : '#fff') : '';
+      heroBandRef.current.textContent = hero.under ? `Under the breast · ${band || 'light'}` : band ? `${band[0].toUpperCase()}${band.slice(1)} pressure` : 'No contact';
+      heroBandRef.current.style.background = hero.under ? UNDER_COLOR : band ? bands[band] : '';
+      heroBandRef.current.style.color = hero.under ? '#fff' : band ? (band === 'light' ? '#2b1a05' : '#fff') : '';
     }
     if (heroWhoRef.current) heroWhoRef.current.textContent = hero.finger ? `${hero.finger} index pressing` : 'stronger finger';
     if (pad.data && padGdRef.current && padGdRef.current._fullLayout) {
@@ -339,6 +350,7 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
                     <span className="key"><i className="square" style={{ background: t.series[1] }} /> Right index</span>
                     <span className="sep" aria-hidden="true" />
                     <span className="key"><i className="band" style={{ background: t.palpated }} /> Palpated</span>
+                    {underS > 0 && <span className="key" title="fingertip estimated beneath the lifted breast (geometric estimate)"><i className="band" style={{ background: UNDER_COLOR }} /> Under the breast</span>}
                     {BAND_ORDER.map((b) => (
                       <span className="key" key={b}><i className="band" style={{ background: bands[b] }} /> {b[0].toUpperCase()}{b.slice(1)} pressure</span>
                     ))}
@@ -402,6 +414,12 @@ export default function Path3DPlot({ sessionId, session, isDark, hasTracking, ha
                 <span className="k">palpation sites found</span>
                 <span className="n"><span ref={sitesSoFarRef}>0</span><span className="u">{sitesState.data ? `/ ${sitesState.data.n_sites}` : ''}</span></span>
               </div>
+              {underS > 0 && (
+                <div className="sc-row" title="Geometric estimate: fingertip inside the mound footprint, at chest-wall height, on the inferior side. Check against the video.">
+                  <span className="k">under the breast</span>
+                  <span className="n"><span style={{ color: UNDER_COLOR }}>{formatDuration(underS)}</span><span className="u">min · estimate</span></span>
+                </div>
+              )}
               {shares && shareTotal > 0 && (
                 <div className="sc-block">
                   <h3>Pressure distribution <span className="hint">share of contact time</span></h3>

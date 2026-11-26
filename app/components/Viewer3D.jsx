@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, GizmoHelper, GizmoViewport, Html, Line, OrbitControls, OrthographicCamera } from '@react-three/drei';
 import { Line2, LineGeometry, LineMaterial } from 'three-stdlib';
-import { CONTACT_FORCE_N, DENT_RADIUS_MM, GLOW_DEPTH_MM, TRAIL_S, bandFor, dentSkirt, frameAt, toWorld } from '../lib/playback.js';
+import { CONTACT_FORCE_N, UNDER_COLOR, DENT_RADIUS_MM, GLOW_DEPTH_MM, TRAIL_S, bandFor, dentSkirt, frameAt, toWorld } from '../lib/playback.js';
 import { PALETTE } from '../lib/theme.js';
 
 /*
@@ -150,6 +150,8 @@ function FingerActor({ path, color, timeRef, surface, shape = 'sphere' }) {
   const last = useRef(NaN);
   const bg = useMemo(() => new THREE.Color(surface), [surface]);
   const colorObj = useMemo(() => new THREE.Color(color), [color]);
+  const underObj = useMemo(() => new THREE.Color(UNDER_COLOR), []);
+  const wasUnder = useRef(false);
 
   const trail = useMemo(() => {
     const g = new LineGeometry();
@@ -179,7 +181,19 @@ function FingerActor({ path, color, timeRef, surface, shape = 'sphere' }) {
     const [tx, ty, tz] = toWorld(path.x_mm[i], path.y_mm[i], path.z_mm[i]);
     if (tipRef.current) tipRef.current.position.set(tx, ty, tz);
     const pressing = path.force_n[i] >= CONTACT_FORCE_N;
-    if (matRef.current) matRef.current.emissiveIntensity = pressing ? 0.75 : 0.12;
+    const under = pressing && !!(path.under_mound && path.under_mound[i]);
+    if (matRef.current) {
+      matRef.current.emissiveIntensity = pressing ? 0.75 : 0.12;
+      if (under !== wasUnder.current) {
+        // under the lifted breast: purple tip, drawn through the rigid model
+        matRef.current.color.copy(under ? underObj : colorObj);
+        matRef.current.emissive.copy(under ? underObj : colorObj);
+        matRef.current.depthTest = !under;
+        matRef.current.needsUpdate = true;
+        if (tipRef.current) tipRef.current.renderOrder = under ? 10 : 0;
+        wasUnder.current = under;
+      }
+    }
     if (tipRef.current) tipRef.current.scale.setScalar(pressing ? 1.3 : 1);
 
     // Resample the last TRAIL_S seconds onto TRAIL_POINTS points, fading towards the background.
@@ -231,12 +245,16 @@ function StaticPaths({ paths, colors, showContacts, showPaths = true }) {
       paths.map((d, idx) => {
         const pts = [];
         const contacts = [];
+        const under = [];
         for (let i = 0; i < d.x_mm.length; i += 1) {
           const w = toWorld(d.x_mm[i], d.y_mm[i], d.z_mm[i]);
           pts.push(w);
-          if (d.force_n[i] >= CONTACT_FORCE_N) contacts.push(...w);
+          if (d.force_n[i] >= CONTACT_FORCE_N) {
+            if (d.under_mound && d.under_mound[i]) under.push(...w);
+            else contacts.push(...w);
+          }
         }
-        return { pts, contacts: new Float32Array(contacts), color: colors[idx] };
+        return { pts, contacts: new Float32Array(contacts), under: new Float32Array(under), color: colors[idx] };
       }),
     [paths, colors.join()],
   );
@@ -249,6 +267,14 @@ function StaticPaths({ paths, colors, showContacts, showPaths = true }) {
             <bufferAttribute attach="attributes-position" array={it.contacts} count={it.contacts.length / 3} itemSize={3} />
           </bufferGeometry>
           <pointsMaterial color={it.color} size={2.5} sizeAttenuation transparent opacity={0.6} depthWrite={false} />
+        </points>
+      )}
+      {it.under.length > 0 && (
+        <points renderOrder={10}>
+          <bufferGeometry>
+            <bufferAttribute attach="attributes-position" array={it.under} count={it.under.length / 3} itemSize={3} />
+          </bufferGeometry>
+          <pointsMaterial color={UNDER_COLOR} size={4} sizeAttenuation transparent opacity={0.9} depthWrite={false} depthTest={false} />
         </points>
       )}
     </group>
@@ -411,7 +437,7 @@ export default function Viewer3D({ geom, paths, colors, navel, timeRef, showMesh
       <directionalLight position={[0, 120, -600]} intensity={isDark ? 0.55 : 0.2} color="#7fb4ff" />
 
       {geom && showMesh && <TissueModel geom={geom} paths={paths} timeRef={timeRef} dent={dent} paint={paint} opacity={opacity} isDark={isDark} />}
-      {(showPaths || showContacts) && <StaticPaths paths={paths} colors={colors} showContacts={showContacts} showPaths={showPaths} />}
+      <StaticPaths paths={paths} colors={colors} showContacts={showContacts} showPaths={showPaths} />
       {paths.map((d, idx) => (
         <FingerActor key={`${d.finger}-${colors[idx]}`} path={d} color={colors[idx]} timeRef={timeRef} surface={surface} shape={d.finger === 'right' ? 'cube' : 'sphere'} />
       ))}

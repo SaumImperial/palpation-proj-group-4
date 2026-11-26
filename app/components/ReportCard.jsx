@@ -61,6 +61,7 @@ function ReportBody({ report, sites, section }) {
     value: b.time_s,
   }));
   const quadrants = Object.entries(report.time_per_quadrant_s).map(([k, v]) => ({ name: humanise(k), value: v }));
+  const underRows = Object.entries(report.time_under_mound_s || {}).map(([k, v]) => ({ name: `under ${k === 'pos_z' ? 'left' : 'right'} breast`, value: v }));
   const contact = report.pressure ? report.pressure.overall.contact_time_s : null;
 
   return (
@@ -90,7 +91,8 @@ function ReportBody({ report, sites, section }) {
               Time per quadrant <span className="hint">share of session</span>
             </h2>
           </div>
-          <MeterList rows={quadrants} total={report.duration_s} sub />
+          <MeterList rows={[...quadrants, ...underRows]} total={report.duration_s} sub />
+          {underRows.length > 0 && <p className="hint method">&ldquo;Under&rdquo; = fingertip estimated beneath the lifted breast (inframammary fold); geometric estimate, see the Paths tab.</p>}
         </section>
         <section className="card">
           <div className="card-head">
