@@ -4,7 +4,6 @@ import { GROUP_COLOURS, paintGroupDots } from "../../lib/draw/charts";
 import { guard } from "../../lib/log";
 import { state } from "../../lib/state";
 import ChartCanvas from "../common/ChartCanvas";
-import Est, { estimatesFor } from "../common/Estimate";
 import type { TabProps } from "../tabs/types";
 
 const BY = [["level", "Experience level"], ["mode", "Mode"]] as const;
@@ -66,7 +65,7 @@ function GroupChart({ table, by, names, info, dataset, highlight, onPick }: {
     })), info.unit, info.decimals, highlight), [table, by, names, info, highlight]);
   return (
     <div className="card">
-      <div className="card-head"><h3>{info.label}<Est estimates={estimatesFor(dataset, info.key)} /></h3></div>
+      <div className="card-head"><h3>{info.label}</h3></div>
       <ChartCanvas className="chart fill" paint={paint} onPick={onPick} />
     </div>
   );

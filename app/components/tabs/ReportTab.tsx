@@ -6,7 +6,6 @@ import { clockText, formatValue, median } from "../../lib/format";
 import { guard } from "../../lib/log";
 import { state } from "../../lib/state";
 import ChartCanvas from "../common/ChartCanvas";
-import Est, { estimatesByKey, estimatesFor } from "../common/Estimate";
 import ExamSelect, { keepOrFirst } from "../common/ExamSelect";
 import MapCanvas from "../common/MapCanvas";
 import type { TabProps } from "./types";
@@ -97,7 +96,7 @@ export default function ReportTab({ active, dataset, surface, trim, request }: T
         <div className="report-grid">
           <div className="report-col">
             <div className="card score">
-              <div className="score-big"><b>{passed}</b><span> / {exam.checklist.length}</span><small>checklist points met<Est estimates={estimatesByKey(dataset, ["checklist", "pressure_bands", "breasts"])} /></small></div>
+              <div className="score-big"><b>{passed}</b><span> / {exam.checklist.length}</span><small>checklist points met</small></div>
               <ul className="checks">
                 {exam.checklist.map((c) => (
                   <li key={c.label} className={c.passed ? "pass" : "fail"}>
@@ -122,7 +121,7 @@ export default function ReportTab({ active, dataset, surface, trim, request }: T
                         const value = exam.metrics[info.key], r = rankOf(table, exam.id, info.key);
                         return (
                           <tr key={info.key}>
-                            <td>{info.label}<Est estimates={estimatesFor(dataset, info.key)} /></td>
+                            <td>{info.label}</td>
                             <td className="num strong">{formatValue(value, info)}</td>
                             <td className="num">{r ? formatValue(r.median, info) : "–"}</td>
                             <td className="num">{r ? `${r.rank} of ${r.n}` : "–"}</td>
@@ -159,7 +158,7 @@ export default function ReportTab({ active, dataset, surface, trim, request }: T
               <ChartCanvas className="chart curve" paint={curve} />
             </div>
             <div className="card">
-              <h3>Feedback<Est estimates={estimatesByKey(dataset, ["checklist"])} /></h3>
+              <h3>Feedback</h3>
               <ul className="tips">{exam.tips.map((t) => <li key={t}>{t}</li>)}</ul>
             </div>
             {transcript.length > 0 && (

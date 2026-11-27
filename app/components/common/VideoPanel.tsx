@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, Exam, VideoInfo } from "../../lib/api";
 import { Clock, useClock } from "../../lib/playback";
-import Est, { estimatesByKey } from "./Estimate";
 import type { Dataset } from "../../lib/api";
 
 const RESYNC_S = 0.35;     // re-seek the video if it drifts further than this from playback
@@ -53,7 +52,7 @@ export default function VideoPanel({ exam, clock, dataset }: { exam: Exam | null
   return (
     <div className="video-panel">
       <h4>
-        Video <Est estimates={estimatesByKey(dataset, ["video_sync"])} />
+        Video
         <span className="grow" />
         <button className="icon" title="Full screen" onClick={() => video.current?.requestFullscreen?.()}>⤢</button>
       </h4>

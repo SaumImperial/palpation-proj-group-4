@@ -8,6 +8,12 @@ import { EstimatesPanel } from "../common/Estimate";
 import ErrorBanner from "./ErrorBanner";
 import FolderPicker from "./FolderPicker";
 
+/** The last few folders of a path ("…/palpation-proj-group-4/data"); the full path is in the tooltip. */
+function shortPath(path: string, keep = 2): string {
+  const parts = path.split(/[\\/]/).filter(Boolean);
+  return parts.length > keep ? `…/${parts.slice(-keep).join("/")}` : path;
+}
+
 const VERSION_HINT = "Raw data: as recorded, cleaned by the app.\n"
   + "High force filtered: the lab's copy with force spikes removed.\n"
   + "Moving average: the lab's copy with position and force smoothed.";
@@ -23,13 +29,6 @@ export default function AppShell({ me, onLogout }: { me: Me; onLogout: () => voi
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showEstimates, setShowEstimates] = useState(false);
-
-  // any ≈ mark in the app opens the panel
-  useEffect(() => {
-    const open = () => setShowEstimates(true);
-    window.addEventListener("palpation:estimates", open);
-    return () => window.removeEventListener("palpation:estimates", open);
-  }, []);
   const started = useRef(false);
 
   const go = (tab: TabKey, request?: Omit<TabRequest, "n">) => {
@@ -73,7 +72,7 @@ export default function AppShell({ me, onLogout }: { me: Me; onLogout: () => voi
       <header>
         <strong className="brand">Palpation Review</strong>
         <button onClick={() => setPicking(true)} title="Choose which folder of recordings to open">Data folder…</button>
-        <span className="folder-path" title={dataset?.folder}>{dataset ? dataset.folder : "No data loaded"}</span>
+        <span className="folder-path" title={dataset?.folder}>{dataset ? shortPath(dataset.folder) : "No data loaded"}</span>
         <label title={VERSION_HINT}>
           Version:{" "}
           <select value={version} disabled={!dataset || busy} onChange={(e) => load(api.changeVersion(e.target.value))}>
@@ -82,19 +81,19 @@ export default function AppShell({ me, onLogout }: { me: Me; onLogout: () => voi
             ))}
           </select>
         </label>
-        <label className="check" title="Cut the time before the first touch and after the last one">
+        <label className="check" title="Cut the waiting time before the first touch and after the last one (start and end)">
           <input type="checkbox" checked={trim} disabled={!dataset} onChange={(e) => state.setTrim(e.target.checked)} />
-          Trim waiting time at start and end
+          Trim waiting time
         </label>
         <span className="grow" />
         {busy && <span className="hint">Loading…</span>}
         {dataset && dataset.estimates.length > 0 && (
           <button className="estimates-button" onClick={() => setShowEstimates(true)}
             title="Values the app estimated because the lab has not given them yet">
-            <span className="est static">≈</span> Estimated values ({dataset.estimates.length})
+            Estimated values ({dataset.estimates.length})
           </button>
         )}
-        {me.auth_required && <button onClick={onLogout} title="Sign out">Sign out ({me.username})</button>}
+        {me.auth_required && <button className="sign-out" onClick={onLogout} title={`Signed in as ${me.username}`}>Sign out</button>}
       </header>
       <ErrorBanner />
       <nav className="tabs">

@@ -86,7 +86,7 @@ desktop-app branch: copy `desktop/data/real/surface_heightmap.npz` into `data/mo
 needed, each value set to `TODO`. Lines starting with `#` are notes. A `TODO` (or `TBC`, `?`)
 counts as "not known yet", so the app keeps working: missing breast positions fall back to the
 built-in estimate, and unfinished lumps are ignored. Everything still estimated is listed under
-**Estimated values** in the app's toolbar and marked ≈ wherever it is used.
+**Estimated values** at the top right of the app.
 
 `participants.csv` is about real people, so it stays out of git like the rest of `data/`.
 `trainer_notes.json` is written here by the app when a trainer types notes in the Review tab.

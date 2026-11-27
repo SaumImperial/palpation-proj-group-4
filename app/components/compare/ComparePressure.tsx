@@ -3,7 +3,6 @@ import type { Dataset } from "../../lib/api";
 import { paintBoxes, paintShares } from "../../lib/draw/charts";
 import { forceLevel, HANDS } from "../../lib/timeline";
 import ChartCanvas from "../common/ChartCanvas";
-import Est, { estimatesByKey } from "../common/Estimate";
 import { useExams } from "./useExams";
 
 const LEVELS = ["light", "medium", "deep"] as const;
@@ -47,14 +46,14 @@ export default function ComparePressure({ dataset, ids, active, trim }: { datase
     <div className="pressure-grid">
       <div className="card">
         <div className="card-head">
-          <h3>Force while touching<Est estimates={estimatesByKey(dataset, ["pressure_bands", "contact_force"])} /></h3>
+          <h3>Force while touching</h3>
           <span className="hint">harder-pressing finger · box = middle half, line = median, whiskers = 1.5 × box · bands shaded</span>
         </div>
         <ChartCanvas className="chart fill" paint={boxes} onPick={(id) => setHighlight((h) => (h === id ? null : id))} />
       </div>
       <div className="card">
         <div className="card-head">
-          <h3>Time at each pressure<Est estimates={estimatesByKey(dataset, ["pressure_bands"])} /></h3>
+          <h3>Time at each pressure</h3>
           <span className="legend inline">
             {LEVELS.map((l) => <span key={l}><i className="square" style={{ background: s.levelColours[l] }} />{l}</span>)}
           </span>

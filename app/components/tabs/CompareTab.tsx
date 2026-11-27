@@ -155,7 +155,7 @@ export default function CompareTab({ active, dataset, surface, trim, request, go
         </div>
         {tableOn && (
           <div className="compare-table card">
-            <MetricTable compact dataset={dataset} catalogue={dataset.catalogue} columns={columns}
+            <MetricTable compact catalogue={dataset.catalogue} columns={columns}
               difference={ids.length === 2 ? { from: 0, to: 1, title: "B − A" } : undefined} />
           </div>
         )}

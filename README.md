@@ -9,6 +9,8 @@ starts both; the page calls `/api/py/*` and Next.js passes those calls to FastAP
 
 ## Setup (once)
 
+Short version for group members: **[docs/SETUP.md](docs/SETUP.md)**.
+
 Requires **Python 3.11** and **Node.js 20 or newer**.
 
 ```bash
@@ -90,7 +92,7 @@ app/                       FRONTEND (Next.js + React, TypeScript)
   components/three/        the 3D scene (react-three-fiber), from Carla's prototype
   components/compare/      Compare views: search patterns, pressure, by group
   components/common/       shared pieces: ExamPane (maps + pressure plot), MapCanvas, PressurePlot, ChartCanvas,
-                           PlaybackBar, MetricTable, Legend, ExamSelect, Check, VideoPanel, Estimate (the ≈ marks)
+                           PlaybackBar, MetricTable, Legend, ExamSelect, Check, VideoPanel, Estimate (the estimated-values panel)
   lib/api.ts               data shapes and one function per endpoint
   lib/state.ts             what is loaded (cached), read with useAppData()
   lib/playback.ts          the playback clock, read with useClock()
@@ -101,6 +103,7 @@ data/                      recordings, transcripts, videos, 3D model (not in git
 scripts/                   make_mesh.py, prepare_videos.py, add_user.py, list_videos.py
 docs/FEATURES.md           the agreed feature list and integration plan
 docs/MODULES.md            what each backend module takes in and gives out
+docs/SETUP.md              getting it running on your machine (short)
 tests/                     pytest (backend); frontend tests sit beside their files in app/lib (*.test.ts)
 ```
 

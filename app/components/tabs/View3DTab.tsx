@@ -5,7 +5,6 @@ import { Clock, useClock } from "../../lib/playback";
 import { state } from "../../lib/state";
 import { forceLevel, HANDS, valueAt } from "../../lib/timeline";
 import Check from "../common/Check";
-import Est, { estimatesByKey } from "../common/Estimate";
 import ExamSelect, { keepOrFirst } from "../common/ExamSelect";
 import PlaybackBar from "../common/PlaybackBar";
 import PressurePlot from "../common/PressurePlot";
@@ -180,7 +179,7 @@ export default function View3DTab({ active, dataset, trim, request }: TabProps) 
           <PressurePlot exam={exam} settings={s} time={time} onSeek={(t) => clock.seek(t)} />
         </div>
         <aside>
-          <h4>Live metrics<Est estimates={estimatesByKey(dataset, ["pressure_bands", "contact_force"])} /></h4>
+          <h4>Live metrics</h4>
           <div className="now live">
             <div className="hero">
               <div>

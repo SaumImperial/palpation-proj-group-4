@@ -160,7 +160,7 @@ def cors_origins() -> list[str]:
 
 # ---------------------------------------------------------------------------
 # Estimated values: everything above marked GUESS, described for the "Estimated values" panel in the
-# app. `affects` lists the measures (key prefixes) that depend on it, so the app can mark them with ≈.
+# app. `affects` lists the measures (key prefixes) that depend on it, so the panel can say what each one changes.
 # Remove an entry once the lab has confirmed the value.
 ESTIMATES = [
     {"key": "contact_force", "label": "When a finger counts as touching", "value": f"above {CONTACT_FORCE} N",

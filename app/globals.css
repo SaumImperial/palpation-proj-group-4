@@ -241,11 +241,6 @@ table.metrics.wide td { padding: 5px 8px; }
 .compare-cols[data-count="4"] .compare-col { padding: 6px 10px; gap: 4px; }
 
 /* ---------- estimated values (≈) ---------- */
-.est { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-left: 4px; padding: 0; border-radius: 50%;
-  border: 1px dashed #b7791f; background: #fff8e6; color: #8a5a00; font-size: 11px; font-weight: 700; line-height: 1;
-  cursor: help; vertical-align: 1px; flex: none; text-transform: none; }
-.est:hover:not(:disabled) { background: #ffefc2; }
-.est.static { cursor: default; margin: 0 3px 0 0; }
 .estimates-button { border-style: dashed; border-color: #d9a441; background: #fffaf0; color: #7a5200; }
 .modal.estimates { width: min(980px, 94vw); max-height: 86vh; }
 .modal.estimates .scroll { max-height: 60vh; }
@@ -310,3 +305,16 @@ table.metrics.wide td { padding: 5px 8px; }
 /* the side column scrolls on its own if video + readout + notes do not fit (short windows) */
 .body > aside { min-height: 0; overflow-y: auto; }
 aside textarea { min-height: 70px; }
+
+/* ---------- top bar on one line ---------- */
+header { flex-wrap: nowrap; gap: 8px; padding: 8px 14px; white-space: nowrap; }
+header .brand { margin-right: 6px; font-size: 15px; }
+header .folder-path { max-width: 230px; min-width: 0; flex-shrink: 1; }
+header label, header button { flex-shrink: 0; }
+header button { padding: 5px 10px; }
+.estimates-button { margin-left: auto; }
+
+/* ---------- compare measures table: frozen header and section headings ---------- */
+table.metrics.compact thead th { z-index: 3; }
+table.metrics.compact tr.group td { position: sticky; top: calc(var(--head-h, 40px) - 1px); z-index: 2; background: #eef3f9; box-shadow: 0 1px 0 #e1e5eb; }
+table.metrics.compact .est-note { display: block; font-weight: 400; color: #8a5a00; text-transform: none; letter-spacing: 0; white-space: normal; }

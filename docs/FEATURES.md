@@ -20,7 +20,7 @@ features from both are moved into it.
 | Measures | Desktop's measures (the 18 headline measures plus per-breast and per-quadrant breakdowns), in module C |
 | Transcript | "What the examiner said" comes from `data/events.csv`, served by `GET /api/py/exams/{id}/transcript` |
 | Videos | One video per examination in `data/videos/`, built by `scripts/prepare_videos.py` from the lab's matching spreadsheets (8 confirmed: ID003, ID005–ID011), synced to playback with the offset in `data/videos.csv` |
-| Estimated values | Everything the app guessed is listed in `ESTIMATES` in `api/config.py`, shown under **Estimated values** in the toolbar, and marked ≈ wherever it is used. `data/participants.csv` and `data/geometry.json` hold `TODO`s for what the lab still has to give |
+| Estimated values | Everything the app guessed is listed in `ESTIMATES` in `api/config.py` and shown under **Estimated values** at the top right, with what each one changes. `data/participants.csv` and `data/geometry.json` hold `TODO`s for what the lab still has to give |
 | Tests | A handful covering the core: data loading, processing and measures, the API, and the frontend helpers. They use synthetic recordings, so CI needs no participant data |
 | Python | 3.11 |
 
@@ -63,7 +63,7 @@ features from both are moved into it.
 3. ✅ Review, Compare, Report, Analysis, All examinations, rewritten as React components
 4. ✅ Filtered files saved with rounded numbers: exact times restored from the raw files
 5. ✅ 3D view (Carla's viewer, converted to TSX); synced videos in Review and the 3D view; Compare: search patterns, pressure, by group
-6. ✅ Estimated values listed and marked ≈; TODO files for the lab's missing information
+6. ✅ Estimated values listed in the toolbar; TODO files for the lab's missing information
 7. ⬜ Feedback round
 8. ✅ Tests: 15 pytest (data loading, processing and measures, API) and 11 Vitest (frontend helpers); CI on every pull request to main
 9. ⬜ Dark mode
