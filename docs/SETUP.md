@@ -49,6 +49,10 @@ unzip ~/Downloads/palpation-data.zip     # Windows: tar -xf $HOME\Downloads\palp
 You should now have `palpation-proj-group-4/data/raw data/`. This is participant data: keep it on
 your own machine, and do not upload it anywhere else (git already ignores `data/`).
 
+Keep the data in the repo's `data/` folder: the app opens it by itself every time it starts, and
+it does not remember any other folder. If your copy is somewhere else, move its contents in once,
+for example `mv ~/Desktop/palpation-data/* data/` (Windows: `Move-Item $HOME\Desktop\palpation-data\* data\`).
+
 ## 5. Run it
 
 ```bash
@@ -57,8 +61,8 @@ npm run dev
 ```
 
 Open http://localhost:3000 and sign in with your first name in lower case (`carla`, `saad`,
-`khizar`, `saum`); the password is in the group chat. The data in `data/` opens by itself. To open
-another folder, click **Data folder…**, then **Browse…**. Stop the app with Ctrl+C.
+`khizar`, `saum`); the password is in the group chat. The data in `data/` opens by itself. To look at
+another folder for this session only, click **Data folder…**, then **Browse…**. Stop the app with Ctrl+C.
 
 ## If something goes wrong
 
