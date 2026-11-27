@@ -11,7 +11,7 @@ __pycache__/
 *.egg-info/
 .venv/
 venv/
-.py311/
+.py312/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
