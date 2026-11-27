@@ -65,7 +65,7 @@ features from both are moved into it.
 5. ✅ 3D view (Carla's viewer, converted to TSX); synced videos in Review and the 3D view; Compare: search patterns, pressure, by group
 6. ✅ Estimated values listed in the toolbar; TODO files for the lab's missing information
 7. ⬜ Feedback round
-8. ✅ Tests: 15 pytest (data loading, processing and measures, API) and 11 Vitest (frontend helpers); CI on every pull request to main
+8. ✅ Tests: 17 pytest (data loading, processing and measures, API, sign-in) and 11 Vitest (frontend helpers); CI on every pull request to main
 9. ⬜ Dark mode
 
 ## Still open (not features)

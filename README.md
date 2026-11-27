@@ -59,7 +59,7 @@ the group chat). Add or change one with `python scripts/add_user.py <name>`. Set
 
 ```bash
 pip install -r requirements-dev.txt   # once, venv active
-python -m pytest                      # backend: 15 tests on small synthetic recordings
+python -m pytest                      # backend: 17 tests on small synthetic recordings
 npm test                              # frontend helpers: 11 tests (Vitest)
 ```
 
