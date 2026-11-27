@@ -1,0 +1,159 @@
+// Everything the browser knows about the backend: the data shapes and one function per endpoint.
+//
+// Every FastAPI route lives under /api/py. In development Next.js proxies that prefix to uvicorn
+// on port 8000 (next.config.js), so the page talks to its own origin and the login cookie just works.
+// Set NEXT_PUBLIC_API_URL to call the backend on another host instead.
+
+import { reportError } from "./log";
+
+export interface Settings {
+  forceUnit: string; contactForce: number; lightMax: number; mediumMax: number; forceAxisMax: number;
+  fingerRadius: number; defaultTrail: number; speeds: number[];
+  handNames: Record<string, string>; handColours: Record<string, string>;
+  levelColours: Record<string, string>; missedColour: string; lumpColour: string; ghostColour: string;
+  appName: string; padColours: [string, string]; padDisplayMax: number;
+  viewer: { palpatedRadius: number; dentRadius: number; dentCore: number; glowDepth: number; trailSeconds: number };
+}
+/** A value the app estimated rather than got from the lab (api/config.py ESTIMATES). */
+export interface Estimate {
+  key: string; label: string; value: string; basis: string; usedFor: string;
+  affects: string[];                     // measure key prefixes that depend on it
+}
+export interface ExamInfo { id: string; participant: string; level: string; mode: string; title: string; hasPad: boolean }
+export interface VersionInfo { key: string; label: string; available: boolean }
+export interface Breast { key: string; label: string; cx: number; cz: number; radius: number }
+export interface Lump { id: number; x: number; z: number; radius: number }
+export interface GridInfo { x0: number; z0: number; cell: number; nx: number; nz: number; anyBreast: number[] }
+export interface PadInfo { x0: number; z0: number; pitch: number; rows: number; cols: number }
+export interface MetricInfo { key: string; label: string; unit: string; decimals: number; group: string }
+export interface Dataset {
+  folder: string; problems: string[]; notes: string[]; settings: Settings;
+  version: string; versions: VersionInfo[]; hasLumps: boolean;
+  exams: ExamInfo[]; breasts: Breast[]; lumps: Lump[]; grid: GridInfo; pad: PadInfo; catalogue: MetricInfo[];
+  estimates: Estimate[];
+}
+export interface Surface {
+  x0: number; dx: number; z0: number; dz: number; nx: number; nz: number; height: number[]; body: number[] | null;
+}
+export type Metrics = Record<string, number | null>;
+export interface Phase { breast: string; label: string; start: number; end: number }
+export interface Exam {
+  id: string; title: string; level: string; mode: string; duration: number;
+  hasPad: boolean;                       // a pressure-pad file exists for this examination
+  samples: Record<string, number[]>;     // t, dt, x1 y1 z1 f1, x2 y2 z2 f2
+  phases: Phase[]; presses: number; metrics: Metrics; tips: string[];
+  dwell: number[];                       // seconds of contact per coverage cell, whole examination
+  firstTouch: number[];                  // time each cell was first touched, -1 = never
+  peak: number[];                        // hardest press per coverage cell, 0 = never touched
+  checklist: Check[];
+  coverageCurve: { t: number[]; pct: number[] };
+  pressList: Press[];                    // every press in order, at its peak
+  timeShift: number;                     // seconds cut from the start of the original file (for the video)
+}
+export interface Press { t: number; start: number; end: number; x: number; y: number; z: number; peak: number; hand: number; breast: string }
+export interface Mesh { vertices: [number, number, number][]; faces: [number, number, number][]; breast_region?: number[]; navel_mm: number[] }
+export interface ModelOffset { offset: [number, number, number]; residual: number | null; points: number }
+export interface Check { label: string; passed: boolean; detail: string }
+export interface TranscriptEvent { time: number; kind: string; label: string; where: string; note: string }
+export interface StyleGroup { id: number; name: string; traits: string[]; members: string[] }
+export interface Styles {
+  points: { id: string; x: number; y: number; group: number }[];
+  groups: StyleGroup[]; leftOut: string[]; features: string[]; explained: number[]; axes?: string[];
+}
+export interface TimeEvent { label: string; time: number | null }
+export type TableRow = Record<string, string | number | null>;
+/** rows: one per examination. groups: averages; `category` is "All", "Experience" or "Mode", `group` its value, `count` how many. */
+export interface TableData { rows: TableRow[]; groups: TableRow[] }
+
+export interface FolderListing {
+  path: string; parent: string | null; versions: string[]; csvCount: number;
+  folders: { name: string; path: string }[];
+}
+export interface Status { loaded: boolean; version: string; defaultFolder: string }
+export interface Me { username: string; auth_required: boolean }
+export interface VideoInfo { available: boolean; offset: number; file: string | null }
+
+/** An error with a plain message and a "what to do" hint, ready to show in the banner. */
+export class ApiError extends Error {
+  constructor(message: string, public hint = "", public status = 0, public path = "") { super(message); }
+}
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
+export const API_PREFIX = "/api/py";
+/** Full URL of an API path such as "/dataset" (for links and <video> sources). */
+export const apiUrl = (path: string) => `${API_URL}${API_PREFIX}${path}`;
+
+const unauthorised = new Set<() => void>();
+/** Called whenever a request answers 401 (not signed in, or the session expired). */
+export function onUnauthorised(fn: () => void): () => void {
+  unauthorised.add(fn);
+  return () => { unauthorised.delete(fn); };
+}
+
+async function send(path: string, init?: RequestInit): Promise<Response> {
+  const method = init?.method ?? "GET";
+  let response: Response;
+  try {
+    response = await fetch(apiUrl(path), { credentials: "include", ...init });
+  } catch (cause) {
+    throw reportError(new ApiError("The backend is not responding.",
+      "Check the terminal running `npm run dev` is still open, then reload this page.", 0, path), cause);
+  }
+  if (response.status === 401) unauthorised.forEach((fn) => fn());
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw reportError(new ApiError(body.message ?? "Something unexpected went wrong.",
+      body.hint ?? "Reload the page and try again.", response.status, `${method} ${path}`), body);
+  }
+  return response;
+}
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await send(path, init)).json() as Promise<T>;
+}
+
+const json = (method: string, body: unknown): RequestInit =>
+  ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const q = (trim: boolean) => (trim ? "?trim=true" : "");
+const id = encodeURIComponent;
+
+export const api = {
+  // sign-in
+  me: () => call<Me>("/auth/me"),
+  login: (username: string, password: string) => call<Me>("/auth/login", json("POST", { username, password })),
+  logout: () => send("/auth/logout", { method: "POST" }).then(() => undefined),
+
+  // choosing and loading data
+  status: () => call<Status>("/status"),
+  folders: (path?: string) => call<FolderListing>(`/folders${path ? `?path=${id(path)}` : ""}`),
+  /** Load a data folder (default: data/ in the repo) in one of its versions. */
+  openFolder: (path: string | null, version = "raw") => call<Dataset>("/dataset/open", json("POST", { path, version })),
+  /** Reload the open folder in another version. */
+  changeVersion: (version: string) => call<Dataset>(`/dataset/version?version=${id(version)}`, { method: "POST" }),
+  dataset: () => call<Dataset>("/dataset"),
+  surface: () => call<Surface | null>("/surface"),
+
+  // one examination
+  exam: (exam: string, trim: boolean) => call<Exam>(`/exams/${id(exam)}${q(trim)}`),
+  /** Pad frames as bytes: one per sensor, one frame per sample, rows then columns. */
+  padFrames: async (exam: string, trim: boolean) =>
+    new Uint8Array(await (await send(`/exams/${id(exam)}/pad${q(trim)}`)).arrayBuffer()),
+  transcript: (exam: string, trim: boolean) => call<TranscriptEvent[]>(`/exams/${id(exam)}/transcript${q(trim)}`),
+  events: (exam: string, trim: boolean) => call<TimeEvent[]>(`/exams/${id(exam)}/events${q(trim)}`),
+  videoInfo: (exam: string) => call<VideoInfo>(`/exams/${id(exam)}/video/info`),
+  videoUrl: (exam: string) => apiUrl(`/exams/${id(exam)}/video`),
+  modelOffset: (exam: string) => call<ModelOffset>(`/exams/${id(exam)}/model-offset`),
+  /** The 3D breast model, or null when scripts/make_mesh.py has not been run. */
+  mesh: () => call<Mesh>("/model/mesh").catch((err: ApiError) => { if (err.status === 404) return null; throw err; }),
+  reportUrl: (exam: string, trim: boolean) => apiUrl(`/exams/${id(exam)}/report.pdf${q(trim)}`),
+  allReportsUrl: (trim: boolean) => apiUrl(`/reports.zip${q(trim)}`),
+
+  // every examination together
+  table: (trim: boolean) => call<TableData>(`/table${q(trim)}`),
+  reference: (trim: boolean) => call<Metrics | null>(`/reference${q(trim)}`),
+  styles: (trim: boolean) => call<Styles>(`/analysis/styles${q(trim)}`),
+
+  // trainer notes
+  note: (exam: string) => call<{ text: string }>(`/notes/${id(exam)}`),
+  saveNote: (exam: string, text: string) => call<{ ok: boolean }>(`/notes/${id(exam)}`, json("PUT", { text })),
+};

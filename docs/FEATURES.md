@@ -1,0 +1,75 @@
+# Feature list and integration plan
+
+How the two prototypes (`carla/prototype` and the `web/` folder of `desktop-app`) are combined on
+`integrate-prototypes`. Carla's prototype is the skeleton (Next.js + FastAPI, the `main` layout);
+features from both are moved into it.
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Layout | Desktop's tabs: toolbar, then a row of tabs, each tab filling the window. Report and Analysis may scroll inside their tab |
+| Language | Frontend in TypeScript: Carla's `.jsx` files are converted to `.tsx` as they are moved in |
+| Theme | Light only for now. Dark mode is a nice-to-have after the core features |
+| Errors | Banner at the top of the page in plain words, details in the browser console and the backend terminal |
+| Login | Kept from Carla's prototype (participant data) |
+| Data | A folder picker, defaulting to `data/` in the repo. Videos in `data/videos/`. Neither goes into git; `data/README.md` says where to download them and where to put them |
+| Versions | Raw / high force filtered / moving average, switched in the toolbar. Nine high-force-filtered files (ID002–ID011) were saved with 3 significant figures; their exact times and positions are restored from the matching raw file when loading |
+| Trim | Toolbar option to cut the waiting time at the start and end |
+| Fake data | None: the app uses the real recordings in `data/` |
+| Measures | Desktop's measures (the 18 headline measures plus per-breast and per-quadrant breakdowns), in module C |
+| Transcript | "What the examiner said" comes from `data/events.csv`, served by `GET /api/py/exams/{id}/transcript` |
+| Videos | One video per examination in `data/videos/`, built by `scripts/prepare_videos.py` from the lab's matching spreadsheets (8 confirmed: ID003, ID005–ID011), synced to playback with the offset in `data/videos.csv` |
+| Estimated values | Everything the app guessed is listed in `ESTIMATES` in `api/config.py` and shown under **Estimated values** at the top right, with what each one changes. `data/participants.csv` and `data/geometry.json` hold `TODO`s for what the lab still has to give |
+| Tests | A handful covering the core: data loading, processing and measures, the API, and the frontend helpers. They use synthetic recordings, so CI needs no participant data |
+| Python | 3.11 |
+
+## Tabs
+
+| Tab | Source | Contents |
+|---|---|---|
+| Review | desktop + Carla | Top-down 2D maps with heat overlay, lumps, missed areas, coverage building up during playback, pressure-pad toggle, pressure plot (force of both fingers over the whole examination, click to seek: this is the same as Carla's force timeline, so it is not shown twice), playback with trail length, "right now" readout, jump to teaching moments, a senior's reference path, trainer notes, synced video |
+| 3D view | Carla | The react-three-fiber viewer: camera presets, zoom, layer toggles (paths, search pattern, tissue dents, palpated tint, contact points), solid/glass/off model, finger filter, force timeline, live metrics (pressure now, surface palpated, presses so far, time at each pressure), synced video. The model is shifted per recording to fit its firm presses |
+| Compare | desktop + Carla | Four views. Side by side: 2 to 4 recordings with linked playback, aligned by time or %, measures table, B − A difference. Search patterns: every examination's presses in order from above, one scale. Pressure: force while touching (box plots) and time at each pressure. By group: measures by experience level or mode |
+| Report | desktop | 6-point checklist, every measure against the group median and rank, coverage maps, coverage over time, feedback, what the examiner said, PDF report and all reports as a zip |
+| Analysis | desktop | One measure across all examinations, scatter of two measures, technique styles (clustering), ranking, CSV export |
+| All examinations | desktop + Carla | Sortable table of every measure, group averages, select to compare or open in Review, CSV export |
+
+## Backend endpoints (all under `/api/py`)
+
+| Route | What it returns |
+|---|---|
+| `GET /health`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | health and sign-in (no login needed) |
+| `GET /status` | whether data is loaded, and the default folder |
+| `GET /folders?path=` | sub-folders of a folder, for the folder picker |
+| `POST /dataset/open` `{path, version}` | load a data folder (default `data/`) |
+| `POST /dataset/version?version=` | reload the open folder in another version |
+| `GET /dataset`, `GET /surface` | what is loaded; the shaded model picture |
+| `GET /exams/{id}?trim=` | samples, measures, checklist, feedback, coverage maps, transcript |
+| `GET /exams/{id}/pad` | pressure-pad frames (bytes) |
+| `GET /exams/{id}/transcript` | what the examiner said |
+| `GET /exams/{id}/events` | teaching moments to jump to |
+| `GET /exams/{id}/video/info`, `GET /exams/{id}/video` | the session video, if listed in `data/videos.csv` |
+| `GET /exams/{id}/report.pdf`, `GET /reports.zip` | PDF reports |
+| `GET /table`, `GET /reference`, `GET /analysis/styles` | every examination's measures, senior average, technique styles |
+| `GET /notes/{id}`, `PUT /notes/{id}` | trainer notes |
+| `GET /model/mesh` | the 3D breast model in the tracker frame |
+| `GET /exams/{id}/model-offset` | how far the 3D model sat from its usual place in that recording |
+
+## Order of work
+
+1. ✅ Backend modules A → B → C with the measures, plus the data-folder routes
+2. ✅ The tab shell with the toolbar's folder, version and trim controls
+3. ✅ Review, Compare, Report, Analysis, All examinations, rewritten as React components
+4. ✅ Filtered files saved with rounded numbers: exact times restored from the raw files
+5. ✅ 3D view (Carla's viewer, converted to TSX); synced videos in Review and the 3D view; Compare: search patterns, pressure, by group
+6. ✅ Estimated values listed in the toolbar; TODO files for the lab's missing information
+7. ⬜ Feedback round
+8. ✅ Tests: 17 pytest (data loading, processing and measures, API, sign-in) and 11 Vitest (frontend helpers); CI on every pull request to main
+9. ⬜ Dark mode
+
+## Still open (not features)
+
+- Information from the lab: experience levels, lump/breast/pad positions, mode per recording, videos for ID002 and ID014–ID019, and the estimated values
+- Machine learning beyond the technique styles (`api/ml.py` is a placeholder)
+- Hosting: local only, Imperial systems, or a public demo without participant data
