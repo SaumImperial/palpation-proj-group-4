@@ -2,6 +2,20 @@
 
 About 15 minutes. Commands are for macOS; Windows differences are noted.
 
+> **Already set up before 27 Nov?** The project moved from Python 3.11 to 3.12 and everything is
+> now on `main`. Run this once in the project folder, then carry on from step 5:
+>
+> ```bash
+> brew install python@3.12               # Windows: install 3.12 from python.org
+> git checkout main && git pull
+> rm -rf venv && python3.12 -m venv venv  # Windows: py -3.12 -m venv venv
+> source venv/bin/activate                # Windows: .\venv\Scripts\Activate.ps1
+> pip install -r requirements-dev.txt
+> npm install
+> ```
+>
+> Your `data/` folder stays as it is.
+
 ## 1. Install the tools (once)
 
 - **Python 3.12**: `brew install python@3.12` (Windows: python.org, tick "Add to PATH")
@@ -12,7 +26,6 @@ About 15 minutes. Commands are for macOS; Windows differences are noted.
 ```bash
 git clone https://github.com/saumImperial/palpation-proj-group-4.git
 cd palpation-proj-group-4
-git checkout integrate-prototypes      # until it is merged into main
 ```
 
 ## 3. Install the dependencies (once)
@@ -53,6 +66,7 @@ password is in the group chat. Stop with Ctrl+C.
 | `No module named 'fastapi'` in the terminal | the venv is not active: `source venv/bin/activate`, then `npm run dev` again |
 | "The backend is not responding" in the page | same as above: the Python half did not start |
 | "No recording CSV files were found" or the 3D model is missing | the zip was unzipped in the wrong place: you should have `palpation-proj-group-4/data/raw data/` |
+| `python --version` (with the venv active) shows 3.11 or anything other than 3.12 | the venv is from the old setup: rebuild it as in the box at the top |
 | `Address already in use` | another `npm run dev` is still running; close it |
 
 Tests: `python -m pytest` and `npm test`.
