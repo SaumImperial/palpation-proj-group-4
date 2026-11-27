@@ -22,7 +22,7 @@ features from both are moved into it.
 | Videos | One video per examination in `data/videos/`, built by `scripts/prepare_videos.py` from the lab's matching spreadsheets (8 confirmed: ID003, ID005–ID011), synced to playback with the offset in `data/videos.csv` |
 | Estimated values | Everything the app guessed is listed in `ESTIMATES` in `api/config.py` and shown under **Estimated values** at the top right, with what each one changes. `data/participants.csv` and `data/geometry.json` hold `TODO`s for what the lab still has to give |
 | Tests | A handful covering the core: data loading, processing and measures, the API, and the frontend helpers. They use synthetic recordings, so CI needs no participant data |
-| Python | 3.11 |
+| Python | 3.12 |
 
 ## Tabs
 

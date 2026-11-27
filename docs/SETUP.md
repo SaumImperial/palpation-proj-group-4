@@ -4,7 +4,7 @@ About 15 minutes. Commands are for macOS; Windows differences are noted.
 
 ## 1. Install the tools (once)
 
-- **Python 3.11**: `brew install python@3.11` (Windows: python.org, tick "Add to PATH")
+- **Python 3.12**: `brew install python@3.12` (Windows: python.org, tick "Add to PATH")
 - **Node.js 20 or newer**: `brew install node` (Windows: nodejs.org, LTS)
 
 ## 2. Get the code
@@ -18,14 +18,14 @@ git checkout integrate-prototypes      # until it is merged into main
 ## 3. Install the dependencies (once)
 
 ```bash
-python3.11 -m venv venv
+python3.12 -m venv venv
 source venv/bin/activate               # Windows: .\venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 npm install
 ```
 
-No `python3.11` command? Use conda instead: `conda create -y -p ./.py311 python=3.11`, then
-`./.py311/bin/python -m venv venv` and carry on from `source venv/bin/activate`.
+No `python3.12` command? Use conda instead: `conda create -y -p ./.py312 python=3.12`, then
+`./.py312/bin/python -m venv venv` and carry on from `source venv/bin/activate`.
 
 ## 4. Add the data (not in git)
 

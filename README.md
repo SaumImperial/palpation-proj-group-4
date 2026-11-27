@@ -4,36 +4,36 @@ Web tool that loads, processes, analyses and visualises palpation data from the 
 breast model used in clinical breast examination training. Imperial BIOE70071 Software Engineering,
 Group 4, supervised by Prof Fernando Bello.
 
-Next.js 14 (React, TypeScript) for the page, FastAPI (Python 3.11) for the data. `npm run dev`
+Next.js 14 (React, TypeScript) for the page, FastAPI (Python 3.12) for the data. `npm run dev`
 starts both; the page calls `/api/py/*` and Next.js passes those calls to FastAPI on port 8000.
 
 ## Setup (once)
 
 Short version for group members: **[docs/SETUP.md](docs/SETUP.md)**.
 
-Requires **Python 3.11** and **Node.js 20 or newer**.
+Requires **Python 3.12** and **Node.js 20 or newer**.
 
 ```bash
 # macOS
-brew install python@3.11 node
-python3.11 -m venv venv
+brew install python@3.12 node
+python3.12 -m venv venv
 source venv/bin/activate
-python --version            # Python 3.11.x
+python --version            # Python 3.12.x
 pip install -r requirements.txt
 npm install
 ```
 
 ```powershell
-# Windows PowerShell (Python 3.11 from python.org, tick "Add to PATH"; Node LTS from nodejs.org)
-py -3.11 -m venv venv
+# Windows PowerShell (Python 3.12 from python.org, tick "Add to PATH"; Node LTS from nodejs.org)
+py -3.12 -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 npm install
 ```
 
 If you already have a `venv` made with another Python version, delete it and create it again.
-No `python3.11` command? Either install it (`brew install python@3.11`) or use conda:
-`conda create -y -p ./.py311 python=3.11` then `./.py311/bin/python -m venv venv`.
+No `python3.12` command? Either install it (`brew install python@3.12`) or use conda:
+`conda create -y -p ./.py312 python=3.12` then `./.py312/bin/python -m venv venv`.
 Then put the recordings in `data/` as described in **[data/README.md](data/README.md)**.
 
 ## Running
