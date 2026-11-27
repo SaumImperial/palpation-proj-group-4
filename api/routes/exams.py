@@ -6,7 +6,7 @@ import json
 
 import numpy as np
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import Response, StreamingResponse
 
 from .. import config, payloads
 from ..errors import DataError
@@ -14,6 +14,39 @@ from .common import store_of
 
 router = APIRouter()
 VIDEO_TYPES = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"}
+CHUNK = 1 << 20
+
+
+def _ranged_file(path, range_header: str | None, media_type: str):
+    """Serve a file, honouring a "Range: bytes=a-b" request (browsers need it to jump around in a video)."""
+    size = path.stat().st_size
+    start, end = 0, size - 1
+    if range_header and range_header.startswith("bytes="):
+        first = range_header[6:].split(",")[0].strip()
+        a, _, b = first.partition("-")
+        if a:
+            start, end = int(a), int(b) if b else size - 1
+        elif b:                                   # "bytes=-500" = the last 500 bytes
+            start = max(size - int(b), 0)
+        end = min(end, size - 1)
+        if start > end:
+            return Response(status_code=416, headers={"Content-Range": f"bytes */{size}"})
+
+    def body():
+        with path.open("rb") as fh:
+            fh.seek(start)
+            left = end - start + 1
+            while left > 0:
+                chunk = fh.read(min(CHUNK, left))
+                if not chunk:
+                    break
+                left -= len(chunk)
+                yield chunk
+
+    headers = {"Accept-Ranges": "bytes", "Content-Length": str(end - start + 1)}
+    if range_header:
+        headers["Content-Range"] = f"bytes {start}-{end}/{size}"
+    return StreamingResponse(body(), status_code=206 if range_header else 200, media_type=media_type, headers=headers)
 
 
 @router.get("/exams/{exam_id}")
@@ -82,7 +115,13 @@ def get_video(request: Request, exam_id: str):
     if not path.is_file():
         raise DataError(f"The video '{entry['file']}' is not in the videos folder.",
                         "Download it and put it in data/videos/ (see data/README.md).")
-    return FileResponse(path, media_type=VIDEO_TYPES.get(path.suffix.lower(), "application/octet-stream"))
+    return _ranged_file(path, request.headers.get("range"), VIDEO_TYPES.get(path.suffix.lower(), "application/octet-stream"))
+
+
+@router.get("/exams/{exam_id}/model-offset")
+def get_model_offset(request: Request, exam_id: str):
+    """How far the 3D model sat from its usual place in this recording (mm), fitted to the firm presses."""
+    return store_of(request).model_offset(exam_id)
 
 
 @router.get("/model/mesh")

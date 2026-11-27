@@ -4,6 +4,9 @@ import { clockText } from "../../lib/format";
 import { guard } from "../../lib/log";
 import { Clock, useClock } from "../../lib/playback";
 import { state } from "../../lib/state";
+import CompareGroups from "../compare/CompareGroups";
+import ComparePatterns from "../compare/ComparePatterns";
+import ComparePressure from "../compare/ComparePressure";
 import Check from "../common/Check";
 import ExamPane, { MapMode } from "../common/ExamPane";
 import ExamSelect from "../common/ExamSelect";
@@ -13,10 +16,17 @@ import PlaybackBar from "../common/PlaybackBar";
 import type { TabProps } from "./types";
 
 const FEWEST = 2, MOST = 4;
+type CompareView = "playback" | "patterns" | "pressure" | "groups";
+const VIEWS: [CompareView, string, string][] = [
+  ["playback", "Side by side", "The chosen recordings playing together"],
+  ["patterns", "Search patterns", "Each examination's presses in order, from above, at one scale"],
+  ["pressure", "Pressure", "How hard each examination pressed"],
+  ["groups", "By group", "Measures by experience level or mode"],
+];
 const LETTERS = "ABCD";
 
 /** Two to four examinations side by side with linked playback, and their measures in one table. */
-export default function CompareTab({ active, dataset, surface, trim, request }: TabProps) {
+export default function CompareTab({ active, dataset, surface, trim, request, go }: TabProps) {
   const s = dataset.settings;
   const clock = useMemo(() => new Clock(), []);
   const { position } = useClock(clock);
@@ -27,6 +37,8 @@ export default function CompareTab({ active, dataset, surface, trim, request }: 
   const [showLumps, setShowLumps] = useState(false);
   const [tableOn, setTableOn] = useState(true);
   const [trail, setTrail] = useState(s.defaultTrail);
+  const [view, setView] = useState<CompareView>("playback");
+  const [everyone, setEveryone] = useState(false);
 
   useEffect(() => { if (request?.ids?.length) setIds(request.ids.slice(0, MOST)); }, [request]);
   // new data: keep the examinations that are still loaded, fill up to two
@@ -40,14 +52,14 @@ export default function CompareTab({ active, dataset, surface, trim, request }: 
   }, [dataset]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || view !== "playback") return;
     let current = true;
     guard(async () => {
       const loaded = await Promise.all(ids.map((id) => state.exam(id)));
       if (current) setExams(loaded);
     });
     return () => { current = false; };
-  }, [active, ids, trim, dataset]);
+  }, [active, ids, trim, dataset, view]);
 
   // the clock runs over the longest examination, in seconds or in % of each examination
   const longest = Math.max(...exams.map((e) => e?.duration ?? 0), 1);
@@ -71,9 +83,45 @@ export default function CompareTab({ active, dataset, surface, trim, request }: 
   const shown = exams.length === ids.length ? exams : ids.map(() => null);
   const columns = shown.map((e, i) => ({ key: `${i}`, head: LETTERS[i], sub: ids[i], metrics: e?.metrics ?? null }));
 
+  const viewSwitch = (
+    <div className="seg view-switch">
+      {VIEWS.map(([k, label, title]) => <button key={k} className={view === k ? "on" : ""} title={title} onClick={() => setView(k)}>{label}</button>)}
+    </div>
+  );
+  const shownIds = everyone ? dataset.exams.map((e) => e.id) : [...new Set(ids)];
+  const whoToggle = (
+    <Check label="All examinations (not just the chosen ones)" checked={everyone} onChange={setEveryone} />
+  );
+
+  if (view !== "playback") {
+    return (
+      <section className="view">
+        <div className="toolbar">
+          {viewSwitch}
+          {view !== "groups" && whoToggle}
+          {view !== "groups" && !everyone && <span className="hint">Showing {shownIds.join(", ")}. Choose them in Side by side.</span>}
+        </div>
+        {view === "patterns" && (
+          <>
+            <ComparePatterns dataset={dataset} ids={shownIds} active={active} trim={trim} go={go} />
+            <div className="legend">
+              <span><i className="dot" />left finger</span><span><i className="square" />right finger</span>
+              <span className="sep">press colour = hardest pressure:</span>
+              {(["light", "medium", "deep"] as const).map((l) => <span key={l}><i className="dot" style={{ background: s.levelColours[l] }} />{l}</span>)}
+              <span className="sep">dotted line = order of presses · ✕ = navel · click a name to open it in Review</span>
+            </div>
+          </>
+        )}
+        {view === "pressure" && <ComparePressure dataset={dataset} ids={shownIds} active={active} trim={trim} />}
+        {view === "groups" && <CompareGroups dataset={dataset} active={active} trim={trim} go={go} />}
+      </section>
+    );
+  }
+
   return (
     <section className="view">
       <div className="toolbar">
+        {viewSwitch}
         <button disabled={ids.length >= MOST} onClick={addSlot}>+ Add recording</button>
         <select value={byPercent ? "percent" : "seconds"} onChange={(e) => setByPercent(e.target.value === "percent")}
           title="By %: every examination starts and finishes together, however long each took">
@@ -107,12 +155,12 @@ export default function CompareTab({ active, dataset, surface, trim, request }: 
         </div>
         {tableOn && (
           <div className="compare-table card">
-            <MetricTable compact catalogue={dataset.catalogue} columns={columns}
+            <MetricTable compact dataset={dataset} catalogue={dataset.catalogue} columns={columns}
               difference={ids.length === 2 ? { from: 0, to: 1, title: "B − A" } : undefined} />
           </div>
         )}
       </div>
-      <Legend settings={s} />
+      <Legend dataset={dataset} />
       <PlaybackBar clock={clock} settings={s} active={active} trail={trail} onTrail={setTrail}
         format={byPercent ? (p) => `${p.toFixed(0)}% of examination` : (p, span) => `${clockText(p)} / ${clockText(span)}`} />
     </section>

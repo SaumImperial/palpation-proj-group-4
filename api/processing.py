@@ -21,6 +21,9 @@ class Press:
     x: float            # where the peak happened
     z: float
     breast: str         # "" if outside both breasts
+    y: float = 0.0      # height at the peak (for the 3D view)
+    t_peak: float = 0.0
+    hand: int = 1       # 1 = left index finger, 2 = right (the harder-pressing one at the peak)
 
 
 @dataclass(frozen=True)
@@ -133,9 +136,10 @@ def split_presses(samples: pd.DataFrame) -> list[Press]:
         if dt[a:b].sum() < config.PRESS_MIN_S:
             continue
         k = a + int(np.argmax(force[a:b]))
+        hand = 2 if samples["f2"].iat[k] > samples["f1"].iat[k] else 1
         presses.append(Press(float(t[a]), float(t[b - 1] + dt[b - 1]), float(force[k]),
                              float(samples["ax"].iat[k]), float(samples["az"].iat[k]),
-                             str(samples["breast"].iat[k])))
+                             str(samples["breast"].iat[k]), float(samples[f"y{hand}"].iat[k]), float(t[k]), hand))
     return presses
 
 

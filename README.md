@@ -67,6 +67,7 @@ api/                       BACKEND (FastAPI), every route under /api/py
   analysis/                module C: the measures, checklist, feedback, group stats, technique styles
   ml.py                    module C (later): machine learning on the feature table
   report_pdf.py            PDF report
+  model_fit.py             where the 3D model sat in each recording (display only)
   store.py, payloads.py    what is loaded (cached) and its JSON form
   routes/                  data.py, exams.py, analysis.py, reports.py, notes.py, auth_routes.py
   auth.py, errors.py
@@ -74,9 +75,11 @@ app/                       FRONTEND (Next.js + React, TypeScript)
   page.tsx, layout.tsx, globals.css
   components/App.tsx       sign-in, then the app
   components/shell/        AppShell (toolbar, tabs, status line), FolderPicker, ErrorBanner, LoginScreen
-  components/tabs/         one component per tab: ReviewTab, CompareTab, ReportTab, AnalysisTab, ExamsTab, View3DTab
+  components/tabs/         one component per tab: ReviewTab, View3DTab, CompareTab, ReportTab, AnalysisTab, ExamsTab
+  components/three/        the 3D scene (react-three-fiber), from Carla's prototype
+  components/compare/      Compare views: search patterns, pressure, by group
   components/common/       shared pieces: ExamPane (maps + pressure plot), MapCanvas, PressurePlot, ChartCanvas,
-                           PlaybackBar, MetricTable, Legend, ExamSelect, Check
+                           PlaybackBar, MetricTable, Legend, ExamSelect, Check, VideoPanel, Estimate (the ≈ marks)
   lib/api.ts               data shapes and one function per endpoint
   lib/state.ts             what is loaded (cached), read with useAppData()
   lib/playback.ts          the playback clock, read with useClock()
@@ -84,7 +87,7 @@ app/                       FRONTEND (Next.js + React, TypeScript)
   lib/draw/                canvas drawing: the map, the pressure plot, the charts
   lib/timeline.ts, colours.ts, format.ts
 data/                      recordings, transcripts, videos, 3D model (not in git, see data/README.md)
-scripts/                   make_mesh.py, add_user.py, list_videos.py
+scripts/                   make_mesh.py, prepare_videos.py, add_user.py, list_videos.py
 docs/FEATURES.md           the agreed feature list and integration plan
 ```
 

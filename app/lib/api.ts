@@ -12,6 +12,12 @@ export interface Settings {
   handNames: Record<string, string>; handColours: Record<string, string>;
   levelColours: Record<string, string>; missedColour: string; lumpColour: string; ghostColour: string;
   appName: string; padColours: [string, string]; padDisplayMax: number;
+  viewer: { palpatedRadius: number; dentRadius: number; dentCore: number; glowDepth: number; trailSeconds: number };
+}
+/** A value the app estimated rather than got from the lab (api/config.py ESTIMATES). */
+export interface Estimate {
+  key: string; label: string; value: string; basis: string; usedFor: string;
+  affects: string[];                     // measure key prefixes that depend on it
 }
 export interface ExamInfo { id: string; participant: string; level: string; mode: string; title: string; hasPad: boolean }
 export interface VersionInfo { key: string; label: string; available: boolean }
@@ -24,6 +30,7 @@ export interface Dataset {
   folder: string; problems: string[]; notes: string[]; settings: Settings;
   version: string; versions: VersionInfo[]; hasLumps: boolean;
   exams: ExamInfo[]; breasts: Breast[]; lumps: Lump[]; grid: GridInfo; pad: PadInfo; catalogue: MetricInfo[];
+  estimates: Estimate[];
 }
 export interface Surface {
   x0: number; dx: number; z0: number; dz: number; nx: number; nz: number; height: number[]; body: number[] | null;
@@ -40,7 +47,12 @@ export interface Exam {
   peak: number[];                        // hardest press per coverage cell, 0 = never touched
   checklist: Check[];
   coverageCurve: { t: number[]; pct: number[] };
+  pressList: Press[];                    // every press in order, at its peak
+  timeShift: number;                     // seconds cut from the start of the original file (for the video)
 }
+export interface Press { t: number; start: number; end: number; x: number; y: number; z: number; peak: number; hand: number; breast: string }
+export interface Mesh { vertices: [number, number, number][]; faces: [number, number, number][]; breast_region?: number[]; navel_mm: number[] }
+export interface ModelOffset { offset: [number, number, number]; residual: number | null; points: number }
 export interface Check { label: string; passed: boolean; detail: string }
 export interface TranscriptEvent { time: number; kind: string; label: string; where: string; note: string }
 export interface StyleGroup { id: number; name: string; traits: string[]; members: string[] }
@@ -130,6 +142,9 @@ export const api = {
   events: (exam: string, trim: boolean) => call<TimeEvent[]>(`/exams/${id(exam)}/events${q(trim)}`),
   videoInfo: (exam: string) => call<VideoInfo>(`/exams/${id(exam)}/video/info`),
   videoUrl: (exam: string) => apiUrl(`/exams/${id(exam)}/video`),
+  modelOffset: (exam: string) => call<ModelOffset>(`/exams/${id(exam)}/model-offset`),
+  /** The 3D breast model, or null when scripts/make_mesh.py has not been run. */
+  mesh: () => call<Mesh>("/model/mesh").catch((err: ApiError) => { if (err.status === 404) return null; throw err; }),
   reportUrl: (exam: string, trim: boolean) => apiUrl(`/exams/${id(exam)}/report.pdf${q(trim)}`),
   allReportsUrl: (trim: boolean) => apiUrl(`/reports.zip${q(trim)}`),
 

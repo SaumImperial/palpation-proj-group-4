@@ -4,6 +4,7 @@ import { clearNotices, guard, showError, showNotice } from "../../lib/log";
 import { state, useAppData } from "../../lib/state";
 import { TABS } from "../tabs";
 import type { TabKey, TabRequest } from "../tabs/types";
+import { EstimatesPanel } from "../common/Estimate";
 import ErrorBanner from "./ErrorBanner";
 import FolderPicker from "./FolderPicker";
 
@@ -21,6 +22,14 @@ export default function AppShell({ me, onLogout }: { me: Me; onLogout: () => voi
   const [requests, setRequests] = useState<Partial<Record<TabKey, TabRequest>>>({});
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [showEstimates, setShowEstimates] = useState(false);
+
+  // any ≈ mark in the app opens the panel
+  useEffect(() => {
+    const open = () => setShowEstimates(true);
+    window.addEventListener("palpation:estimates", open);
+    return () => window.removeEventListener("palpation:estimates", open);
+  }, []);
   const started = useRef(false);
 
   const go = (tab: TabKey, request?: Omit<TabRequest, "n">) => {
@@ -79,6 +88,12 @@ export default function AppShell({ me, onLogout }: { me: Me; onLogout: () => voi
         </label>
         <span className="grow" />
         {busy && <span className="hint">Loading…</span>}
+        {dataset && dataset.estimates.length > 0 && (
+          <button className="estimates-button" onClick={() => setShowEstimates(true)}
+            title="Values the app estimated because the lab has not given them yet">
+            <span className="est static">≈</span> Estimated values ({dataset.estimates.length})
+          </button>
+        )}
         {me.auth_required && <button onClick={onLogout} title="Sign out">Sign out ({me.username})</button>}
       </header>
       <ErrorBanner />
@@ -102,6 +117,7 @@ export default function AppShell({ me, onLogout }: { me: Me; onLogout: () => voi
       <footer>
         {dataset ? `${dataset.exams.length} examination(s) loaded (${label}, ${pads} with pressure-pad data)` : "No data loaded"}
       </footer>
+      {showEstimates && dataset && <EstimatesPanel dataset={dataset} onClose={() => setShowEstimates(false)} />}
       {picking && (
         <FolderPicker start={dataset?.folder ?? null} onClose={() => setPicking(false)}
           onOpen={(path) => { setPicking(false); load(api.openFolder(path, version)); }} />

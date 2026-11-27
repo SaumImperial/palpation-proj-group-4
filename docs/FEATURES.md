@@ -19,6 +19,8 @@ features from both are moved into it.
 | Fake data | None: the app uses the real recordings in `data/` |
 | Measures | Desktop's measures (the 18 headline measures plus per-breast and per-quadrant breakdowns), in module C |
 | Transcript | "What the examiner said" comes from `data/events.csv`, served by `GET /api/py/exams/{id}/transcript` |
+| Videos | One video per examination in `data/videos/`, built by `scripts/prepare_videos.py` from the lab's matching spreadsheets (8 confirmed: ID003, ID005–ID011), synced to playback with the offset in `data/videos.csv` |
+| Estimated values | Everything the app guessed is listed in `ESTIMATES` in `api/config.py`, shown under **Estimated values** in the toolbar, and marked ≈ wherever it is used. `data/participants.csv` and `data/geometry.json` hold `TODO`s for what the lab still has to give |
 | Tests | Written after the core features are in |
 | Python | 3.11 |
 
@@ -26,9 +28,9 @@ features from both are moved into it.
 
 | Tab | Source | Contents |
 |---|---|---|
-| Review | desktop | Top-down 2D maps with heat overlay, lumps, missed areas, coverage building up during playback, pressure-pad toggle, pressure plot, playback with trail length, "right now" readout, jump to teaching moments, a senior's reference path, trainer notes. To add from Carla: force timeline, video |
-| 3D view | Carla | The react-three-fiber viewer: camera presets, layer toggles (paths, search pattern, tissue dents, palpated tint, contact points, glass model), hand filter, live metrics |
-| Compare | desktop + Carla | 2 to 4 recordings side by side with linked playback, aligned by time or %, measures table, B − A difference. To add from Carla: pattern thumbnails, pressure box plots, by-group charts |
+| Review | desktop + Carla | Top-down 2D maps with heat overlay, lumps, missed areas, coverage building up during playback, pressure-pad toggle, pressure plot (force of both fingers over the whole examination, click to seek: this is the same as Carla's force timeline, so it is not shown twice), playback with trail length, "right now" readout, jump to teaching moments, a senior's reference path, trainer notes, synced video |
+| 3D view | Carla | The react-three-fiber viewer: camera presets, zoom, layer toggles (paths, search pattern, tissue dents, palpated tint, contact points), solid/glass/off model, finger filter, force timeline, live metrics (pressure now, surface palpated, presses so far, time at each pressure), synced video. The model is shifted per recording to fit its firm presses |
+| Compare | desktop + Carla | Four views. Side by side: 2 to 4 recordings with linked playback, aligned by time or %, measures table, B − A difference. Search patterns: every examination's presses in order from above, one scale. Pressure: force while touching (box plots) and time at each pressure. By group: measures by experience level or mode |
 | Report | desktop | 6-point checklist, every measure against the group median and rank, coverage maps, coverage over time, feedback, what the examiner said, PDF report and all reports as a zip |
 | Analysis | desktop | One measure across all examinations, scatter of two measures, technique styles (clustering), ranking, CSV export |
 | All examinations | desktop + Carla | Sortable table of every measure, group averages, select to compare or open in Review, CSV export |
@@ -52,6 +54,7 @@ features from both are moved into it.
 | `GET /table`, `GET /reference`, `GET /analysis/styles` | every examination's measures, senior average, technique styles |
 | `GET /notes/{id}`, `PUT /notes/{id}` | trainer notes |
 | `GET /model/mesh` | the 3D breast model in the tracker frame |
+| `GET /exams/{id}/model-offset` | how far the 3D model sat from its usual place in that recording |
 
 ## Order of work
 
@@ -59,7 +62,15 @@ features from both are moved into it.
 2. ✅ The tab shell with the toolbar's folder, version and trim controls
 3. ✅ Review, Compare, Report, Analysis, All examinations, rewritten as React components
 4. ✅ Filtered files saved with rounded numbers: exact times restored from the raw files
-5. ⬜ 3D view (Carla's viewer, converted to TSX), then Carla's extras: force timeline, video, pattern thumbnails, pressure box plots
-6. ⬜ Feedback round
-7. ⬜ Tests (pytest for the backend, Vitest for the frontend helpers), CI
-8. ⬜ Dark mode
+5. ✅ 3D view (Carla's viewer, converted to TSX); synced videos in Review and the 3D view; Compare: search patterns, pressure, by group
+6. ✅ Estimated values listed and marked ≈; TODO files for the lab's missing information
+7. ⬜ Feedback round
+8. ⬜ Tests (pytest for the backend, Vitest for the frontend helpers), CI
+9. ⬜ Dark mode
+
+## Still open (not features)
+
+- Information from the lab: experience levels, lump/breast/pad positions, mode per recording, videos for ID002 and ID014–ID019, and the estimated values
+- Machine learning beyond the technique styles (`api/ml.py` is a placeholder)
+- Hosting: local only, Imperial systems, or a public demo without participant data
+- Module notes in `docs/` (what each backend module takes in and gives out)

@@ -1,8 +1,10 @@
-import type { MetricInfo, Metrics } from "../../lib/api";
+import type { Dataset, MetricInfo, Metrics } from "../../lib/api";
+import Est, { estimatesFor } from "./Estimate";
 import { formatValue } from "../../lib/format";
 
 /** Measures in rows, one column per examination, with an optional difference column. */
-export default function MetricTable({ catalogue, columns, difference, compact = false }: {
+export default function MetricTable({ dataset, catalogue, columns, difference, compact = false }: {
+  dataset: Dataset;
   catalogue: MetricInfo[];
   columns: { key: string; head: string; sub?: string; metrics: Metrics | null }[];
   difference?: { from: number; to: number; title: string };
@@ -27,7 +29,7 @@ export default function MetricTable({ catalogue, columns, difference, compact = 
             const b = difference ? columns[difference.to]?.metrics?.[info.key] : null;
             return (
               <tr key={info.key}>
-                <td className="label">{info.label}</td>
+                <td className="label">{info.label}<Est estimates={estimatesFor(dataset, info.key)} /></td>
                 {columns.map((c) => <td key={c.key} className="num">{formatValue(c.metrics?.[info.key], info)}</td>)}
                 {difference && <td className="num">{formatValue(a == null || b == null ? null : b - a, info, true)}</td>}
               </tr>

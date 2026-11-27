@@ -3,6 +3,7 @@ import type { MetricInfo, TableData } from "../../lib/api";
 import { downloadCsv } from "../../lib/format";
 import { guard } from "../../lib/log";
 import { state } from "../../lib/state";
+import Est, { estimatesFor } from "../common/Estimate";
 import type { TabProps } from "./types";
 
 type Row = TableData["rows"][number];
@@ -14,8 +15,8 @@ function cell(row: Row, info: MetricInfo): string {
 }
 
 /** Column heading on up to two lines: the measure, then its unit. */
-function Heading({ info }: { info: MetricInfo }) {
-  return <>{info.label}{info.unit && <small> ({info.unit})</small>}</>;
+function Heading({ info, dataset }: { info: MetricInfo; dataset: TabProps["dataset"] }) {
+  return <>{info.label}{info.unit && <small> ({info.unit})</small>}<Est estimates={estimatesFor(dataset, info.key)} /></>;
 }
 
 /** Every examination's measures in one sortable table, averages by group, and pick some to compare. */
@@ -82,7 +83,7 @@ export default function ExamsTab({ active, dataset, trim, go }: TabProps) {
               {INFO.map(([k, label]) => <th key={k} className="sortable" onClick={() => sortBy(k)}>{label}{arrow(k)}</th>)}
               {columns.map((i) => (
                 <th key={i.key} className="sortable num" title={`${i.group}: ${i.label}`} onClick={() => sortBy(i.key)}>
-                  <Heading info={i} />{arrow(i.key)}
+                  <Heading info={i} dataset={dataset} />{arrow(i.key)}
                 </th>
               ))}
             </tr>
@@ -117,7 +118,7 @@ export default function ExamsTab({ active, dataset, trim, go }: TabProps) {
           <thead>
             <tr>
               <th>Group</th><th className="num">Exams</th>
-              {columns.map((i) => <th key={i.key} className="num"><Heading info={i} /></th>)}
+              {columns.map((i) => <th key={i.key} className="num"><Heading info={i} dataset={dataset} /></th>)}
             </tr>
           </thead>
           <tbody>

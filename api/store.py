@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import config, processing
+from . import config, model_fit, processing
 from .analysis import metrics, styles
 from .data import io
 from .errors import DataError
@@ -39,6 +39,7 @@ class Store:
         self._cache: dict[tuple[str, bool], ExamData] = {}
         self._tables: dict[bool, pd.DataFrame] = {}
         self._pads: dict[tuple[str, bool], processing.PadProcessed] = {}
+        self._offsets: dict[str, dict] = {}
 
     def open(self, path: Path | str, version: str | None = None) -> None:
         """Load one version of the study folder, or a single CSV."""
@@ -58,6 +59,7 @@ class Store:
         self.videos = io.load_videos(dataset.folder)
         self._cache.clear()
         self._tables.clear()
+        self._offsets.clear()
         self._pads.clear()
 
     def require(self):
@@ -78,6 +80,12 @@ class Store:
             self._cache[key] = ExamData(exam, proc, metrics.compute_metrics(proc, dataset.geometry, self.grid),
                                         self.grid.dwell(proc.samples), self.grid.first_touch(proc.samples))
         return self._cache[key]
+
+    def model_offset(self, exam_id: str) -> dict:
+        """Shift of the 3D model for this recording (see model_fit.py), worked out once per loaded dataset."""
+        if exam_id not in self._offsets:
+            self._offsets[exam_id] = model_fit.fit_offset(self.data(exam_id, False).proc.samples)
+        return self._offsets[exam_id]
 
     def pad(self, exam_id: str, trim: bool = False) -> processing.PadProcessed:
         """Processed pressure-pad frames. Only a few are kept because they are large."""

@@ -41,6 +41,7 @@ def settings() -> dict:
         "levelColours": config.LEVEL_COLOURS, "missedColour": config.MISSED_COLOUR,
         "lumpColour": config.LUMP_COLOUR, "ghostColour": config.GHOST_COLOUR, "appName": config.APP_NAME,
         "padColours": list(config.PAD_COLOURS), "padDisplayMax": 255,    # pad bytes are pre-scaled
+        "viewer": config.VIEWER_3D,
     }
 
 
@@ -56,6 +57,7 @@ def dataset(store: Store) -> dict:
         "problems": d.problems,
         "notes": d.notes,
         "settings": settings(),
+        "estimates": [e for e in config.ESTIMATES if e.get("geometry") is None or e["geometry"] in d.geometry.estimated],
         "exams": [{"id": e.exam_id, "participant": e.participant.participant_id, "level": e.level,
                    "mode": e.mode, "title": e.title, "hasPad": e.pad_path is not None} for e in d.exams],
         "breasts": [{"key": b.key, "label": b.label, "cx": b.centre_x, "cz": b.centre_z, "radius": b.radius}
@@ -96,6 +98,11 @@ def exam(store: Store, d: ExamData, trim: bool = False) -> dict:
         "phases": [{"breast": p.breast, "label": geometry.breasts[p.breast].label,
                     "start": p.t_start, "end": p.t_end} for p in d.proc.phases],
         "presses": len(d.proc.presses),
+        "pressList": [{"t": round(p.t_peak, 2), "start": round(p.t_start, 2), "end": round(p.t_end, 2),
+                       "x": round(p.x, 1), "y": round(p.y, 1), "z": round(p.z, 1),
+                       "peak": round(p.peak_force, 3), "hand": p.hand, "breast": p.breast} for p in d.proc.presses],
+        # seconds between the start of the original file and time 0 here (for lining up the video)
+        "timeShift": round(float(s["t_raw"].iloc[0] - s["t"].iloc[0]), 3) if len(s) else 0.0,
         "metrics": d.metrics,
         "tips": metrics.feedback(d.metrics, geometry),
         "dwell": column(d.dwell.ravel(), 2),

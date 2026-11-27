@@ -7,8 +7,10 @@ import { state } from "../../lib/state";
 import { forceLevel, HANDS } from "../../lib/timeline";
 import Check from "../common/Check";
 import ExamPane, { ghostPath, paneReadout } from "../common/ExamPane";
+import Est, { estimatesByKey } from "../common/Estimate";
 import ExamSelect, { keepOrFirst } from "../common/ExamSelect";
 import PlaybackBar from "../common/PlaybackBar";
+import VideoPanel from "../common/VideoPanel";
 import type { TabProps } from "./types";
 
 /** One examination: live and coverage maps, pressure plot, playback, "right now", jump-to, reference path, notes. */
@@ -99,7 +101,8 @@ export default function ReviewTab({ active, dataset, surface, trim, request }: T
           showMissed={showMissed} coverageFollows={coverageFollows} padFrames={padFrames} ghost={ghostLine}
           showLumps={showLumps} onSeek={(t) => clock.seek(t)} />
         <aside>
-          <h4>Right now</h4>
+          <VideoPanel exam={exam} clock={clock} dataset={dataset} />
+          <h4>Right now<Est estimates={estimatesByKey(dataset, ["pressure_bands", "contact_force", "breasts", "finger_radius"])} /></h4>
           <div className="now">
             {readout && HANDS.map((h) => {
               const level = forceLevel(readout.forces[h], s);
@@ -107,7 +110,7 @@ export default function ReviewTab({ active, dataset, surface, trim, request }: T
                 <p key={h}>
                   <b>{s.handNames[String(h)]}</b><br />
                   <i className="dot big" style={{ background: s.levelColours[level] }} />
-                  {level === "none" ? " not touching" : ` ${level} pressure`} ({readout.forces[h].toFixed(2)})
+                  {level === "none" ? " not touching" : ` ${level} pressure`} ({Math.max(0, readout.forces[h]).toFixed(2)})
                 </p>
               );
             })}

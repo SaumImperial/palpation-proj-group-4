@@ -216,13 +216,20 @@ def available_versions(folder: Path | str) -> list[str]:
     return found
 
 
+TODO_VALUES = {"todo", "tbc", "?"}
+
+
 def _read_table(path: Path) -> pd.DataFrame | None:
+    """An optional CSV in the data folder. Lines starting with # are comments, and a TODO (or TBC, ?)
+    cell counts as not known yet, i.e. empty."""
     if not path.is_file():
         return None
     try:
-        return pd.read_csv(path, dtype=str).fillna("")
+        table = pd.read_csv(path, dtype=str, comment="#", skip_blank_lines=True).fillna("")
     except Exception:
         return None
+    table.columns = [c.strip() for c in table.columns]
+    return table.apply(lambda col: col.map(lambda v: "" if v.strip().lower() in TODO_VALUES else v.strip()))
 
 
 def _participants(folder: Path) -> dict[str, Participant]:
@@ -233,6 +240,8 @@ def _participants(folder: Path) -> dict[str, Participant]:
     out = {}
     for _, row in table.iterrows():
         years = pd.to_numeric(row.get(c["years_of_practice"], ""), errors="coerce")
+        if not row[c["participant_id"]]:
+            continue
         out[row[c["participant_id"]]] = Participant(
             participant_id=row[c["participant_id"]],
             experience_level=(row.get(c["experience_level"], "") or "unknown").lower(),

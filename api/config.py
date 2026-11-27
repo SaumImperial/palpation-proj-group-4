@@ -133,6 +133,17 @@ MISSED_COLOUR = "#3b4cc0"
 LUMP_COLOUR = "#7b1fa2"
 PAD_COLOURS = ("#dadaeb", "#54278f")     # small rise, large rise
 GHOST_COLOUR = "#555555"
+
+# 3D view (display only: none of these change a measure)
+VIEWER_3D = {
+    "palpatedRadius": 12.0,    # the model is tinted within this of a press (its vertices are ~6 mm apart)
+    "dentRadius": 34.0,        # how far the dent under a pressing finger spreads
+    "dentCore": 9.0,           # flat core of the dent under the fingertip
+    "glowDepth": 25.0,         # dent depth shown in the full pressure colour
+    "trailSeconds": 6.0,       # finger trail length
+}
+MODEL_FIT_CONTACT_N = 1.0        # presses at least this firm are used to fit the model's position per recording
+MODEL_FIT_MIN_POINTS = 100       # fewer pressing samples than this: keep the shared alignment
 APP_NAME = "Palpation Review"
 
 
@@ -145,3 +156,49 @@ def cors_origins() -> list[str]:
     """Origins allowed to call the API; the Next.js dev server by default (it proxies /api/py, so rarely needed)."""
     raw = os.environ.get("PALPATION_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
     return [o.strip() for o in raw.split(",") if o.strip()]
+
+
+# ---------------------------------------------------------------------------
+# Estimated values: everything above marked GUESS, described for the "Estimated values" panel in the
+# app. `affects` lists the measures (key prefixes) that depend on it, so the app can mark them with ≈.
+# Remove an entry once the lab has confirmed the value.
+ESTIMATES = [
+    {"key": "contact_force", "label": "When a finger counts as touching", "value": f"above {CONTACT_FORCE} N",
+     "basis": "Resting sensor noise reaches about 0.15 N, presses start above this.",
+     "usedFor": "Contact time, presses, coverage, everything that needs 'touching'.",
+     "affects": ["contact_time_s", "n_presses", "exam_time_s", "coverage_", "time_", "path_", "press_hop", "revisit"]},
+    {"key": "pressure_bands", "label": "Light / medium / deep pressure",
+     "value": f"light < {LIGHT_MAX_FORCE} N ≤ medium < {MEDIUM_MAX_FORCE} N ≤ deep",
+     "basis": "Typical presses are 0.4-1.4 N and filtered peaks reach about 4 N; the lab has not given bands.",
+     "usedFor": "Colours on the maps and plots, time at each pressure, two checklist points.",
+     "affects": ["light_pct", "medium_pct", "deep_pct", "quadrant_depth_pct"]},
+    {"key": "finger_radius", "label": "Area one fingertip examines", "value": f"{FINGER_RADIUS_MM:g} mm radius",
+     "basis": "A typical index fingertip pad.",
+     "usedFor": "Every coverage percentage and the coverage maps.",
+     "affects": ["coverage_", "t50_s", "t90_s", "path_per_pct", "revisit"]},
+    {"key": "breasts", "label": "Breast positions and size", "value": "two circles of 68 mm radius",
+     "basis": "The middle and spread of where the 15 subjects pressed (no geometry.json yet).",
+     "usedFor": "Breast outlines, which breast and quadrant a press is in, coverage per breast and quadrant.",
+     "affects": ["coverage_", "time_", "side_", "quadrant_depth_pct"], "geometry": "breasts"},
+    {"key": "lumps", "label": "Lump positions", "value": "none known",
+     "basis": "The lump positions are not in the study data.",
+     "usedFor": "'Show lumps', lump measures and lump feedback stay empty until they are added.",
+     "affects": [], "geometry": "lumps"},
+    {"key": "pad_layout", "label": "Pressure pad cell layout", "value": "44 × 52 cells, 10 mm apart",
+     "basis": "Fitted from where the strongest pad cell lit up under firm presses; good to about 30 mm.",
+     "usedFor": "Where the pressure-pad picture is drawn on the model.",
+     "affects": [], "geometry": "pad"},
+    {"key": "checklist", "label": "Checklist pass marks",
+     "value": (f"each breast ≥ {CHECK_SIDE_PCT:g}% covered, every quadrant ≥ {TIP_QUADRANT_LOW_PCT:g}%, "
+               f"deep pressure ≥ {TIP_DEEP_MIN_PCT:g}% of contact, firm press in ≥ {CHECK_QUADRANT_DEPTH_PCT:g}% "
+               f"of quadrants, presses ≤ {CHECK_HOP_MM:g} mm apart, ≥ {TIP_SHORT_EXAM_S:g} s hands-on"),
+     "basis": "Chosen to separate thorough and quick examinations in this study; not a clinical standard.",
+     "usedFor": "The 6-point checklist and the feedback tips.", "affects": []},
+    {"key": "technique", "label": "Technique measure settings",
+     "value": f"going back over an area = after {REVISIT_AFTER_S:g} s; jumps over {MAX_STEP_MM:g} mm are tracker glitches",
+     "basis": "Picked by looking at the recordings.",
+     "usedFor": "Travel distance and time spent going back over areas.", "affects": ["path_", "revisit"]},
+    {"key": "video_sync", "label": "Video timing", "value": "per video, in data/videos.csv",
+     "basis": "Estimated by the lab by matching hand movement in the video with the sensor data (about ±1 s).",
+     "usedFor": "Lining the video up with playback.", "affects": []},
+]

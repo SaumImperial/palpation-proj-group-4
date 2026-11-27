@@ -52,7 +52,7 @@ export default function ExamPane({ modes, onSeek, legend = true, ...o }: PaneOpt
         ))}
       </div>
       <PressurePlot exam={exam} settings={dataset.settings} time={time} onSeek={onSeek} />
-      {legend && <Legend settings={dataset.settings} />}
+      {legend && <Legend dataset={dataset} />}
     </div>
   );
 }
