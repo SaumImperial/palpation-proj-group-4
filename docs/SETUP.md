@@ -6,7 +6,6 @@ About 15 minutes. Commands are for macOS; Windows differences are noted.
 
 - **Python 3.11**: `brew install python@3.11` (Windows: python.org, tick "Add to PATH")
 - **Node.js 20 or newer**: `brew install node` (Windows: nodejs.org, LTS)
-- **ffmpeg**, only if you want the videos: `brew install ffmpeg`
 
 ## 2. Get the code
 
@@ -28,24 +27,14 @@ npm install
 No `python3.11` command? Use conda instead: `conda create -y -p ./.py311 python=3.11`, then
 `./.py311/bin/python -m venv venv` and carry on from `source venv/bin/activate`.
 
-## 4. Add the data (not in git; ask in the group chat for the files)
+## 4. Add the data (not in git)
 
-1. **Recordings** (required): from `Data.zip`, copy the three folders `raw data`,
-   `high force filtered` and `Moving average filter` into `data/`.
-2. **Transcripts and the shaded model picture**: they are in the desktop-app branch.
-   ```bash
-   mkdir -p data/model
-   git show origin/desktop-app:desktop/data/real/events.csv > data/events.csv
-   git show origin/desktop-app:desktop/data/real/surface_heightmap.npz > data/model/surface_heightmap.npz
-   ```
-3. **3D model**, for the 3D view: `python scripts/make_mesh.py "path/to/full_breast_model.obj"`
-4. **Videos** (optional, confidential): get the video folder and the two spreadsheets, then
-   ```bash
-   python scripts/prepare_videos.py --matching path/to/data_video_matching-EN.xlsx \
-       --rename path/to/rename_log.xlsx --source path/to/Photos-1-001
-   ```
+Download `palpation-data.zip` from the link Saum shares in the group's Teams/OneDrive and unzip
+it inside the `palpation-proj-group-4` folder, so you end up with `palpation-proj-group-4/data/`
+holding the recordings, transcripts, 3D model and videos.
 
-More detail on every file: [data/README.md](../data/README.md).
+This is participant data: keep it on your own machine, and do not upload it anywhere else or
+commit it (git already ignores `data/`).
 
 ## 5. Run it
 
@@ -63,8 +52,7 @@ password is in the group chat. Stop with Ctrl+C.
 |---|---|
 | `No module named 'fastapi'` in the terminal | the venv is not active: `source venv/bin/activate`, then `npm run dev` again |
 | "The backend is not responding" in the page | same as above: the Python half did not start |
-| "No recording CSV files were found" | the recordings are not in `data/` yet (step 4.1) |
-| 3D view says the model is not set up | run step 4.3 |
+| "No recording CSV files were found" or the 3D model is missing | the zip was unzipped in the wrong place: you should have `palpation-proj-group-4/data/raw data/` |
 | `Address already in use` | another `npm run dev` is still running; close it |
 
 Tests: `python -m pytest` and `npm test`.
