@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
-from .. import config, payloads
+from .. import config, folder_dialog, payloads
 from ..data import io
 from ..errors import DataError
 from .common import store_of
@@ -45,6 +45,15 @@ def list_folders(path: str | None = None):
         "csvCount": sum(1 for p in folder.glob("*.csv") if io.subject_id(p.name)),
         "folders": [{"name": p.name, "path": str(p.resolve())} for p in subs],
     }
+
+
+@router.post("/folders/choose")
+def choose_folder(path: str | None = None):
+    """Open the computer's own folder window (Finder, Explorer) at `path`; {"path": null} if cancelled."""
+    start = Path(path).expanduser() if path else config.DATA_DIR
+    if not start.is_dir():
+        start = config.DATA_DIR if config.DATA_DIR.is_dir() else Path.home()
+    return {"path": folder_dialog.choose_folder(str(start.resolve()))}
 
 
 @router.post("/dataset/open")

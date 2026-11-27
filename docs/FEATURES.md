@@ -13,7 +13,7 @@ features from both are moved into it.
 | Theme | Light only for now. Dark mode is a nice-to-have after the core features |
 | Errors | Banner at the top of the page in plain words, details in the browser console and the backend terminal |
 | Login | Kept from Carla's prototype (participant data) |
-| Data | A folder picker, defaulting to `data/` in the repo. Videos in `data/videos/`. Neither goes into git; `data/README.md` says where to download them and where to put them |
+| Data | A folder picker, defaulting to `data/` in the repo, with a "Browse…" button that opens Finder / Explorer. Videos in `data/videos/`. Neither goes into git; `data/README.md` says where to download them and where to put them |
 | Versions | Raw / high force filtered / moving average, switched in the toolbar. Nine high-force-filtered files (ID002–ID011) were saved with 3 significant figures; their exact times and positions are restored from the matching raw file when loading |
 | Trim | Toolbar option to cut the waiting time at the start and end |
 | Fake data | None: the app uses the real recordings in `data/` |
@@ -42,6 +42,7 @@ features from both are moved into it.
 | `GET /health`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | health and sign-in (no login needed) |
 | `GET /status` | whether data is loaded, and the default folder |
 | `GET /folders?path=` | sub-folders of a folder, for the folder picker |
+| `POST /folders/choose?path=` | open the computer's own folder window (local only); `{path}` or `{path: null}` if cancelled |
 | `POST /dataset/open` `{path, version}` | load a data folder (default `data/`) |
 | `POST /dataset/version?version=` | reload the open folder in another version |
 | `GET /dataset`, `GET /surface` | what is loaded; the shaded model picture |
