@@ -38,20 +38,38 @@ npm install
 
 ## 4. Add the data (not in git)
 
+The data goes in the **`data` folder inside the repository**, `palpation-proj-group-4/data/`,
+not anywhere else on your computer. The app opens that folder by itself every time it starts and
+does not remember any other folder, so data kept elsewhere has to be chosen again on every run.
+
 Download `palpation-data.zip` from the link Saum shares in the group's Teams/OneDrive, then unzip
-it **from the terminal** in the project folder (double-clicking it in Finder makes a second
-`data 2` folder instead):
+it **from the terminal, inside the `palpation-proj-group-4` folder** (double-clicking it in Finder
+makes a separate `data 2` folder instead):
 
 ```bash
+# in the palpation-proj-group-4 folder (where you were after step 2)
 unzip ~/Downloads/palpation-data.zip     # Windows: tar -xf $HOME\Downloads\palpation-data.zip
 ```
 
-You should now have `palpation-proj-group-4/data/raw data/`. This is participant data: keep it on
-your own machine, and do not upload it anywhere else (git already ignores `data/`).
+Check that the folders landed in the repository's `data/` folder:
 
-Keep the data in the repo's `data/` folder: the app opens it by itself every time it starts, and
-it does not remember any other folder. If your copy is somewhere else, move its contents in once,
-for example `mv ~/Desktop/palpation-data/* data/` (Windows: `Move-Item $HOME\Desktop\palpation-data\* data\`).
+```
+palpation-proj-group-4/
+  data/
+    raw data/
+    high force filtered/
+    Moving average filter/
+    model/
+    videos/
+    events.csv, videos.csv, ...
+```
+
+Already have the data somewhere else? Move it into the repository's `data/` folder once, for
+example `mv ~/Desktop/palpation-data/* palpation-proj-group-4/data/`
+(Windows: `Move-Item $HOME\Desktop\palpation-data\* palpation-proj-group-4\data\`).
+
+This is participant data: keep it on your own machine, and do not upload it anywhere else (git
+already ignores `data/`).
 
 ## 5. Run it
 
@@ -72,7 +90,7 @@ another folder for this session only, click **Data folder…**, then **Browse…
 | `No module named 'fastapi'`, or "The backend is not responding" in the page | the venv is not active: `source venv/bin/activate`, then `npm run dev` again |
 | `python --version` (with the venv active) is not 3.12 | an old venv: rebuild it as in the box at the top |
 | Windows: "running scripts is disabled on this system" | run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then activate again |
-| "No recording CSV files were found" | the zip went to the wrong place: you need `palpation-proj-group-4/data/raw data/` |
+| "No recording CSV files were found" | the data is not in the repository's `data/` folder: you need `palpation-proj-group-4/data/raw data/` (see step 4) |
 | `Address already in use` | another `npm run dev` is still running; close it |
 
 Tests (with the venv active): `python -m pytest` and `npm test`.
