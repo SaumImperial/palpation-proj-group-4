@@ -126,6 +126,9 @@ export const api = {
   // choosing and loading data
   status: () => call<Status>("/status"),
   folders: (path?: string) => call<FolderListing>(`/folders${path ? `?path=${id(path)}` : ""}`),
+  /** Open the computer's own folder window on the backend machine; null if it was cancelled. */
+  chooseFolder: (start?: string) =>
+    call<{ path: string | null }>(`/folders/choose${start ? `?path=${id(start)}` : ""}`, { method: "POST" }),
   /** Load a data folder (default: data/ in the repo) in one of its versions. */
   openFolder: (path: string | null, version = "raw") => call<Dataset>("/dataset/open", json("POST", { path, version })),
   /** Reload the open folder in another version. */
