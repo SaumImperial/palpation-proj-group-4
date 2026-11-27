@@ -59,8 +59,11 @@ Never commit anything from `Data.zip`, the videos, or any recording of a real pa
 ## Before you push
 
 ```bash
-npm run typecheck
-npm run build
+python -m pytest      # backend tests (pip install -r requirements-dev.txt once)
+npm test              # frontend tests
+npm run build         # type-check and build
 ```
 
-Automated tests (pytest, Vitest) come back once the core features are in place.
+CI runs all three on every pull request to `main`. Add a test when you add or fix something in the
+core: data loading (`tests/test_data.py`), processing and measures (`tests/test_analysis.py`), the
+API (`tests/test_api.py`), or a helper in `app/lib` (`*.test.ts` beside it).

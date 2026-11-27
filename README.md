@@ -53,6 +53,17 @@ To run the two servers separately: `npm run next-dev` and `npm run fastapi-dev`.
 the group chat). Add or change one with `python scripts/add_user.py <name>`. Set
 `PALPATION_AUTH=0` to switch sign-in off on your own machine.
 
+## Tests
+
+```bash
+pip install -r requirements-dev.txt   # once, venv active
+python -m pytest                      # backend: 15 tests on small synthetic recordings
+npm test                              # frontend helpers: 11 tests (Vitest)
+```
+
+Both run on every pull request to `main` (`.github/workflows/ci.yml`), together with `npm run build`.
+They make their own data, so no participant recordings are needed.
+
 **Errors** appear in a banner at the top of the page in plain words; the details are in the
 browser console and in the terminal running the backend.
 
@@ -89,6 +100,8 @@ app/                       FRONTEND (Next.js + React, TypeScript)
 data/                      recordings, transcripts, videos, 3D model (not in git, see data/README.md)
 scripts/                   make_mesh.py, prepare_videos.py, add_user.py, list_videos.py
 docs/FEATURES.md           the agreed feature list and integration plan
+docs/MODULES.md            what each backend module takes in and gives out
+tests/                     pytest (backend); frontend tests sit beside their files in app/lib (*.test.ts)
 ```
 
 Data flows one way: data → processing → analysis → routes → page. The browser only does the

@@ -21,7 +21,7 @@ features from both are moved into it.
 | Transcript | "What the examiner said" comes from `data/events.csv`, served by `GET /api/py/exams/{id}/transcript` |
 | Videos | One video per examination in `data/videos/`, built by `scripts/prepare_videos.py` from the lab's matching spreadsheets (8 confirmed: ID003, ID005–ID011), synced to playback with the offset in `data/videos.csv` |
 | Estimated values | Everything the app guessed is listed in `ESTIMATES` in `api/config.py`, shown under **Estimated values** in the toolbar, and marked ≈ wherever it is used. `data/participants.csv` and `data/geometry.json` hold `TODO`s for what the lab still has to give |
-| Tests | Written after the core features are in |
+| Tests | A handful covering the core: data loading, processing and measures, the API, and the frontend helpers. They use synthetic recordings, so CI needs no participant data |
 | Python | 3.11 |
 
 ## Tabs
@@ -65,7 +65,7 @@ features from both are moved into it.
 5. ✅ 3D view (Carla's viewer, converted to TSX); synced videos in Review and the 3D view; Compare: search patterns, pressure, by group
 6. ✅ Estimated values listed and marked ≈; TODO files for the lab's missing information
 7. ⬜ Feedback round
-8. ⬜ Tests (pytest for the backend, Vitest for the frontend helpers), CI
+8. ✅ Tests: 15 pytest (data loading, processing and measures, API) and 11 Vitest (frontend helpers); CI on every pull request to main
 9. ⬜ Dark mode
 
 ## Still open (not features)
@@ -73,4 +73,3 @@ features from both are moved into it.
 - Information from the lab: experience levels, lump/breast/pad positions, mode per recording, videos for ID002 and ID014–ID019, and the estimated values
 - Machine learning beyond the technique styles (`api/ml.py` is a placeholder)
 - Hosting: local only, Imperial systems, or a public demo without participant data
-- Module notes in `docs/` (what each backend module takes in and gives out)
