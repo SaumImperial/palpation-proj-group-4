@@ -61,6 +61,57 @@ export interface Styles {
   groups: StyleGroup[]; leftOut: string[]; features: string[]; explained: number[]; axes?: string[];
 }
 export interface TimeEvent { label: string; time: number | null }
+
+// search patterns (api/analysis/patterns.py) and similarity (api/ml.py)
+export interface Heading {
+  nSteps: number; pathLength: number; binEdges: number[]; rose: number[];   // rose: share of path per direction
+  meanDirection: number; resultantLength: number; meanAxis: number; axialResultantLength: number;
+  headFeetShare: number; acrossShare: number; reversals: number; reversalsPer100mm: number; tortuosity: number;
+  radialShare?: number; tangentialShare?: number; rotationConsistency?: number;
+  rotationSense?: "clockwise" | "anticlockwise" | "mixed"; meanRadius?: number;
+}
+export interface PatternLabel { strip: number; circular: number; radial: number; label: string; confidence: number }
+export interface RegionSequence {
+  nVisits: number; nRegions: number; firstVisitOrder: string[]; revisits: number;
+  dwell: Record<string, number>; string: string;
+}
+/** One part of an examination (the whole, one breast, a third or an episode). Empty when it has no contact. */
+export interface PatternPart {
+  tStart: number; tEnd: number; activeTime: number; breast: string | null; breastShare: number; nPresses: number;
+  meanForce: number; peakForce: number; pathLength: number; speed: number;
+  heading: Heading; pattern: PatternLabel; sequence: RegionSequence; index?: number; name?: string;
+}
+export interface Visit { region: string; tStart: number; tEnd: number; n: number }
+export interface Transitions {
+  regions: string[]; counts: number[][]; probabilities: number[][]; nTransitions: number;
+  transitionEntropy: number; stationaryEntropy: number; transitionEntropyNorm: number; stationaryEntropyNorm: number;
+}
+export interface Patterns {
+  source: "contact" | "motion"; activeShare: number;
+  overall: PatternPart | Record<string, never>; perBreast: Record<string, PatternPart>;
+  episodes: PatternPart[]; phases: PatternPart[]; visits: Visit[]; regionString: string;
+  transitions: Transitions; regionNames: Record<string, string>;   // "negZ:upper_outer" -> "RUO"
+  notes: string[]; references: Record<string, string>;
+}
+export type View = "top" | "front" | "side";
+export interface PathImages { source: string; size: number; views: Record<View, string> }   // base64 PNGs
+export interface SimilarityMethod {
+  description: string; distances: number[][]; clusters: Record<string, number>;
+  clustering: { k: number; silhouette: number | null };
+  map: Record<string, [number, number]>; nearest: Record<string, { id: string; distance: number }[]>;
+}
+export interface Motifs {
+  nWindows: number; windowSeconds: number; k: number;
+  embedding: { method: string; components?: number; explainedVariance?: number };
+  clustering: { k: number; silhouette?: number | null }; sizes: number[];
+  examples: { id: string; tStart: number; tEnd: number; views: Record<View, string> }[];
+  timelines: Record<string, { tStart: number; tEnd: number; motif: number }[]>;
+  mix: Record<string, number[]>;
+}
+export interface Similarity {
+  ids: string[]; motifs: Motifs; methods: Record<string, SimilarityMethod>; methodNames: Record<string, string>;
+  notes: string[]; references: Record<string, string>;
+}
 export type TableRow = Record<string, string | number | null>;
 /** rows: one per examination. groups: averages; `category` is "All", "Experience" or "Mode", `group` its value, `count` how many. */
 export interface TableData { rows: TableRow[]; groups: TableRow[] }
@@ -148,6 +199,8 @@ export const api = {
   modelOffset: (exam: string) => call<ModelOffset>(`/exams/${id(exam)}/model-offset`),
   /** The 3D breast model, or null when scripts/make_mesh.py has not been run. */
   mesh: () => call<Mesh>("/model/mesh").catch((err: ApiError) => { if (err.status === 404) return null; throw err; }),
+  patterns: (exam: string, trim: boolean) => call<Patterns>(`/exams/${id(exam)}/patterns${q(trim)}`),
+  pathImages: (exam: string, trim: boolean) => call<PathImages>(`/exams/${id(exam)}/path-images${q(trim)}`),
   reportUrl: (exam: string, trim: boolean) => apiUrl(`/exams/${id(exam)}/report.pdf${q(trim)}`),
   allReportsUrl: (trim: boolean) => apiUrl(`/reports.zip${q(trim)}`),
 
@@ -155,6 +208,8 @@ export const api = {
   table: (trim: boolean) => call<TableData>(`/table${q(trim)}`),
   reference: (trim: boolean) => call<Metrics | null>(`/reference${q(trim)}`),
   styles: (trim: boolean) => call<Styles>(`/analysis/styles${q(trim)}`),
+  /** Motion motifs and similarity over every examination; the first call takes a second or two. */
+  similarity: (trim: boolean) => call<Similarity>(`/analysis/similarity${q(trim)}`),
 
   // trainer notes
   note: (exam: string) => call<{ text: string }>(`/notes/${id(exam)}`),
