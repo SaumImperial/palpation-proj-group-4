@@ -15,6 +15,11 @@ const QUADRANT_WORDS: Record<string, string> = {
   centre: "centre", upper_outer: "upper outer", upper_inner: "upper inner",
   lower_outer: "lower outer", lower_inner: "lower inner", under: "under the breast",
 };
+/** The search pattern labels (api/analysis/patterns.py) in words. */
+export const PATTERN_WORDS: Record<string, string> = {
+  strip: "Strip (rows up and down)", circular: "Circular (round the breast)", radial: "Radial (spokes from the centre)",
+  mixed: "Mixed (no single pattern)", "too short": "Too little contact to tell",
+};
 export const MOTIF_COLOURS = [...GROUP_COLOURS, "#5b6b7d", "#d1495b", "#00a6a6"];
 
 export const regionKind = (region: string) => (region === "periphery" ? "periphery" : region.split(":")[1] ?? region);

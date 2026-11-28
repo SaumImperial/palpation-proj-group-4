@@ -3,19 +3,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, PathImages, PatternPart, Patterns, Similarity, View } from "../../lib/api";
 import { clockText } from "../../lib/format";
 import { guard } from "../../lib/log";
-import { MOTIF_COLOURS, paintRose, paintTimeline, regionColour, regionName } from "../../lib/draw/paths";
+import { MOTIF_COLOURS, PATTERN_WORDS, paintRose, paintTimeline, regionColour, regionName } from "../../lib/draw/paths";
 import ChartCanvas from "../common/ChartCanvas";
 import ExamSelect, { keepOrFirst } from "../common/ExamSelect";
 import type { TabProps } from "./types";
 
-const PATTERN_WORDS: Record<string, string> = {
-  strip: "Strip (rows up and down)", circular: "Circular (round the breast)", radial: "Radial (spokes from the centre)",
-  mixed: "Mixed (no single pattern)", "too short": "Too little contact to tell",
-};
 const VIEW_WORDS: Record<View, string> = { top: "From above", front: "From the feet", side: "From the side" };
 const pct = (v: number | undefined) => (v == null ? "–" : `${Math.round(v * 100)}%`);
 
-/** The search pattern of one examination (api/analysis/patterns.py) and how it compares with the others (api/ml.py). */
+/** The search pattern of one examination (api/analysis/patterns.py) and how it compares with the others (api/ml/similarity.py). */
 export default function PathsTab({ active, dataset, trim, request, go }: TabProps) {
   const [examId, setExamId] = useState(() => keepOrFirst(dataset, ""));
   const [patterns, setPatterns] = useState<Patterns | null>(null);

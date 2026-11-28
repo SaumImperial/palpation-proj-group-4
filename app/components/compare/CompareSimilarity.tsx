@@ -8,7 +8,7 @@ import { guard } from "../../lib/log";
 import ChartCanvas from "../common/ChartCanvas";
 import type { TabProps } from "../tabs/types";
 
-/** How alike the examinations are (api/ml.py): a map and groups for one of four measures, and the motion motifs. */
+/** How alike the examinations are (api/ml/similarity.py): a map and groups for one of four measures, and the motion motifs. */
 export default function CompareSimilarity({ dataset, active, trim, go }: {
   dataset: Dataset; active: boolean; trim: boolean; go: TabProps["go"];
 }) {

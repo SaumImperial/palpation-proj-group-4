@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { Dataset, Exam, Surface } from "../../lib/api";
 import { cellCanvas, paintCoverage, paintPad, paintRecent, rgb } from "../../lib/colours";
-import type { Finger, Path } from "../../lib/draw/mapPainter";
+import type { Finger, Hint, Overlay, Path } from "../../lib/draw/mapPainter";
 import { countUpTo, coverageSoFar, dwellBetween, fingerOffsets, HANDS, valueAt } from "../../lib/timeline";
 import Legend from "./Legend";
 import MapCanvas, { HeatRect } from "./MapCanvas";
@@ -20,6 +20,8 @@ interface PaneOptions {
   padFrames: Uint8Array | null;  // when set, the live map shows the pressure pad instead of finger heat
   ghost: Path | null;
   showLumps: boolean;
+  overlays?: Overlay[];          // fixed routes such as the ideal path
+  showHint?: boolean;            // arrow to the nearest area not yet examined
 }
 
 /**
@@ -44,11 +46,12 @@ export default function ExamPane({ modes, onSeek, legend = true, ...o }: PaneOpt
     }
   }
 
+  const hint = exam && o.showHint ? nextArea(exam, dataset, time, fingers) : null;
   return (
     <div className="pane">
       <div className="maps">
         {modes.map((mode) => (
-          <PaneMap key={mode} {...o} mode={mode} i0={i0} i1={i1} fingers={fingers} trails={mode === "recent" ? trails : {}} />
+          <PaneMap key={mode} {...o} mode={mode} i0={i0} i1={i1} fingers={fingers} trails={mode === "recent" ? trails : {}} hint={hint} />
         ))}
       </div>
       <PressurePlot exam={exam} settings={dataset.settings} time={time} onSeek={onSeek} />
@@ -58,8 +61,8 @@ export default function ExamPane({ modes, onSeek, legend = true, ...o }: PaneOpt
 }
 
 function PaneMap({ dataset, surface, exam, time, trail, showMissed, coverageFollows, padFrames, ghost, showLumps,
-  mode, i0, i1, fingers, trails }: PaneOptions & {
-  mode: MapMode; i0: number; i1: number; fingers: Finger[]; trails: Record<number, Path>;
+  overlays = [], mode, i0, i1, fingers, trails, hint }: PaneOptions & {
+  mode: MapMode; i0: number; i1: number; fingers: Finger[]; trails: Record<number, Path>; hint: Hint | null;
 }) {
   const grid = dataset.grid;
   const offsets = useMemo(() => fingerOffsets(grid, dataset.settings), [grid, dataset.settings]);
@@ -99,7 +102,7 @@ function PaneMap({ dataset, surface, exam, time, trail, showMissed, coverageFoll
       : coverageFollows ? "Coverage so far" : "Coverage: whole examination";
   return (
     <MapCanvas dataset={dataset} surface={surface} title={title} heat={heat?.canvas ?? null} heatRect={heat?.rect ?? null}
-      trails={trails} fingers={exam ? fingers : []} ghost={ghost} showLumps={showLumps} />
+      trails={trails} fingers={exam ? fingers : []} ghost={ghost} overlays={overlays} hint={hint} showLumps={showLumps} />
   );
 }
 
@@ -118,4 +121,31 @@ export function ghostPath(exam: Exam | null, contactForce: number): Path | null 
   const lead = (i: number) => (c.f2[i] > c.f1[i] ? 2 : 1);
   const on = (i: number) => Math.max(c.f1[i], c.f2[i]) > contactForce;
   return { x: c.t.map((_, i) => (on(i) ? c[`x${lead(i)}`][i] : NaN)), z: c.t.map((_, i) => (on(i) ? c[`z${lead(i)}`][i] : NaN)) };
+}
+
+/** Centre of the nearest unexamined patch (most of a 2 cm square still untouched), from the finger pressing hardest. */
+export function nextArea(exam: Exam, dataset: Dataset, t: number, fingers: Finger[]): Hint | null {
+  const g = dataset.grid;
+  if (!fingers.length) return null;
+  const from = fingers.reduce((a, b) => (b.force > a.force ? b : a));
+  if (from.force < dataset.settings.contactForce) return null;           // only while touching
+  const open = (i: number) => g.anyBreast[i] === 1 && !(exam.firstTouch[i] >= 0 && exam.firstTouch[i] <= t);
+  const reach = Math.round(10 / g.cell), minD = (dataset.settings.fingerRadius * 2) ** 2;
+  let best = -1, bestD = Infinity;
+  for (let i = 0; i < g.anyBreast.length; i++) {
+    if (!open(i)) continue;
+    const ix = Math.floor(i / g.nz), iz = i % g.nz;
+    const x = g.x0 + (ix + 0.5) * g.cell, z = g.z0 + (iz + 0.5) * g.cell;
+    const d = (x - from.x) ** 2 + (z - from.z) ** 2;
+    if (d < minD || d >= bestD) continue;
+    let n = 0, total = 0;
+    for (let a = -reach; a <= reach; a++) for (let b = -reach; b <= reach; b++) {
+      const jx = ix + a, jz = iz + b;
+      if (jx < 0 || jz < 0 || jx >= g.nx || jz >= g.nz) continue;
+      total++; if (open(jx * g.nz + jz)) n++;
+    }
+    if (n >= 0.6 * total) { bestD = d; best = i; }
+  }
+  if (best < 0) return null;
+  return { x0: from.x, z0: from.z, x1: g.x0 + (Math.floor(best / g.nz) + 0.5) * g.cell, z1: g.z0 + ((best % g.nz) + 0.5) * g.cell };
 }
