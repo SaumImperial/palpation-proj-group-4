@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 import AnalysisTab from "./AnalysisTab";
 import CompareTab from "./CompareTab";
 import ExamsTab from "./ExamsTab";
+import PlannerTab from "./PlannerTab";
 import ReportTab from "./ReportTab";
 import ReviewTab from "./ReviewTab";
 import type { TabKey, TabProps } from "./types";
@@ -15,5 +16,6 @@ export const TABS: { key: TabKey; title: string; Component: ComponentType<TabPro
   { key: "compare", title: "Compare", Component: CompareTab },
   { key: "report", title: "Report", Component: ReportTab },
   { key: "analysis", title: "Analysis", Component: AnalysisTab },
+  { key: "planner", title: "Route planner", Component: PlannerTab },
   { key: "table", title: "All examinations", Component: ExamsTab },
 ];

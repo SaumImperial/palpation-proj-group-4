@@ -318,3 +318,49 @@ header button { padding: 5px 10px; }
 table.metrics.compact thead th { z-index: 3; }
 table.metrics.compact tr.group td { position: sticky; top: calc(var(--head-h, 40px) - 1px); z-index: 2; background: #eef3f9; box-shadow: 0 1px 0 #e1e5eb; }
 table.metrics.compact .est-note { display: block; font-weight: 400; color: #8a5a00; text-transform: none; letter-spacing: 0; white-space: normal; }
+
+/* search path card (Report) */
+.path-text p { margin: 0 0 6px; }
+.path-stats { display: flex; gap: 18px; flex-wrap: wrap; }
+.path-stats small { color: var(--soft); }
+.pattern { color: var(--accent-dark); text-transform: capitalize; }
+.legend.left { justify-content: flex-start; }
+
+/* machine-learning cards (Analysis) */
+.card.wide { grid-column: 1 / -1; }
+.check-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 24px; }
+.check-grid h4 { margin-top: 0; }
+.stroke-tiles { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0 14px; }
+.stroke-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 170px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfd; }
+.stroke-tile canvas { align-self: center; border-radius: 6px; background: #fff; border: 1px solid #eef1f4; margin-bottom: 4px; }
+.stroke-tile small { color: var(--soft); font-size: 12px; }
+.stroke-tile .share { font-size: 12.5px; font-weight: 600; }
+.stroke-grid { display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 22px; }
+.stroke-grid h4 { margin-top: 0; }
+.mix-list { display: grid; gap: 4px; }
+.mix-row { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; cursor: pointer; padding: 1px 4px; border-radius: 4px; font-size: 12.5px; }
+.mix-row.on { background: var(--accent-soft); font-weight: 600; }
+.mix-bar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: #eef1f4; }
+.mix-bar i { display: block; height: 100%; }
+.stroke-mix { margin-top: 10px; }
+.stroke-mix h4 { margin: 0 0 6px; }
+
+/* route planner */
+.planner-grid { display: grid; grid-template-columns: 300px 1fr; gap: 14px; }
+.patient-fields { display: grid; gap: 12px; margin: 10px 0 12px; }
+.breast-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; }
+.breast-fields b { grid-column: 1 / -1; }
+.breast-fields label { display: flex; flex-direction: column; font-size: 12px; color: var(--soft); gap: 2px; }
+.breast-fields input { width: 100%; padding: 4px 6px; }
+label.stack { display: flex; align-items: center; gap: 8px; color: var(--soft); }
+label.stack select { flex: 1; }
+.planner-map { display: flex; flex-direction: column; gap: 10px; }
+.planner-map .map { height: 440px; flex: none; }
+.playback.flat { box-shadow: none; border: none; padding: 0; }
+.stat-row { display: flex; gap: 10px; flex-wrap: wrap; min-height: 46px; align-items: center; }
+.stat { background: #f6f8fb; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; min-width: 96px; }
+.stat b { display: block; font-size: 18px; color: var(--accent-dark); }
+.stat small { color: var(--soft); }
+.model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.model-grid .chart { height: 220px; }
+@media (max-width: 1100px) { .check-grid, .stroke-grid, .planner-grid, .model-grid { grid-template-columns: 1fr; } }

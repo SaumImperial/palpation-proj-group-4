@@ -4,6 +4,7 @@ import { GROUP_COLOURS, paintBars, paintScatter } from "../../lib/draw/charts";
 import { downloadCsv, formatValue, median } from "../../lib/format";
 import { guard } from "../../lib/log";
 import { state } from "../../lib/state";
+import { SkillCard, StrokeCard, TranscriptCard } from "../analysis/MlCards";
 import ChartCanvas from "../common/ChartCanvas";
 import type { TabProps } from "./types";
 
@@ -159,6 +160,9 @@ export default function AnalysisTab({ active, dataset, trim, go }: TabProps) {
               </table>
             </div>
           </div>
+          <StrokeCard active={active} dataset={dataset} trim={trim} highlight={highlight} onPick={pick} />
+          <SkillCard active={active} dataset={dataset} trim={trim} />
+          <TranscriptCard active={active} dataset={dataset} />
         </div>
       )}
     </section>
