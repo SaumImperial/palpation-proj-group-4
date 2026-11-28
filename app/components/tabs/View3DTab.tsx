@@ -6,6 +6,7 @@ import { state } from "../../lib/state";
 import { forceLevel, HANDS, valueAt } from "../../lib/timeline";
 import Check from "../common/Check";
 import ExamSelect, { keepOrFirst } from "../common/ExamSelect";
+import PadPanel from "../common/PadPanel";
 import PlaybackBar from "../common/PlaybackBar";
 import PressurePlot from "../common/PressurePlot";
 import VideoPanel from "../common/VideoPanel";
@@ -52,7 +53,7 @@ function buildGeometry(mesh: Mesh, offset: ModelOffset, paths: FingerPath[], rad
   return { wx, wy, wz, index, firstContact, region, regionIdx };
 }
 
-/** The 3D model with the finger paths, tissue dents and search pattern, plus live numbers and the video. */
+/** The 3D model with the finger paths, tissue dents and search pattern, plus live numbers, the video and the pressure pad. */
 export default function View3DTab({ active, dataset, trim, request }: TabProps) {
   const s = dataset.settings;
   const clock = useMemo(() => new Clock(), []);
@@ -228,6 +229,7 @@ export default function View3DTab({ active, dataset, trim, request }: TabProps) 
             )}
           </div>
           <VideoPanel exam={exam} clock={clock} dataset={dataset} />
+          <PadPanel exam={exam} dataset={dataset} time={time} active={active} />
         </aside>
       </div>
       <PlaybackBar clock={clock} settings={s} active={active} trail={trail} onTrail={setTrail} />
