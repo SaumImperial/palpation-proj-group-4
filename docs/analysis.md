@@ -9,7 +9,7 @@ panel. The references are in [references.md](references.md).
 |---|---|---|---|
 | `api/analysis/patterns.py` | search pattern of one examination: regions, sequence by area, direction of travel, strip / circular / radial label, episodes and thirds, trajectory images | `GET /exams/{id}/patterns`, `GET /exams/{id}/path-images` | Paths tab |
 | `api/analysis/under.py` | moments examining under the lifted breast (estimate, needs the 3D model) | measures `under_<breast>_s`, the *under* area in the patterns, `u` in the exam samples | Paths tab, 3D view, measures |
-| `api/ml.py` | motion motifs over every examination, and four similarities between examinations | `GET /analysis/similarity` | Paths tab, Compare → Similarity |
+| `api/ml/similarity.py` | motion motifs over every examination, and four similarities between examinations | `GET /analysis/similarity` | Paths tab, Compare → Similarity |
 
 Like the rest of module C, these use module B's output only (`processing.Processed`: cleaned
 samples, contact, presses) plus the geometry and the 3D model. They never read the raw files.
@@ -99,7 +99,7 @@ view ("Under the breast (estimate)"). Without the 3D model (`scripts/make_mesh.p
 Check it against the aligned videos; the thresholds are provisional. Carla also tried the finger's
 orientation as a palm-up cue and dropped it: the sensor sits differently on the nail in each session.
 
-## Motion motifs and similarity (`ml.py`)
+## Motion motifs and similarity (`ml/similarity.py`)
 
 Worked out over every examination the first time it is asked for (about a second for all the study's
 recordings) and kept in memory until another folder or version is opened.
@@ -116,8 +116,8 @@ found), not whole-examination strategies; the search pattern above covers those.
 
 Carla's version can also embed the windows with a convolutional autoencoder (PyTorch; Masci et al.
 2011). We left that out: PyTorch is far too large for the deployed backend, and PCA was already her
-fallback. scikit-learn is replaced by a few lines of numpy (PCA, silhouette), our own seeded
-k-means (`styles._kmeans`) and scipy's hierarchical clustering, so nothing extra is installed.
+fallback. It uses a few lines of numpy (PCA, silhouette), our own seeded k-means (`styles._kmeans`) and scipy's
+hierarchical clustering. (Saad's route model and classifier in `api/ml/` do use scikit-learn.)
 
 **Four ways to say how alike two examinations are.** Each is a standard method; all four are shown
 so you can see where they agree:

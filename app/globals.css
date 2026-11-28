@@ -386,3 +386,40 @@ details.methods .refs { color: var(--soft); }
 .tabs .sub-tabs button.on, .tabs .sub-tabs button.on:hover { background: var(--accent-soft); color: var(--accent-dark); }
 .tabs button { white-space: nowrap; flex: none; }
 .tabs { overflow-x: auto; scrollbar-width: none; }
+
+/* search path card (Report) */
+.path-text p { margin: 0 0 6px; }
+.path-stats { display: flex; gap: 18px; flex-wrap: wrap; }
+.path-stats small { color: var(--soft); }
+.pattern { color: var(--accent-dark); }
+.legend.left { justify-content: flex-start; }
+
+/* machine-learning cards (Analysis) */
+.card.wide { grid-column: 1 / -1; }
+.check-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 24px; }
+.check-grid h4 { margin-top: 0; }
+.stroke-mix { margin-top: 10px; }
+.stroke-mix h4 { margin: 0 0 6px; }
+
+/* route planner */
+.planner-grid { display: grid; grid-template-columns: 300px 1fr; gap: 14px; }
+.patient-fields { display: grid; gap: 12px; margin: 10px 0 12px; }
+.breast-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; }
+.breast-fields b { grid-column: 1 / -1; }
+.breast-fields label { display: flex; flex-direction: column; font-size: 12px; color: var(--soft); gap: 2px; }
+.breast-fields input { width: 100%; padding: 4px 6px; }
+label.stack { display: flex; align-items: center; gap: 8px; color: var(--soft); }
+label.stack select { flex: 1; }
+.planner-map { display: flex; flex-direction: column; gap: 10px; }
+.planner-map .map { height: 440px; flex: none; }
+.playback.flat { box-shadow: none; border: none; padding: 0; }
+.stat-row { display: flex; gap: 10px; flex-wrap: wrap; min-height: 46px; align-items: center; }
+.stat { background: #f6f8fb; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; min-width: 96px; }
+.stat b { display: block; font-size: 18px; color: var(--accent-dark); }
+.stat small { color: var(--soft); }
+.model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.model-grid .chart { height: 220px; }
+@media (max-width: 1100px) { .check-grid, .planner-grid, .model-grid { grid-template-columns: 1fr; } }
+
+/* Route planner: drawing a route with the mouse */
+canvas.drawable { cursor: crosshair; touch-action: none; }

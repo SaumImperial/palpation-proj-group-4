@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, Exam, TableData, TranscriptEvent } from "../../lib/api";
+import { api, asPath, Exam, IdealPath, LearnedRoute, Motifs, TableData, TranscriptEvent } from "../../lib/api";
 import { cellCanvas, paintCoverage, rgb } from "../../lib/colours";
 import { paintLine } from "../../lib/draw/charts";
 import { clockText, formatValue, median } from "../../lib/format";
@@ -7,7 +7,9 @@ import { guard } from "../../lib/log";
 import { state } from "../../lib/state";
 import ChartCanvas from "../common/ChartCanvas";
 import ExamSelect, { keepOrFirst } from "../common/ExamSelect";
+import { ghostPath } from "../common/ExamPane";
 import MapCanvas from "../common/MapCanvas";
+import { MOTIF_COLOURS, PATTERN_WORDS } from "../../lib/draw/paths";
 import type { TabProps } from "./types";
 
 const EVENT_COLOURS: Record<string, string> = { lump_reported: "#7b1fa2", side_switch: "#2f6fb5", exam_start: "#2e7d32", exam_end: "#2e7d32" };
@@ -42,6 +44,9 @@ export default function ReportTab({ active, dataset, surface, trim, request }: T
   const [table, setTable] = useState<TableData | null>(null);
   const [transcript, setTranscript] = useState<TranscriptEvent[]>([]);
   const [mapMode, setMapMode] = useState<"coverage" | "depth">("coverage");
+  const [pathMode, setPathMode] = useState<"ideal" | "learned">("ideal");
+  const [routes, setRoutes] = useState<{ ideal: IdealPath; learned: LearnedRoute } | null>(null);
+  const [motifs, setMotifs] = useState<Motifs | null>(null);
 
   useEffect(() => { if (request?.id) setExamId(request.id); }, [request]);
   useEffect(() => { setExamId((id) => keepOrFirst(dataset, id)); }, [dataset]);
@@ -54,6 +59,21 @@ export default function ReportTab({ active, dataset, surface, trim, request }: T
     });
     return () => { current = false; };
   }, [active, examId, trim, dataset]);
+
+  // the same for every examination: fetched once per data and trim setting
+  useEffect(() => {
+    if (!active) return;
+    let current = true;
+    guard(async () => {
+      const [ideal, learned] = await Promise.all([api.idealPath(), api.learnedRoute(trim)]);
+      if (current) setRoutes({ ideal, learned });
+      const sim = await api.similarity(trim);
+      if (current) setMotifs(sim.motifs);
+    });
+    return () => { current = false; };
+  }, [active, trim, dataset]);
+
+  const theirs = useMemo(() => ghostPath(exam, s.contactForce), [exam, s.contactForce]);
 
   const heat = useMemo(() => {
     if (!exam) return null;
@@ -152,6 +172,53 @@ export default function ReportTab({ active, dataset, surface, trim, request }: T
                   : (["light", "medium", "deep"] as const).map((k) =>
                     <span key={k}><i className="square" style={{ background: s.levelColours[k] }} />{k} (hardest press)</span>)}
               </div>
+            </div>
+            <div className="card map-card">
+              <div className="card-head">
+                <h3>Search path</h3>
+                <div className="seg">
+                  <button className={pathMode === "ideal" ? "on" : ""} onClick={() => setPathMode("ideal")}>Against the ideal</button>
+                  <button className={pathMode === "learned" ? "on" : ""} onClick={() => setPathMode("learned")}>Learnt route</button>
+                </div>
+              </div>
+              {pathMode === "ideal" ? (
+                <div className="path-text">
+                  <p title="The same label as in Analysis → Paths">Pattern: <b className="pattern">{exam.pattern ? PATTERN_WORDS[exam.pattern] ?? exam.pattern : "–"}</b></p>
+                  <p className="path-stats">
+                    {([["path_efficiency_pct", "path efficiency"], ["strip_order_pct", "worked in lane order"],
+                      ["dtw_mm", "from the ideal (DTW)"]] as const).map(([k, words]) => {
+                      const info = dataset.catalogue.find((i) => i.key === k)!, r = rankOf(table, exam.id, k);
+                      return <span key={k}><b>{formatValue(exam.metrics[k], info)}</b> {words}{r && <small> ({r.rank} of {r.n})</small>}</span>;
+                    })}
+                  </p>
+                  <p className="hint">Grey dashes: where they pressed. Blue dashes: the ideal vertical strips, outer edge to middle.</p>
+                </div>
+              ) : (
+                <div className="path-text">
+                  <p>Zone order learnt from <b>{routes?.learned.from.join(", ") || "–"}</b>, the examiners with the best mix of coverage and path efficiency.</p>
+                  <p className="hint">Each breast is split into 3 x 3 zones. The numbers follow the moves those examiners made most often (a simple Markov model).</p>
+                </div>
+              )}
+              <MapCanvas dataset={dataset} surface={surface}
+                ghost={pathMode === "ideal" ? theirs : null}
+                overlays={!routes ? [] : pathMode === "ideal"
+                  ? [{ path: asPath(routes.ideal), colour: "#1d4f91", width: 1.6, dash: [6, 4] }]
+                  : [{ path: asPath(routes.learned), colour: "#e07b39", width: 2, numbered: true }]} />
+              {motifs && motifs.mix[exam.id] && (
+                <div className="stroke-mix">
+                  <h4 title="Each 5 s of contact grouped with similar ones over every examination (Analysis → Paths)">Motion motif mix</h4>
+                  <div className="motif-mix">
+                    {motifs.mix[exam.id].map((share, k) => share > 0 && (
+                      <i key={k} style={{ width: `${share * 100}%`, background: MOTIF_COLOURS[k % MOTIF_COLOURS.length] }} />
+                    ))}
+                  </div>
+                  <div className="legend left">
+                    {motifs.mix[exam.id].map((share, k) => share > 0 && (
+                      <span key={k}><i className="square" style={{ background: MOTIF_COLOURS[k % MOTIF_COLOURS.length] }} />motif {k + 1} {Math.round(share * 100)}%</span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
             <div className="card">
               <h3>How quickly the area was covered</h3>

@@ -6,6 +6,7 @@ import AnalysisTab from "./AnalysisTab";
 import CompareTab from "./CompareTab";
 import ExamsTab from "./ExamsTab";
 import PathsTab from "./PathsTab";
+import PlannerTab from "./PlannerTab";
 import ReportTab from "./ReportTab";
 import ReviewTab from "./ReviewTab";
 import type { TabKey, TabProps } from "./types";
@@ -23,6 +24,7 @@ export const GROUPS: TabGroup[] = [
   { key: "analysis", title: "Analysis", tabs: [
     { key: "analysis", title: "Overview", Component: AnalysisTab },
     { key: "paths", title: "Paths", Component: PathsTab },
+    { key: "planner", title: "Route planner", Component: PlannerTab },
     { key: "report", title: "Report", Component: ReportTab },
   ] },
   { key: "table", title: "All examinations", tabs: [{ key: "table", title: "All examinations", Component: ExamsTab }] },

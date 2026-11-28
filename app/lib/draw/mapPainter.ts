@@ -8,6 +8,10 @@ import { forceLevel } from "../timeline";
 
 export interface Finger { hand: number; x: number; z: number; force: number }
 export interface Path { x: ArrayLike<number>; z: ArrayLike<number> }
+/** An extra line on the map, such as the ideal route. numbered = label each point 1, 2, 3... */
+export interface Overlay { path: Path; colour: string; width?: number; dash?: number[]; numbered?: boolean }
+/** Arrow from the finger to the nearest area not yet examined. */
+export interface Hint { x0: number; z0: number; x1: number; z1: number }
 
 export class MapPainter {
   private dataset: Dataset | null = null;
@@ -20,9 +24,20 @@ export class MapPainter {
   trails: Record<number, Path> = {};
   fingers: Finger[] = [];
   ghost: Path | null = null;
+  overlays: Overlay[] = [];
+  hint: Hint | null = null;
   showLumps = false;
 
+  /** The last draw's mm-to-pixel mapping, so a mouse position can be turned back into mm. */
+  private view = { scale: 1, ox: 0, oy: 0 };
+
   constructor(private canvas: HTMLCanvasElement) {}
+
+  /** A point on the page (clientX, clientY) as a position on the model in mm. */
+  toMm(clientX: number, clientY: number): { x: number; z: number } {
+    const r = this.canvas.getBoundingClientRect(), v = this.view;
+    return { z: (clientX - r.left - v.ox) / v.scale, x: (clientY - r.top - v.oy) / v.scale };
+  }
 
   setScene(dataset: Dataset | null, surface: Surface | null): void {
     if (dataset === this.dataset && surface === this.surface) return;
@@ -32,7 +47,7 @@ export class MapPainter {
   }
 
   clear(): void {
-    this.heat = null; this.heatRect = null; this.trails = {}; this.fingers = []; this.ghost = null;
+    this.heat = null; this.heatRect = null; this.trails = {}; this.fingers = []; this.ghost = null; this.hint = null;
     this.draw();
   }
 
@@ -55,6 +70,7 @@ export class MapPainter {
     const left = g.z0 - 15, top = g.x0 - 22, width = g.nz * g.cell + 30, height = g.nx * g.cell + 34;
     const scale = Math.min(w / width, h / height);
     const ox = (w - width * scale) / 2 - left * scale, oy = (h - height * scale) / 2 - top * scale;
+    this.view = { scale, ox, oy };
     const sx = (z: number) => z * scale + ox, sy = (x: number) => x * scale + oy;
     const s = d.settings;
 
@@ -107,10 +123,38 @@ export class MapPainter {
       line(this.ghost);
       ctx.setLineDash([]);
     }
+    for (const o of this.overlays) {
+      ctx.strokeStyle = o.colour; ctx.lineWidth = o.width ?? 1.5; ctx.setLineDash(o.dash ?? []);
+      line(o.path);
+      ctx.setLineDash([]);
+      if (o.numbered) {
+        ctx.font = "bold 10px system-ui, sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+        let n = 0;
+        for (let i = 0; i < o.path.x.length; i++) {
+          if (Number.isNaN(o.path.x[i])) continue;
+          const px = sx(o.path.z[i]), py = sy(o.path.x[i]);
+          ctx.fillStyle = o.colour; ctx.beginPath(); ctx.arc(px, py, 8, 0, 2 * Math.PI); ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.fillText(String(++n), px, py + 0.5);
+        }
+        ctx.font = "12px system-ui, sans-serif"; ctx.textBaseline = "alphabetic";
+      }
+    }
     ctx.lineWidth = 2.5;
     for (const [hand, path] of Object.entries(this.trails)) {
       ctx.strokeStyle = s.handColours[hand];
       line(path);
+    }
+    if (this.hint) {
+      const a = { x: sx(this.hint.z0), y: sy(this.hint.x0) }, b = { x: sx(this.hint.z1), y: sy(this.hint.x1) };
+      const angle = Math.atan2(b.y - a.y, b.x - a.x);
+      ctx.strokeStyle = ctx.fillStyle = "#7b1fa2"; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x - 11 * Math.cos(angle - 0.45), b.y - 11 * Math.sin(angle - 0.45));
+      ctx.lineTo(b.x - 11 * Math.cos(angle + 0.45), b.y - 11 * Math.sin(angle + 0.45)); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(b.x, b.y, 9, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = "bold 11px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.fillText("next", b.x + 12, b.y - 8);
+      ctx.font = "12px system-ui, sans-serif";
     }
     // finger dots: fill shows the pressure level, ring shows which hand, size grows with force
     for (const f of this.fingers) {

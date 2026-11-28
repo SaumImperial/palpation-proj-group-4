@@ -1,11 +1,11 @@
-"""Module C: motion motifs and similarity between examinations (ml.py)."""
+"""Module C: motion motifs and similarity between examinations (ml/similarity.py)."""
 
 import json
 import urllib.request
 
 import numpy as np
 
-from api import ml
+from api.ml import similarity as ml
 from api.store import Store
 
 from .conftest import make_recording, write_csv

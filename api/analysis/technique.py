@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+import pandas as pd
 
 from .. import config
 from ..data.models import Geometry
@@ -79,6 +80,24 @@ def quadrant_depth_pct(proc: Processed, geometry: Geometry) -> float:
     return 100.0 * hit / total if total else 0.0
 
 
+def steadiness(samples) -> dict[str, float]:
+    """How much force and speed vary while touching a breast, as a coefficient of variation (sd / mean, %).
+    Lower = steadier. A large study of clinicians linked steady force and speed to finding the masses."""
+    on = samples["contact"].to_numpy() & (samples["breast"].to_numpy() != "")
+    out = {"force_cv_pct": np.nan, "speed_cv_pct": np.nan}
+    if on.sum() < config.STEADY_MIN_ROWS:
+        return out
+    force = samples["force"].to_numpy()[on]
+    out["force_cv_pct"] = 100.0 * float(force.std() / force.mean()) if force.mean() > 0 else np.nan
+    x, z, dt = samples["ax"].to_numpy(), samples["az"].to_numpy(), samples["dt"].to_numpy()
+    step = np.r_[0.0, np.hypot(np.diff(x), np.diff(z))]
+    speed = pd.Series(np.where(step < config.MAX_STEP_MM, step / np.maximum(dt, 1e-3), np.nan))
+    speed = speed.rolling(config.STEADY_WINDOW_ROWS, center=True, min_periods=1).mean().to_numpy()[on]
+    speed = speed[np.isfinite(speed)]
+    out["speed_cv_pct"] = 100.0 * float(speed.std() / speed.mean()) if len(speed) and speed.mean() > 0 else np.nan
+    return out
+
+
 def technique_metrics(proc: Processed, geometry: Geometry, grid, first_touch: np.ndarray,
                       coverage_pct: float, exam_time: float) -> dict[str, float]:
     s = proc.samples
@@ -104,6 +123,7 @@ def technique_metrics(proc: Processed, geometry: Geometry, grid, first_touch: np
         m[f"t{share}_s"] = reach - first_t if np.isfinite(reach) else np.nan
     for k in geometry.breasts:
         m[f"side_{k}_pct"] = 100.0 * side[k] / on_breast if on_breast else np.nan
+    m.update(steadiness(s))
     return m
 
 

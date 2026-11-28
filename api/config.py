@@ -121,6 +121,38 @@ CHECK_SIDE_PCT = 50.0            # each breast needs at least this much coverage
 CHECK_QUADRANT_DEPTH_PCT = 75.0  # share of quadrants that need a medium or deep press
 CHECK_HOP_MM = 25.0              # median distance between presses for an ordered search
 STYLE_GROUPS = 3                 # technique styles found by clustering
+STEADY_MIN_ROWS = 30             # contact rows needed to judge steadiness
+STEADY_WINDOW_ROWS = 12          # speed is averaged over about 1 second first
+
+# search paths (GUESSES)
+LANE_MM = 10.0                   # spacing of the ideal vertical strips (a fingertip covers about 12 mm)
+COMPARE_POINTS = 80              # paths are resampled to this many points before Fréchet and DTW
+HOP_MIN_MM = 2.0                 # press-to-press moves shorter than this have no clear direction
+HOP_MAX_MM = 40.0                # longer moves are jumps to a new area, not part of the pattern
+HOP_MIN_COUNT = 8                # fewer moves than this: too few to name a pattern
+MIN_TRAVEL_MM = 300.0            # less finger travel than this: too little to judge efficiency
+ROUTE_ZONES = 3                  # each breast is split into 3 x 3 zones for the learnt route
+ZONE_MIN_S = 1.0                 # time in a zone before it counts as visited
+ROUTE_TEACHERS = 3               # examiners the learnt route is taken from
+
+# trained route model (api/ml/route_model.py); the model file is rebuilt from the data, never committed
+ROUTE_MODEL_FILE = "route_model.pkl"
+ROUTE_REPORT_FILE = "route_model_report.json"
+ROUTE_STEP_MM = 10.0             # the finger's path is cut into moves of this length
+ROUTE_LIFT_S = 1.0               # a lift longer than this starts a new run
+ROUTE_TARGET_COVERAGE = 0.95     # planning stops once this share of the breast is pressed
+ROUTE_MAX_STEPS = 1500           # safety limit per breast
+ROUTE_MIN_GAIN = 0.15            # a move must reach at least this share of new tissue
+ROUTE_GAIN_WEIGHT = 1.5          # how much reaching new tissue counts against copying the examiners
+
+# expert vs novice classifier (api/ml/skill.py)
+SKILL_C = 0.5                    # strength of the logistic regression (smaller = simpler)
+SKILL_MIN_PER_GROUP = 3          # labelled examinations needed in each group before it runs
+SKILL_SHUFFLES = 200             # permutation test repeats
+
+# checks against the transcripts (api/ml/transcript_check.py)
+CHECK_BEFORE_S = 12.0            # seconds before a lump report to look at
+CHECK_AFTER_S = 2.0              # and seconds after (speech timing is approximate)
 
 # search patterns (analysis/patterns.py, from Carla's prototype; GUESSES, see docs/analysis.md)
 PATTERN_CENTRE_MM = 20.0         # within this of a breast's middle counts as its centre (nipple) region
@@ -135,7 +167,7 @@ UNDER_FOOTPRINT_MM = 20.0        # fingertip within this of the breast mound, se
 UNDER_RIM_MARGIN_MM = 5.0        # and no higher than the chest wall around the mound plus this
 UNDER_INFERIOR_MM = 25.0         # and at least this far towards the feet from the mound's middle
 
-# motion motifs and similarity between examinations (ml.py, from Carla's prototype)
+# motion motifs and similarity between examinations (ml/similarity.py, from Carla's prototype)
 ML_WINDOW_S = 5.0                # Ding (2023) used 4.2-5.4 s windows
 ML_WINDOW_STRIDE = 0.75          # each window starts three quarters of a window after the last
 ML_WINDOW_MIN_ACTIVE = 0.5       # a window needs this share of contact
@@ -234,6 +266,11 @@ ESTIMATES = [
                f"{UNDER_RIM_MARGIN_MM:g} mm, ≥ {UNDER_INFERIOR_MM:g} mm towards the feet from its middle"),
      "basis": "The model does not bend, so a finger under the lifted breast sits inside the model; Carla's geometric test, not yet checked against the videos.",
      "usedFor": "Time under each breast, the 'under' area in the Paths tab and its dots in the 3D view.", "affects": ["under_"]},
+    {"key": "search_path", "label": "Ideal route",
+     "value": f"vertical strips {LANE_MM:g} mm apart",
+     "basis": "Vertical strips are the taught pattern; the spacing comes from the fingertip size.",
+     "usedFor": "The ideal path, path efficiency, lane order, Fréchet/DTW distance and the up-and-down / to-the-nipple shares.",
+     "affects": ["path_efficiency", "strip_order", "frechet", "dtw", "vertical_share", "radial_share"]},
     {"key": "video_sync", "label": "Video timing", "value": "per video, in data/videos.csv",
      "basis": "Estimated by the lab by matching hand movement in the video with the sensor data (about ±1 s).",
      "usedFor": "Lining the video up with playback.", "affects": []},

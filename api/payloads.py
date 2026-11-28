@@ -7,7 +7,7 @@ import math
 import numpy as np
 
 from . import config
-from .analysis import metrics, technique
+from .analysis import metrics, pathing, technique
 from .data import io
 from .store import ExamData, Store
 
@@ -113,4 +113,24 @@ def exam(store: Store, d: ExamData, trim: bool = False) -> dict:
         "checklist": [{"label": c.label, "passed": c.passed, "detail": c.detail}
                       for c in technique.checklist(d.metrics, geometry)],
         "coverageCurve": {"t": column(curve_t, 2), "pct": column(curve_pct, 1)},
+        # the search pattern label (strip / circular / radial / mixed) from analysis/patterns.py, as in the Paths tab
+        "pattern": ((store.patterns(d.exam.exam_id, trim).get("overall") or {}).get("pattern") or {}).get("label"),
     })
+
+
+def route_xz(x, z, breast) -> dict:
+    """A route as x and z lists, with NaN where it jumps from one breast to the other so no line is drawn."""
+    x, z, breast = np.asarray(x, float), np.asarray(z, float), np.asarray(breast, dtype=object)
+    cut = np.flatnonzero(breast[1:] != breast[:-1]) + 1
+    return {"x": np.insert(x, cut, np.nan).round(1).tolist(), "z": np.insert(z, cut, np.nan).round(1).tolist()}
+
+
+def ideal(store: Store) -> dict:
+    r = store.ideal()
+    return clean({**route_xz(r.x, r.z, r.breast), "lengthMm": r.length_mm})
+
+
+def learned(store: Store, trim: bool) -> dict:
+    r = store.learned_route(trim)
+    breast = [z.split(":")[0] for z in r["zones"]]
+    return clean({**route_xz(r["x"], r["z"], breast), "zones": r["zones"], "from": r["from"]})

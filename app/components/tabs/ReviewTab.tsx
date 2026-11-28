@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, Exam, TimeEvent } from "../../lib/api";
+import { api, asPath, Exam, TimeEvent } from "../../lib/api";
+import type { Overlay } from "../../lib/draw/mapPainter";
 import { clockText } from "../../lib/format";
 import { guard } from "../../lib/log";
 import { Clock, useClock } from "../../lib/playback";
@@ -28,6 +29,8 @@ export default function ReviewTab({ active, dataset, surface, trim, request }: T
   const [ghostId, setGhostId] = useState("");
   const [ghost, setGhost] = useState<Exam | null>(null);
   const [events, setEvents] = useState<TimeEvent[]>([]);
+  const [overlays, setOverlays] = useState<Overlay[]>([]);
+  const [showHint, setShowHint] = useState(false);
 
   // another tab asked to show an examination here
   useEffect(() => { if (request?.id) setExamId(request.id); }, [request]);
@@ -56,15 +59,23 @@ export default function ReviewTab({ active, dataset, surface, trim, request }: T
     return () => { current = false; };
   }, [active, padOn, exam]);
 
+  // reference: another examiner's path, the ideal strips, or the route learnt from the best examiners
   useEffect(() => {
     let current = true;
-    if (!ghostId) setGhost(null);
+    const route = ghostId === "ideal" || ghostId === "learned";
+    if (!ghostId || route) setGhost(null);
     else if (active) guard(async () => { const g = await state.exam(ghostId); if (current) setGhost(g); });
+    if (!route) setOverlays([]);
+    else if (active) guard(async () => {
+      const o: Overlay = ghostId === "ideal"
+        ? { path: asPath(await api.idealPath()), colour: "#1d4f91", width: 1.6, dash: [6, 4] }
+        : { path: asPath(await api.learnedRoute(trim)), colour: "#e07b39", width: 2, numbered: true };
+      if (current) setOverlays([o]);
+    });
     return () => { current = false; };
   }, [active, ghostId, trim, dataset]);
 
   const ghostLine = useMemo(() => ghostPath(ghost, s.contactForce), [ghost, s.contactForce]);
-  const seniors = dataset.exams.filter((e) => e.level === "senior");
   const readout = exam ? paneReadout(exam, dataset, time) : null;
 
   return (
@@ -87,18 +98,22 @@ export default function ReviewTab({ active, dataset, surface, trim, request }: T
             </option>
           ))}
         </select>
-        <label title="Draw a senior clinician's path as a faint dashed line for comparison">
+        <label title="Draw the ideal route, the route learnt from the best examiners, or another examiner's path">
           Reference path:{" "}
           <select value={ghostId} onChange={(e) => setGhostId(e.target.value)}>
             <option value="">None</option>
-            {seniors.map((e) => <option key={e.id} value={e.id}>{e.id}</option>)}
+            <option value="ideal">Ideal path (vertical strips)</option>
+            <option value="learned">Route learnt from the best examiners</option>
+            {dataset.exams.map((e) => <option key={e.id} value={e.id}>{e.id}&apos;s path</option>)}
           </select>
         </label>
+        <Check label="Next-area hint" checked={showHint} onChange={setShowHint}
+          title="During playback, an arrow points to the nearest part of the breast not yet examined" />
       </div>
       <div className="body">
         <ExamPane modes={["recent", "coverage"]} dataset={dataset} surface={surface} exam={exam} time={time} trail={trail}
           showMissed={showMissed} coverageFollows={coverageFollows} padFrames={padFrames} ghost={ghostLine}
-          showLumps={showLumps} onSeek={(t) => clock.seek(t)} />
+          overlays={overlays} showHint={showHint} showLumps={showLumps} onSeek={(t) => clock.seek(t)} />
         <aside>
           <VideoPanel exam={exam} clock={clock} dataset={dataset} />
           <h4>Right now</h4>

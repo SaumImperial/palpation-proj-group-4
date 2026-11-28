@@ -11,7 +11,7 @@ One long-lived branch per module, branched from `main`:
 |---|---|---|
 | `feature/data` | A data layer | `api/data/` |
 | `feature/processing` | B signal processing | `api/processing.py` |
-| `feature/analysis` | C analysis and ML | `api/analysis/`, `api/ml.py` |
+| `feature/analysis` | C analysis and ML | `api/analysis/`, `api/ml/` |
 | `feature/viz` | D visualisation | `app/` |
 
 Cross-cutting work (API routes, schemas, CI, docs) goes on a short-lived
