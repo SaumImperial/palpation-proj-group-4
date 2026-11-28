@@ -10,6 +10,7 @@ import pandas as pd
 from .. import config
 from ..data.models import Dataset, Geometry
 from ..processing import HANDS, Processed, process
+from .pathing import ideal_route, path_metrics
 from .technique import technique_metrics
 
 
@@ -47,6 +48,17 @@ class CoverageGrid:
         di, dj = np.meshgrid(np.arange(-r, r + 1), np.arange(-r, r + 1), indexing="ij")
         near = np.hypot(di, dj) * cell <= config.FINGER_RADIUS_MM
         self._di, self._dj = di[near], dj[near]
+
+    @property
+    def ideal(self):
+        """The ideal vertical-strip route over this grid's breasts (worked out once)."""
+        if not hasattr(self, "_ideal"):
+            self._ideal = ideal_route(self, self.geometry)
+        return self._ideal
+
+    @property
+    def ideal_mm(self) -> float:
+        return self.ideal.length_mm
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -145,9 +157,19 @@ def metric_catalogue(geometry: Geometry) -> list[MetricInfo]:
         MetricInfo("press_hop_mm", "Distance between presses (median)", "mm", 0, "Technique"),
         MetricInfo("quadrant_depth_pct", "Quadrants given a firm press", "%", 0, "Technique"),
         MetricInfo("right_finger_pct", "Contact by the right finger", "%", 0, "Technique"),
+        MetricInfo("force_cv_pct", "Force variation (lower = steadier)", "%", 0, "Technique"),
+        MetricInfo("speed_cv_pct", "Speed variation (lower = steadier)", "%", 0, "Technique"),
     ]
     m += [MetricInfo(f"side_{k}_pct", f"Share of time on the {br.label.lower()}", "%", 0, "Technique")
           for k, br in geometry.breasts.items()]
+    m += [
+        MetricInfo("path_efficiency_pct", "Path efficiency (ideal travel / actual)", "%", 0, "Search path"),
+        MetricInfo("strip_order_pct", "Areas worked in lane order", "%", 0, "Search path"),
+        MetricInfo("vertical_share_pct", "Movement that is up and down", "%", 0, "Search path"),
+        MetricInfo("radial_share_pct", "Movement to or from the nipple", "%", 0, "Search path"),
+        MetricInfo("frechet_mm", "Distance from the ideal route: Fréchet", "mm", 0, "Search path"),
+        MetricInfo("dtw_mm", "Distance from the ideal route: DTW (average)", "mm", 1, "Search path"),
+    ]
     m.append(MetricInfo("n_glitches", "Tracker glitches removed", "", 0, "Data quality"))
     return m
 
@@ -205,7 +227,9 @@ def compute_metrics(proc: Processed, geometry: Geometry, grid: CoverageGrid | No
         m[f"lump{n}_first_s"] = float(t[near][0] - first_touch_t) if near.any() else np.nan
         m[f"lump{n}_peak_force"] = float(on_force.max()) if near.any() else np.nan
 
-    m.update(technique_metrics(proc, geometry, grid, grid.first_touch(s), m["coverage_total_pct"], m["exam_time_s"]))
+    first = grid.first_touch(s)
+    m.update(technique_metrics(proc, geometry, grid, first, m["coverage_total_pct"], m["exam_time_s"]))
+    m.update(path_metrics(proc, geometry, grid, first, m["coverage_total_pct"], m["path_m"] * 1000, grid.ideal_mm))
     return m
 
 

@@ -121,6 +121,50 @@ CHECK_SIDE_PCT = 50.0            # each breast needs at least this much coverage
 CHECK_QUADRANT_DEPTH_PCT = 75.0  # share of quadrants that need a medium or deep press
 CHECK_HOP_MM = 25.0              # median distance between presses for an ordered search
 STYLE_GROUPS = 3                 # technique styles found by clustering
+STEADY_MIN_ROWS = 30             # contact rows needed to judge steadiness
+STEADY_WINDOW_ROWS = 12          # speed is averaged over about 1 second first
+
+# search paths (GUESSES)
+LANE_MM = 10.0                   # spacing of the ideal vertical strips (a fingertip covers about 12 mm)
+COMPARE_POINTS = 80              # paths are resampled to this many points before Fréchet and DTW
+PATTERN_CLEAR_PCT = 60.0         # a movement direction needs this share to name the pattern
+HOP_MIN_MM = 2.0                 # press-to-press moves shorter than this have no clear direction
+HOP_MAX_MM = 40.0                # longer moves are jumps to a new area, not part of the pattern
+HOP_MIN_COUNT = 8                # fewer moves than this: too few to name a pattern
+MIN_TRAVEL_MM = 300.0            # less finger travel than this: too little to judge efficiency
+ROUTE_ZONES = 3                  # each breast is split into 3 x 3 zones for the learnt route
+ZONE_MIN_S = 1.0                 # time in a zone before it counts as visited
+ROUTE_TEACHERS = 3               # examiners the learnt route is taken from
+
+# trained route model (api/ml/route_model.py); the model file is rebuilt from the data, never committed
+ROUTE_MODEL_FILE = "route_model.pkl"
+ROUTE_REPORT_FILE = "route_model_report.json"
+ROUTE_STEP_MM = 10.0             # the finger's path is cut into moves of this length
+ROUTE_LIFT_S = 1.0               # a lift longer than this starts a new run
+ROUTE_TARGET_COVERAGE = 0.95     # planning stops once this share of the breast is pressed
+ROUTE_MAX_STEPS = 1500           # safety limit per breast
+ROUTE_MIN_GAIN = 0.15            # a move must reach at least this share of new tissue
+ROUTE_GAIN_WEIGHT = 1.5          # how much reaching new tissue counts against copying the examiners
+
+# stroke types (api/ml/strokes.py)
+STROKE_ROWS = 18                 # pieces of this many samples of continuous contact (about 1.5 s)
+STROKE_GRID = 8                  # grid + POD features: cells across
+STROKE_GRID_MM = 40.0            # and half the grid's width in mm
+STROKE_POD_KEEP = 0.8            # POD keeps the patterns that explain this share of the grid data
+STROKE_K_MIN, STROKE_K_MAX = 3, 6
+STROKE_MIN_STABILITY = 0.8       # a grouping must come out the same on random 80% subsets this often
+STROKE_REPEATS = 10
+STROKE_MIN_PIECES = 60
+STROKE_EXAMPLES = 6              # example pieces drawn for each stroke type
+
+# expert vs novice classifier (api/ml/skill.py)
+SKILL_C = 0.5                    # strength of the logistic regression (smaller = simpler)
+SKILL_MIN_PER_GROUP = 3          # labelled examinations needed in each group before it runs
+SKILL_SHUFFLES = 200             # permutation test repeats
+
+# checks against the transcripts (api/ml/transcript_check.py)
+CHECK_BEFORE_S = 12.0            # seconds before a lump report to look at
+CHECK_AFTER_S = 2.0              # and seconds after (speech timing is approximate)
 
 # playback and display
 DEFAULT_TRAIL_S = 10.0
@@ -198,6 +242,14 @@ ESTIMATES = [
      "value": f"going back over an area = after {REVISIT_AFTER_S:g} s; jumps over {MAX_STEP_MM:g} mm are tracker glitches",
      "basis": "Picked by looking at the recordings.",
      "usedFor": "Travel distance and time spent going back over areas.", "affects": ["path_", "revisit"]},
+    {"key": "search_path", "label": "Ideal route and search pattern",
+     "value": f"vertical strips {LANE_MM:g} mm apart; a pattern needs {PATTERN_CLEAR_PCT:g}% of the movement in one direction",
+     "basis": "Vertical strips are the taught pattern; the spacing comes from the fingertip size.",
+     "usedFor": "The ideal path, path efficiency, lane order, Fréchet/DTW distance and the pattern name.",
+     "affects": ["path_efficiency", "strip_order", "frechet", "dtw", "vertical_share", "radial_share"]},
+    {"key": "strokes", "label": "Stroke pieces", "value": f"{STROKE_ROWS} samples (about {STROKE_ROWS / SAMPLE_RATE_HZ:.1f} s) of continuous touching",
+     "basis": "Long enough to show a shape, short enough to give hundreds of pieces.",
+     "usedFor": "Stroke types, each examiner's stroke mix and the expert vs novice classifier.", "affects": []},
     {"key": "video_sync", "label": "Video timing", "value": "per video, in data/videos.csv",
      "basis": "Estimated by the lab by matching hand movement in the video with the sensor data (about ±1 s).",
      "usedFor": "Lining the video up with playback.", "affects": []},
