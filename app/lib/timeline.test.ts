@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { Exam, GridInfo, Settings } from "./api";
-import { countUpTo, coverageSoFar, forceLevel, valueAt } from "./timeline";
+import { countUpTo, coverageSoFar, firstPress, forceLevel, valueAt } from "./timeline";
 
 const settings = { contactForce: 0.25, lightMax: 0.7, mediumMax: 1.5 } as Settings;
 
 describe("timeline", () => {
+  it("finds the first press, ignoring a single noisy reading", () => {
+    const samples = { t: [0, 1, 2, 3, 4, 5, 6], f1: [0, 0.9, 0, 0, 0, 0, 0], f2: [0, 0, 0, 0.5, 0.6, 0.7, 0] } as unknown as Exam["samples"];
+    expect(firstPress(samples, 0.25)).toBe(3);
+    expect(firstPress({ ...samples, f2: [0, 0, 0, 0, 0, 0, 0] }, 0.25)).toBeNull();
+  });
+
   it("counts the samples up to a time", () => {
     const t = [0, 1, 2, 3];
     expect(countUpTo(t, -1)).toBe(0);

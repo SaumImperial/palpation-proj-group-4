@@ -367,3 +367,8 @@ details.methods .refs { color: var(--soft); }
 .distances thead th { position: sticky; top: 0; background: var(--card); font-weight: 600; color: var(--soft); }
 .distances tbody th { position: sticky; left: 0; background: var(--card); text-align: left; cursor: pointer; font-weight: 600; }
 .distances th.on, .distances tr.on th { color: var(--accent-dark); }
+
+/* video: lining up on the first press */
+.video-panel .offset { flex-wrap: wrap; }
+.video-panel .offset.align { background: var(--accent-soft); border-radius: 8px; padding: 6px 8px; }
+.video-panel button.small { padding: 2px 8px; font-size: 12px; }
