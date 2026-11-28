@@ -42,7 +42,7 @@ function PatternTile({ exam, dataset, view, go }: { exam: Exam; dataset: Dataset
   return (
     <div className="card pattern-tile">
       <div className="tile-head">
-        <button className="link" title="Open in Review" onClick={() => go("review", { id: exam.id })}><b>{exam.id}</b></button>
+        <button className="link" title="Open in the 2D view" onClick={() => go("review", { id: exam.id })}><b>{exam.id}</b></button>
         <span className="hint">
           {exam.level !== "unknown" ? `${exam.level} · ` : ""}{clockText(m.exam_time_s ?? exam.duration)} · {exam.pressList.length} presses
           · {Math.round(m.coverage_total_pct ?? 0)}% area

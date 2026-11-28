@@ -110,7 +110,7 @@ export default function CompareTab({ active, dataset, surface, trim, request, go
               <span><i className="dot" />left finger</span><span><i className="square" />right finger</span>
               <span className="sep">press colour = hardest pressure:</span>
               {(["light", "medium", "deep"] as const).map((l) => <span key={l}><i className="dot" style={{ background: s.levelColours[l] }} />{l}</span>)}
-              <span className="sep">dotted line = order of presses · ✕ = navel · click a name to open it in Review</span>
+              <span className="sep">dotted line = order of presses · ✕ = navel · click a name to open it in the 2D view</span>
             </div>
           </>
         )}

@@ -372,3 +372,7 @@ details.methods .refs { color: var(--soft); }
 .video-panel .offset { flex-wrap: wrap; }
 .video-panel .offset.align { background: var(--accent-soft); border-radius: 8px; padding: 6px 8px; }
 .video-panel button.small { padding: 2px 8px; font-size: 12px; }
+
+/* sub-tabs: the tabs of the open group (Visualization, Analysis) */
+.tabs.sub { padding: 0 14px; background: #f8f9fb; gap: 2px; }
+.tabs.sub button { padding: 7px 12px 6px; font-size: 13px; font-weight: 500; }

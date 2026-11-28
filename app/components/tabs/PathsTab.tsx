@@ -91,7 +91,7 @@ export default function PathsTab({ active, dataset, trim, request, go }: TabProp
         )}
         <span className="grow" />
         {patterns?.source === "motion" && <span className="badge warn" title={patterns.notes[0]}>From movement, not presses</span>}
-        <button onClick={() => go("review", { id: examId })}>Open in Review</button>
+        <button onClick={() => go("review", { id: examId })}>Open in the 2D view</button>
       </div>
 
       {patterns && !stats && <p className="hint">This recording has no contact to analyse.</p>}
