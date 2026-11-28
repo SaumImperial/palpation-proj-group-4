@@ -6,7 +6,7 @@ export interface Mark { id: string; x: number; y: number; r: number; tip: string
 export interface Bar { id: string; label: string; value: number | null; colour: string }
 export interface Dot { id: string; x: number; y: number; colour: string; label: string }
 
-const INK = "#1f2328", SOFT = "#6b7480", GRID = "#e8ebef", FONT = "11px system-ui, -apple-system, sans-serif";
+const INK = "#1f2328", SOFT = "#6b7480", GRID = "#e8ebef", FONT = "14px system-ui, -apple-system, sans-serif";
 
 function niceTicks(lo: number, hi: number, count = 5): number[] {
   if (!(hi > lo)) { hi = lo + 1; }
@@ -90,13 +90,26 @@ export function paintScatter(ctx: CanvasRenderingContext2D, w: number, h: number
   }
   ctx.fillText(xLabel, left + pw / 2, top + ph + 22);
   const marks: Mark[] = [];
+  // labels avoid every dot and the labels already placed
+  const placed = dots.map((d) => ({ x0: sx(d.x) - 8, y0: sy(d.y) - 8, x1: sx(d.x) + 8, y1: sy(d.y) + 8 }));
+  const clear = (b: { x0: number; y0: number; x1: number; y1: number }) =>
+    placed.every((p) => b.x1 < p.x0 || b.x0 > p.x1 || b.y1 < p.y0 || b.y0 > p.y1);
   for (const d of dots) {
     const px = sx(d.x), py = sy(d.y), on = highlight === d.id;
     ctx.beginPath(); ctx.arc(px, py, on ? 8 : 6, 0, 2 * Math.PI);
     ctx.fillStyle = d.colour; ctx.globalAlpha = highlight && !on ? 0.55 : 0.95; ctx.fill(); ctx.globalAlpha = 1;
     ctx.strokeStyle = on ? INK : "#fff"; ctx.lineWidth = on ? 2 : 1.5; ctx.stroke();
     ctx.fillStyle = on ? INK : SOFT; ctx.font = on ? "bold " + FONT : FONT;
-    ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(d.label, px + 9, py);
+    // the label goes to the right of the dot; when points coincide, the next label steps below, then above
+    const tw = ctx.measureText(d.label).width, lh = 16;
+    let lx = px + 9, ly = py;
+    if (lx + tw > w - 4) lx = px - 9 - tw;
+    for (const dy of [0, lh, -lh, 2 * lh, -2 * lh, 3 * lh]) {
+      const box = { x0: lx, y0: py + dy - lh / 2, x1: lx + tw, y1: py + dy + lh / 2 };
+      if (clear(box) || dy === 3 * lh) { ly = py + dy; placed.push(box); break; }
+    }
+    ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(d.label, lx, ly);
+    if (ly !== py) { ctx.strokeStyle = GRID; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(lx < px ? lx + tw + 2 : lx - 2, ly); ctx.stroke(); }
     ctx.font = FONT;
     marks.push({ id: d.id, x: px, y: py, r: 12, tip: `${d.label}: ${d.x.toFixed(digits[0])}, ${d.y.toFixed(digits[1])}` });
   }
@@ -202,8 +215,10 @@ function quantile(sorted: number[], q: number): number {
 /** Force during contact per examination as box plots (box = middle half, whiskers = 1.5 × box), pressure bands behind. */
 export function paintBoxes(ctx: CanvasRenderingContext2D, w: number, h: number, items: BoxItem[], bands: Band[],
                            unit: string, highlight: string | null): Mark[] {
-  const left = 52, right = 10, top = 10, bottom = 30;
-  const pw = w - left - right, ph = h - top - bottom;
+  const left = 52, right = 10, top = 10;
+  const pw = w - left - right, slot = pw / Math.max(items.length, 1);
+  const tilted = slot < 44, bottom = tilted ? 42 : 30;      // many examinations: the names lean, as in the bar chart
+  const ph = h - top - bottom;
   const all = items.flatMap((b) => b.values);
   const hi = Math.min(Math.max(...all, 1), 6) * 1.05;
   const ticks = niceTicks(0, hi);
@@ -216,12 +231,12 @@ export function paintBoxes(ctx: CanvasRenderingContext2D, w: number, h: number, 
   }
   ctx.globalAlpha = 1;
   axisFrame(ctx, left, top, pw, ph, ticks, sy, unit, 1);
-  const slot = pw / Math.max(items.length, 1), bw = Math.min(34, slot * 0.5);
+  const bw = Math.min(34, slot * 0.5);
   const marks: Mark[] = [];
   items.forEach((b, i) => {
     const cx = left + slot * (i + 0.5);
     ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.font = FONT;
-    ctx.fillText(b.id, cx, top + ph + 8);
+    ctx.save(); ctx.translate(cx, top + ph + 6); if (tilted) ctx.rotate(-Math.PI / 5); ctx.fillText(b.id, 0, 0); ctx.restore();
     if (!b.values.length) return;
     const s = [...b.values].sort((p, q) => p - q);
     const q1 = quantile(s, 0.25), q2 = quantile(s, 0.5), q3 = quantile(s, 0.75), iqr = q3 - q1;

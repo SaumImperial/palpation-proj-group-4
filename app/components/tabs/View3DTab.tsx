@@ -190,12 +190,12 @@ export default function View3DTab({ active, dataset, trim, request }: TabProps) 
               <p className="stage-note">The 3D breast model is not set up, so only the paths are shown. Run{" "}
                 <code>scripts/make_mesh.py</code> (see data/README.md).</p>
             )}
-            <div className="stage-key">
-              {hands.map((h) => <span key={h}><i className={h === 2 ? "square" : "dot"} style={{ background: s.handColours[String(h)] }} />{s.handNames[String(h)]}</span>)}
-              <span><i className="square" style={{ background: "#9fd3b0" }} />palpated</span>
-              {showUnder && exam?.samples.u && <span><i className="dot" style={{ background: UNDER_COLOUR }} />under the breast (estimate)</span>}
-              {(["light", "medium", "deep"] as const).map((l) => <span key={l}><i className="square" style={{ background: s.levelColours[l] }} />{l}</span>)}
-            </div>
+          </div>
+          <div className="stage-key">
+            {hands.map((h) => <span key={h}><i className={h === 2 ? "square" : "dot"} style={{ background: s.handColours[String(h)] }} />{s.handNames[String(h)]}</span>)}
+            <span><i className="square" style={{ background: "#9fd3b0" }} />palpated</span>
+            {showUnder && exam?.samples.u && <span><i className="dot" style={{ background: UNDER_COLOUR }} />under the breast (estimate)</span>}
+            {(["light", "medium", "deep"] as const).map((l) => <span key={l}><i className="square" style={{ background: s.levelColours[l] }} />{l}</span>)}
           </div>
           <PressurePlot exam={exam} settings={s} time={time} onSeek={(t) => clock.seek(t)} />
         </div>

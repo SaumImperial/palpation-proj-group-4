@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Mark, markAt } from "../../lib/draw/charts";
 
 export type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number) => Mark[];
-const FONT = "11px system-ui, -apple-system, sans-serif";
+const FONT = "14px system-ui, -apple-system, sans-serif";
 
 /** A canvas chart that redraws when `paint` changes or it is resized, with a hover label and click-to-pick. */
 export default function ChartCanvas({ paint, onPick, className = "chart" }: {
