@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from . import config, model_fit, processing
-from .analysis import metrics, styles
+from .analysis import metrics, patterns, styles
 from .data import io
 from .errors import DataError
 
@@ -40,6 +40,7 @@ class Store:
         self._tables: dict[bool, pd.DataFrame] = {}
         self._pads: dict[tuple[str, bool], processing.PadProcessed] = {}
         self._offsets: dict[str, dict] = {}
+        self._patterns: dict[tuple[str, bool], dict] = {}
 
     def open(self, path: Path | str, version: str | None = None) -> None:
         """Load one version of the study folder, or a single CSV."""
@@ -61,6 +62,7 @@ class Store:
         self._tables.clear()
         self._offsets.clear()
         self._pads.clear()
+        self._patterns.clear()
 
     def require(self):
         if self.dataset is None:
@@ -86,6 +88,13 @@ class Store:
         if exam_id not in self._offsets:
             self._offsets[exam_id] = model_fit.fit_offset(self.data(exam_id, False).proc.samples)
         return self._offsets[exam_id]
+
+    def patterns(self, exam_id: str, trim: bool = False) -> dict:
+        """Search-pattern analysis (analysis/patterns.py), worked out once per examination."""
+        key = (exam_id, trim)
+        if key not in self._patterns:
+            self._patterns[key] = patterns.analyse(self.data(exam_id, trim).proc, self.require().geometry)
+        return self._patterns[key]
 
     def pad(self, exam_id: str, trim: bool = False) -> processing.PadProcessed:
         """Processed pressure-pad frames. Only a few are kept because they are large."""

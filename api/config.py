@@ -122,6 +122,15 @@ CHECK_QUADRANT_DEPTH_PCT = 75.0  # share of quadrants that need a medium or deep
 CHECK_HOP_MM = 25.0              # median distance between presses for an ordered search
 STYLE_GROUPS = 3                 # technique styles found by clustering
 
+# search patterns (analysis/patterns.py, from Carla's prototype; GUESSES, see docs/analysis.md)
+PATTERN_CENTRE_MM = 20.0         # within this of a breast's middle counts as its centre (nipple) region
+PATTERN_PAUSE_S = 3.0            # a lift of the hand longer than this starts a new episode
+PATTERN_MIN_EPISODE_S = 2.0      # shorter episodes join their neighbour
+PATTERN_MIN_CONTACT_ROWS = 60    # fewer touching rows (5 s): the force sensor is not trusted, movement is used
+PATTERN_STEP_MM = 4.0            # the path is resampled this often before the direction statistics
+PATTERN_SMOOTH_S = 2.0           # smoothing that removes the small circles at each spot
+PATTERN_MIN_SCORE = {"strip": 0.30, "circular": 0.20, "radial": 0.20}   # below these the label is "mixed"
+
 # playback and display
 DEFAULT_TRAIL_S = 10.0
 PLAYBACK_FPS = 30
@@ -198,6 +207,12 @@ ESTIMATES = [
      "value": f"going back over an area = after {REVISIT_AFTER_S:g} s; jumps over {MAX_STEP_MM:g} mm are tracker glitches",
      "basis": "Picked by looking at the recordings.",
      "usedFor": "Travel distance and time spent going back over areas.", "affects": ["path_", "revisit"]},
+    {"key": "patterns", "label": "Search pattern labels",
+     "value": (f"strip ≥ {PATTERN_MIN_SCORE['strip']:g}, circular ≥ {PATTERN_MIN_SCORE['circular']:g}, "
+               f"radial ≥ {PATTERN_MIN_SCORE['radial']:g} (else mixed); centre region {PATTERN_CENTRE_MM:g} mm; "
+               f"new episode after a {PATTERN_PAUSE_S:g} s lift"),
+     "basis": "Carla's provisional thresholds, picked by looking at the recordings; not validated against expert labels.",
+     "usedFor": "The strip / circular / radial label, the regions and the episodes in the Paths tab.", "affects": []},
     {"key": "video_sync", "label": "Video timing", "value": "per video, in data/videos.csv",
      "basis": "Estimated by the lab by matching hand movement in the video with the sensor data (about ±1 s).",
      "usedFor": "Lining the video up with playback.", "affects": []},

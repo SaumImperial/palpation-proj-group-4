@@ -53,6 +53,8 @@ features from both are moved into it.
 | `GET /exams/{id}/video/info`, `GET /exams/{id}/video` | the session video, if listed in `data/videos.csv` |
 | `GET /exams/{id}/report.pdf`, `GET /reports.zip` | PDF reports |
 | `GET /table`, `GET /reference`, `GET /analysis/styles` | every examination's measures, senior average, technique styles |
+| `GET /exams/{id}/patterns` | search pattern: regions and their sequence, direction of travel, episodes and thirds, strip / circular / radial label |
+| `GET /exams/{id}/path-images?size=` | the contact path in three views at one fixed scale (base64 PNGs) |
 | `GET /notes/{id}`, `PUT /notes/{id}` | trainer notes |
 | `GET /model/mesh` | the 3D breast model in the tracker frame |
 | `GET /exams/{id}/model-offset` | how far the 3D model sat from its usual place in that recording |
