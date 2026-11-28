@@ -41,7 +41,7 @@ export class PressurePainter {
     const px = (t: number) => PLOT_PAD.left + (t / this.span()) * pw;
     const py = (f: number) => PLOT_PAD.top + (1 - Math.min(Math.max(f, 0), s.forceAxisMax) / s.forceAxisMax) * ph;
 
-    ctx.font = "11px system-ui, sans-serif";
+    ctx.font = "14px system-ui, sans-serif";
     const bands: [string, number, number][] = [["light", s.contactForce, s.lightMax],
       ["medium", s.lightMax, s.mediumMax], ["deep", s.mediumMax, s.forceAxisMax]];
     for (const [name, lo, hi] of bands) {

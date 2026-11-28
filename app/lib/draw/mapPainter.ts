@@ -85,7 +85,7 @@ export class MapPainter {
       ctx.drawImage(this.heat, sx(r.z0), sy(r.x0), r.width * scale, r.height * scale);
     }
 
-    ctx.font = "12px system-ui, sans-serif";
+    ctx.font = "14px system-ui, sans-serif";
     ctx.textAlign = "center";
     for (const b of d.breasts) {
       ctx.strokeStyle = "#444"; ctx.lineWidth = 1.5; ctx.setLineDash([]);
@@ -128,15 +128,15 @@ export class MapPainter {
       line(o.path);
       ctx.setLineDash([]);
       if (o.numbered) {
-        ctx.font = "bold 10px system-ui, sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+        ctx.font = "bold 14px system-ui, sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "center";
         let n = 0;
         for (let i = 0; i < o.path.x.length; i++) {
           if (Number.isNaN(o.path.x[i])) continue;
           const px = sx(o.path.z[i]), py = sy(o.path.x[i]);
-          ctx.fillStyle = o.colour; ctx.beginPath(); ctx.arc(px, py, 8, 0, 2 * Math.PI); ctx.fill();
+          ctx.fillStyle = o.colour; ctx.beginPath(); ctx.arc(px, py, 11, 0, 2 * Math.PI); ctx.fill();
           ctx.fillStyle = "#fff"; ctx.fillText(String(++n), px, py + 0.5);
         }
-        ctx.font = "12px system-ui, sans-serif"; ctx.textBaseline = "alphabetic";
+        ctx.font = "14px system-ui, sans-serif"; ctx.textBaseline = "alphabetic";
       }
     }
     ctx.lineWidth = 2.5;
@@ -153,8 +153,8 @@ export class MapPainter {
       ctx.lineTo(b.x - 11 * Math.cos(angle - 0.45), b.y - 11 * Math.sin(angle - 0.45));
       ctx.lineTo(b.x - 11 * Math.cos(angle + 0.45), b.y - 11 * Math.sin(angle + 0.45)); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.arc(b.x, b.y, 9, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.stroke();
-      ctx.font = "bold 11px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.fillText("next", b.x + 12, b.y - 8);
-      ctx.font = "12px system-ui, sans-serif";
+      ctx.font = "bold 14px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.fillText("next", b.x + 12, b.y - 8);
+      ctx.font = "14px system-ui, sans-serif";
     }
     // finger dots: fill shows the pressure level, ring shows which hand, size grows with force
     for (const f of this.fingers) {

@@ -4,7 +4,7 @@
 import type { Breast, PatternPart, Visit } from "../api";
 import { GROUP_COLOURS, Mark } from "./charts";
 
-const INK = "#1f2328", SOFT = "#6b7480", GRID = "#e8ebef", FONT = "11px system-ui, -apple-system, sans-serif";
+const INK = "#1f2328", SOFT = "#6b7480", GRID = "#e8ebef", FONT = "14px system-ui, -apple-system, sans-serif";
 
 /** One colour per kind of region; the breast is told apart by the label. "Under" is magenta so it is
  *  never mistaken for the greens that mean palpated, light pressure or the third group / motif. */
