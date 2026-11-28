@@ -8,7 +8,8 @@ import { HANDS, valueAt } from "../../lib/timeline";
 /**
  * What the pressure pad under the model feels right now, following playback: the same picture as the
  * 2D view's "Pressure pad" layer, drawn on its own so it can sit beside the 3D model. Head at the top,
- * the breast circles dashed, the fingertips drawn over it (bigger when touching).
+ * the breast circles dashed, the fingertips drawn over it (bigger when touching). Not shown at all when the
+ * examination has no pad data in the chosen version.
  */
 export default function PadPanel({ exam, dataset, time, active }: {
   exam: Exam | null; dataset: Dataset; time: number; active: boolean;
@@ -54,7 +55,7 @@ export default function PadPanel({ exam, dataset, time, active }: {
     return () => observer.disconnect();
   }, [hasPad]);
 
-  if (!exam) return null;
+  if (!exam || !hasPad) return null;
   const [low, high] = dataset.settings.padColours;
   let pressing = 0;
   if (frames) {
@@ -64,24 +65,18 @@ export default function PadPanel({ exam, dataset, time, active }: {
   return (
     <div className="pad-panel">
       <h4>Pressure pad<span className="grow" />
-        {hasPad && frames && <span className="hint" title="Pad cells that feel a rise in the frame on screen">{pressing} cells</span>}
+        {frames && <span className="hint" title="Pad cells that feel a rise in the frame on screen">{pressing} cells</span>}
       </h4>
-      {hasPad ? (
-        <>
-          <div className="pad-box" style={{ aspectRatio: `${dataset.pad.cols} / ${dataset.pad.rows}` }}
-            title="What the pressure pad under the model feels right now. Head at the top; dashed circles are the breasts; dots are the fingertips.">
-            <canvas ref={canvas} />
-            {loading && <span className="pad-note">Loading the pad frames…</span>}
-          </div>
-          <div className="pad-key hint">
-            <span>small rise</span>
-            <i style={{ background: `linear-gradient(to right, ${low}, ${high})` }} />
-            <span>large rise</span>
-          </div>
-        </>
-      ) : (
-        <p className="hint">This examination has no pressure-pad data in this version.</p>
-      )}
+      <div className="pad-box" style={{ aspectRatio: `${dataset.pad.cols} / ${dataset.pad.rows}` }}
+        title="What the pressure pad under the model feels right now. Head at the top; dashed circles are the breasts; dots are the fingertips.">
+        <canvas ref={canvas} />
+        {loading && <span className="pad-note">Loading the pad frames…</span>}
+      </div>
+      <div className="pad-key hint">
+        <span>small rise</span>
+        <i style={{ background: `linear-gradient(to right, ${low}, ${high})` }} />
+        <span>large rise</span>
+      </div>
     </div>
   );
 }
