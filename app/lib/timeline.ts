@@ -24,6 +24,25 @@ export function valueAt(times: number[], values: number[], t: number): number {
   return values[i - 1] + f * (values[i] - values[i - 1]);
 }
 
+/** Time of the first press: the first sample where either finger is above the contact force for
+ *  `hold` samples in a row (so a single noisy reading does not count). null if it never presses. */
+export function firstPress(samples: Exam["samples"], contactForce: number, hold = 3): number | null {
+  let best: number | null = null;
+  for (const h of HANDS) {
+    const f = samples[`f${h}`];
+    let run = 0;
+    for (let i = 0; i < f.length; i += 1) {
+      run = f[i] > contactForce ? run + 1 : 0;
+      if (run === hold) {
+        const t = samples.t[i - hold + 1];
+        if (best === null || t < best) best = t;
+        break;
+      }
+    }
+  }
+  return best;
+}
+
 export function forceLevel(force: number, s: Settings): "none" | "light" | "medium" | "deep" {
   if (force <= s.contactForce) return "none";
   if (force < s.lightMax) return "light";
