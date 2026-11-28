@@ -106,7 +106,9 @@ def leading_track(samples: pd.DataFrame, active: np.ndarray):
 
 def regions_of(x: np.ndarray, z: np.ndarray, geometry: Geometry, under: np.ndarray | None = None):
     """Region label ("negZ:upper_outer", ..., or "periphery") and nearer breast for each top-view point.
-    Quadrants are the app's own (Breast.quadrant_of); the centre is within PATTERN_CENTRE_MM."""
+    Quadrants are the app's own (Breast.quadrant_of); the centre is within PATTERN_CENTRE_MM. The nearer
+    breast is given for periphery points too, so the episodes and the per-breast parts follow the hand
+    across the gap between the breasts (a lift is told apart by time, not by position)."""
     n = len(x)
     keys = list(geometry.breasts)
     if not keys or n == 0:
@@ -126,7 +128,6 @@ def regions_of(x: np.ndarray, z: np.ndarray, geometry: Geometry, under: np.ndarr
     labels = np.array([f"{b}:{k}" for b, k in zip(breast, kind)], object)
     off = (d > radius) & (kind != "under")
     labels[off] = PERIPHERY
-    breast[off] = ""
     return labels, breast
 
 
@@ -323,7 +324,8 @@ def pattern_label(h: dict) -> dict:
 
 def episodes(t: np.ndarray, breast: np.ndarray) -> list[np.ndarray]:
     """Positions (into the active track) of each episode: split at lifts longer than PATTERN_PAUSE_S and at
-    a change of breast that lasts; parts shorter than PATTERN_MIN_EPISODE_S join their neighbour."""
+    a change of the nearer breast that lasts (over 80% of the next 2 s); parts shorter than
+    PATTERN_MIN_EPISODE_S join their neighbour."""
     n = len(t)
     if n == 0:
         return []
