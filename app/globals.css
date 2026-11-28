@@ -269,6 +269,8 @@ table.metrics.wide td { padding: 5px 8px; }
 .viewer-label { font-size: 11px; color: #5f6b7a; background: rgba(255,255,255,0.8); padding: 0 5px; border-radius: 4px; white-space: nowrap; }
 .now.live .hero { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
 .level-chip { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 10px; font-style: normal; font-size: 12px; font-weight: 600; text-transform: capitalize; }
+.level-chip.under { margin-left: 6px; text-transform: none; }
+.under-now { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; color: var(--soft); }
 .ring { position: relative; display: grid; justify-items: center; }
 .ring svg { transform: rotate(-90deg); }
 .ring .track { fill: none; stroke: #e9edf2; stroke-width: 9; }

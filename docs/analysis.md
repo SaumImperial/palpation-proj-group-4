@@ -97,8 +97,12 @@ fitted position (`model_fit.py`), the fingertip is
 Height alone is not enough, because pressing on top flattens the silicone by several centimetres;
 the "towards the feet" test keeps deep presses on the upper slope out. On the recordings we checked,
 from none up to about a tenth of the contact time qualifies. The estimate gives the measures *time
-under the right / left breast*, the *under* area of the search pattern, and green dots in the 3D
-view ("Under the breast (estimate)"). Without the 3D model (`scripts/make_mesh.py`) it is left out.
+under the right / left breast*, the *under* area of the search pattern, and magenta dots in the 3D
+view ("Under the breast (estimate)"); in the 3D view the fingertip turns magenta while it is there, with
+an "Under the breast" badge and the time spent there so far among the live metrics, and the 2D view's
+"Right now" says so beside the finger. Magenta is used for nothing else in the app, so it is not taken
+for the greens of palpated tissue, light pressure or a group. Without the 3D model
+(`scripts/make_mesh.py`) it is left out.
 Check it against the aligned videos; the thresholds are provisional. Carla also tried the finger's
 orientation as a palm-up cue and dropped it: the sensor sits differently on the nail in each session.
 
