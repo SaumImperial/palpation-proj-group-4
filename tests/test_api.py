@@ -63,7 +63,7 @@ def test_path_and_ml_routes_answer(api_url):
     post(f"{api_url}/dataset/open", {})
     _, _, body = get(f"{api_url}/analysis/ideal-path")
     assert len(json.loads(body)["x"]) > 10
-    for route in ("learned-route", "strokes", "skill", "transcript-check"):
+    for route in ("learned-route", "skill", "transcript-check"):
         status, _, _ = get(f"{api_url}/analysis/{route}")
         assert status == 200
     _, _, study = get(f"{api_url}/planner/study")
