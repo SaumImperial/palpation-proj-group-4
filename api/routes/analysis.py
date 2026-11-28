@@ -1,11 +1,12 @@
-"""Every examination together: the measures table, group averages, the senior reference and technique styles."""
+"""Every examination together (the measures table, group averages, the senior reference, technique styles),
+and the search pattern of one examination."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 
 from .. import payloads
-from ..analysis import metrics, styles
+from ..analysis import metrics, patterns, styles
 from .common import store_of
 
 router = APIRouter()
@@ -41,3 +42,19 @@ def get_reference(request: Request, trim: bool = False):
 def get_styles(request: Request, trim: bool = False):
     """Technique styles found by clustering, and a 2D map of every examination."""
     return payloads.clean(styles.styles(store_of(request).table(trim)))
+
+
+@router.get("/exams/{exam_id}/patterns")
+def get_patterns(request: Request, exam_id: str, trim: bool = False):
+    """Search pattern: regions and their sequence, direction of travel, episodes and thirds (analysis/patterns.py)."""
+    return payloads.clean(store_of(request).patterns(exam_id, trim))
+
+
+@router.get("/exams/{exam_id}/path-images")
+def get_path_images(request: Request, exam_id: str, trim: bool = False,
+                    size: int = Query(patterns.IMAGE_SIZE, ge=16, le=256)):
+    """The contact path drawn in three views at one fixed scale, as base64 PNGs (brightness = time spent)."""
+    store = store_of(request)
+    images, source = patterns.trajectory_images(store.data(exam_id, trim).proc, store.require().geometry, size)
+    return {"source": source, "size": size, "views": {k: patterns.png_b64(v) for k, v in images.items()},
+            "bounds": {k: [list(a) for a in v] for k, v in patterns.VIEW_BOUNDS.items()}}

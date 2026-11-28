@@ -27,9 +27,9 @@ earlier one's raw material (for example, module C never reads CSV files).
 | | |
 |---|---|
 | **Takes in** | module B's `Processed` and the `Geometry` |
-| **Gives out** | a dict of measures per examination (`metrics.compute_metrics`; names, units and groups in `metric_catalogue`), the coverage grid and maps, feedback tips, the 6-point checklist (`technique.checklist`), the table of every examination (`feature_table`), group averages, ranks and technique styles (`styles.styles`, PCA + k-means) |
+| **Gives out** | a dict of measures per examination (`metrics.compute_metrics`; names, units and groups in `metric_catalogue`), the coverage grid and maps, feedback tips, the 6-point checklist (`technique.checklist`), the table of every examination (`feature_table`), group averages, ranks and technique styles (`styles.styles`, PCA + k-means), and the search pattern of one examination (`patterns.analyse`: regions, sequence by area, direction of travel, episodes, strip / circular / radial label; `patterns.trajectory_images`) |
 | **Good to know** | every threshold is in `api/config.py`; the guessed ones are listed in `ESTIMATES` |
-| **Tests** | `tests/test_analysis.py` (measures in range, checklist) |
+| **Tests** | `tests/test_analysis.py` (measures in range, checklist), `tests/test_patterns.py` (strip and circular paths, transitions) |
 
 ## Serving it: `api/store.py`, `api/payloads.py`, `api/routes/`
 
