@@ -1,6 +1,6 @@
 # References used by the analysis
 
-Methods applied in module C (`api/analysis/patterns.py`, `api/analysis/under.py`, `api/ml.py`;
+Methods applied in module C (`api/analysis/patterns.py`, `api/analysis/under.py`, `api/ml/similarity.py`;
 see [analysis.md](analysis.md)) and where each one is used. Compiled by Carla; DOIs were checked on
 26 November 2026, and the two marked † were taken from secondary listings.
 

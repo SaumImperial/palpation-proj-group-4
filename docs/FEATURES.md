@@ -28,12 +28,13 @@ features from both are moved into it.
 
 | Tab | Source | Contents |
 |---|---|---|
-| Visualization → 2D view (was Review) | desktop + Carla | Top-down 2D maps with heat overlay, lumps, missed areas, coverage building up during playback, pressure-pad toggle, pressure plot (force of both fingers over the whole examination, click to seek: this is the same as Carla's force timeline, so it is not shown twice), playback with trail length, "right now" readout, jump to teaching moments, a senior's reference path, trainer notes, synced video |
+| Visualization → 2D view (was Review) | desktop + Carla | Top-down 2D maps with heat overlay, lumps, missed areas, coverage building up during playback, pressure-pad toggle, pressure plot (force of both fingers over the whole examination, click to seek: this is the same as Carla's force timeline, so it is not shown twice), playback with trail length, "right now" readout, jump to teaching moments, a reference path (the ideal vertical strips, the route learnt from the best examiners, or any examination's path), a next-area hint, trainer notes, synced video |
 | Visualization → 3D view | Carla | The react-three-fiber viewer: camera presets, zoom, layer toggles (paths, search pattern, tissue dents, palpated tint, contact points, under the breast), solid/glass/off model, finger filter, force timeline, live metrics (pressure now, surface palpated, presses so far, time at each pressure), synced video. The model is shifted per recording to fit its firm presses |
 | Analysis → Paths | Carla | The search pattern of one examination: a timeline of episodes, thirds, areas visited and motion motifs (click a part to inspect it); the strip / circular / radial label with its scores; direction of travel as a rose; the sequence by area and time per area; moves between areas (transition table and entropies); the path as three pictures; the most similar examinations by four measures and this examination's motif mix; methods and references |
 | Visualization → Compare | desktop + Carla | Five views. Side by side: 2 to 4 recordings with linked playback, aligned by time or %, measures table, B − A difference. Search patterns: every examination's presses in order from above, one scale. Pressure: force while touching (box plots) and time at each pressure. By group: measures by experience level or mode. Similarity: a map and groups of the examinations by motif mix, overall shape, path or region sequence, the distance table, and the motion motifs with each examination's mix |
-| Analysis → Report | desktop | 6-point checklist, every measure against the group median and rank, coverage maps, coverage over time, feedback, what the examiner said, PDF report and all reports as a zip |
-| Analysis → Overview | desktop | One measure across all examinations, scatter of two measures, technique styles (clustering), ranking, CSV export |
+| Analysis → Report | desktop | 6-point checklist, every measure against the group median and rank, coverage maps, coverage over time, search path (the pattern label as in Paths, efficiency, lane order, distance from the ideal, with the ideal or learnt route on the map), motion motif mix, feedback, what the examiner said, PDF report and all reports as a zip |
+| Analysis → Overview | desktop | One measure across all examinations, scatter of two measures, technique styles (clustering), ranking, CSV export, the expert vs novice classifier (Saad; uses the measures and the motif mix) and checks against the transcripts |
+| Analysis → Route planner | Saad | A route for a new patient from the trained route model, the ideal strips or the learnt route, or drawn by hand with the mouse and scored straight away (coverage with missed areas in red, efficiency, pattern, lane order, distance from the ideal and from the model's route): breast size and position (presets or geometry.json), which breast first, playback, CSV export, how well the model does on examiners it never saw, retrain |
 | All examinations | desktop + Carla | Sortable table of every measure, group averages, select to compare or open in the 2D view, CSV export |
 
 ## Backend endpoints (all under `/api/py`)
@@ -57,6 +58,9 @@ features from both are moved into it.
 | `GET /analysis/similarity` | motion motifs over every examination, and four ways of saying how alike two examinations are (motif mix, overall shape, path, region sequence) |
 | `GET /exams/{id}/patterns` | search pattern (with an 'under the breast' area when the 3D model is set up): regions and their sequence, direction of travel, episodes and thirds, strip / circular / radial label |
 | `GET /exams/{id}/path-images?size=` | the contact path in three views at one fixed scale (base64 PNGs) |
+| `GET /analysis/ideal-path`, `GET /analysis/learned-route` | the ideal vertical-strip route; the zone route learnt from the best examiners |
+| `GET /analysis/skill`, `GET /analysis/transcript-check` | expert vs novice classifier; checks against the transcripts |
+| `GET /planner/model`, `POST /planner/train`, `GET /planner/study`, `POST /planner/plan`, `POST /planner/score` | route model report, retrain it (saved in `data/model/`), the study geometry, plan a route, score a hand-drawn route |
 | `GET /notes/{id}`, `PUT /notes/{id}` | trainer notes |
 | `GET /model/mesh` | the 3D breast model in the tracker frame |
 | `GET /exams/{id}/model-offset` | how far the 3D model sat from its usual place in that recording |
@@ -70,10 +74,12 @@ features from both are moved into it.
 5. ✅ 3D view (Carla's viewer, converted to TSX); synced videos in Review and the 3D view; Compare: search patterns, pressure, by group
 6. ✅ Estimated values listed in the toolbar; TODO files for the lab's missing information
 7. ⬜ Feedback round
-8. ✅ Tests: 17 pytest (data loading, processing and measures, API, sign-in) and 11 Vitest (frontend helpers); CI on every pull request to main
+8. ✅ Tests: 40 pytest (data loading, processing and measures, search path, ML, API, sign-in) and 11 Vitest (frontend helpers); CI on every pull request to main
 9. ⬜ Dark mode
 
 ## Still open (not features)
 
 - Information from the lab: experience levels, lump/breast/pad positions, mode per recording, videos for ID002 and ID014–ID019, and the estimated values
+- Expert vs novice classifier: built (`api/ml/skill.py`), waiting for the experience levels
+- Probable lump locations: waiting for the lump positions from the lab
 - Hosting: local only, Imperial systems, or a public demo without participant data
