@@ -66,13 +66,14 @@ export default function ExamsTab({ active, dataset, trim, go }: TabProps) {
             <option value="all">Everything</option>
           </select>
         </label>
-        <button className="primary" disabled={picked.length < 2 || picked.length > 4} onClick={() => go("compare", { ids: picked })}>
+        <button className="primary" disabled={picked.length < 2} onClick={() => go("compare", { ids: picked })}
+          title="Up to four open side by side; more open as search patterns">
           Compare selected
         </button>
         <button disabled={picked.length !== 1} onClick={() => go("review", { id: picked[0] })}>Open in review</button>
         <button onClick={() => data?.rows.length && downloadCsv("all_examinations.csv", Object.keys(data.rows[0]),
           data.rows.map((r) => Object.keys(data.rows[0]).map((k) => r[k])))}>Save table as CSV</button>
-        <span className="hint">Click a column heading to sort. Tick 2 to 4 rows to compare them. Double-click a row to review it.</span>
+        <span className="hint">Click a column heading to sort. Tick two or more rows to compare them (more than four are compared as search patterns). Double-click a row to review it.</span>
       </div>
       <div className="scroll">
         <table className="metrics wide">

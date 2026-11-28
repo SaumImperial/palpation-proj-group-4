@@ -39,14 +39,14 @@ function PatternTile({ exam, dataset, view, go }: { exam: Exam; dataset: Dataset
     breasts: dataset.breasts, navel: NAVEL, view,
   }), [exam, dataset, view, s]);
   const m = exam.metrics;
+  const minutes = (m.exam_time_s ?? exam.duration) / 60;
+  const caption = `${exam.level !== "unknown" ? `${exam.level} · ` : ""}${clockText(m.exam_time_s ?? exam.duration)} · ${exam.pressList.length} presses`
+    + `${minutes > 0 ? ` (${(exam.pressList.length / minutes).toFixed(1)}/min)` : ""} · ${Math.round(m.coverage_total_pct ?? 0)}% area`;
   return (
     <div className="card pattern-tile">
       <div className="tile-head">
         <button className="link" title="Open in the 2D view" onClick={() => go("review", { id: exam.id })}><b>{exam.id}</b></button>
-        <span className="hint">
-          {exam.level !== "unknown" ? `${exam.level} · ` : ""}{clockText(m.exam_time_s ?? exam.duration)} · {exam.pressList.length} presses
-          · {Math.round(m.coverage_total_pct ?? 0)}% area
-        </span>
+        <span className="hint" title={caption}>{caption}</span>
       </div>
       <ChartCanvas className="chart pattern" paint={paint} />
     </div>

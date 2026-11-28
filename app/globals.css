@@ -284,7 +284,10 @@ table.metrics.wide td { padding: 5px 8px; }
 
 /* ---------- Compare views ---------- */
 .view-switch button { padding: 5px 12px; font-size: 13px; }
-.pattern-grid { flex: 1; min-height: 0; display: grid; gap: 10px; grid-auto-rows: minmax(0, 1fr); }
+.pattern-grid { flex: 1; min-height: 0; display: grid; gap: 10px; grid-auto-rows: minmax(200px, 1fr); overflow: auto; padding-right: 2px; }
+.exam-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.exam-chips button.chip { padding: 2px 9px; font-size: 12.5px; color: var(--soft); }
+.exam-chips button.chip.on { color: #fff; }
 .pattern-tile { display: flex; flex-direction: column; padding: 8px 10px; min-height: 0; }
 .tile-head { display: flex; align-items: baseline; gap: 8px; }
 .tile-head button.link { width: auto; padding: 0; }
