@@ -6,11 +6,14 @@ import { GROUP_COLOURS, Mark } from "./charts";
 
 const INK = "#1f2328", SOFT = "#6b7480", GRID = "#e8ebef", FONT = "11px system-ui, -apple-system, sans-serif";
 
-/** One colour per kind of region; the breast is told apart by the label. */
+/** One colour per kind of region; the breast is told apart by the label. "Under" is magenta so it is
+ *  never mistaken for the greens that mean palpated, light pressure or the third group / motif. */
 export const REGION_COLOURS: Record<string, string> = {
   centre: "#7b1fa2", upper_outer: "#2f6fb5", upper_inner: "#7fb0e0",
-  lower_outer: "#e07b39", lower_inner: "#f2b483", under: "#2e9d6b", periphery: "#b8bfc8",
+  lower_outer: "#e07b39", lower_inner: "#f2b483", under: "#c71585", periphery: "#b8bfc8",
 };
+/** Under the lifted breast (estimate), everywhere in the app. */
+export const UNDER_COLOUR = REGION_COLOURS.under;
 const QUADRANT_WORDS: Record<string, string> = {
   centre: "centre", upper_outer: "upper outer", upper_inner: "upper inner",
   lower_outer: "lower outer", lower_inner: "lower inner", under: "under the breast",

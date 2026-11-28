@@ -108,10 +108,14 @@ function PaneMap({ dataset, surface, exam, time, trail, showMissed, coverageFoll
 
 /** Numbers for "right now", shown beside the pane. */
 export function paneReadout(exam: Exam, dataset: Dataset, time: number) {
-  const forces: Record<number, number> = {};
-  for (const h of HANDS) forces[h] = valueAt(exam.samples.t, exam.samples[`f${h}`], time);
+  const forces: Record<number, number> = {}, under: Record<number, boolean> = {};
+  const i = Math.max(0, countUpTo(exam.samples.t, time) - 1), u = exam.samples.u;
+  for (const h of HANDS) {
+    forces[h] = valueAt(exam.samples.t, exam.samples[`f${h}`], time);
+    under[h] = !!u && (u[i] & h) !== 0;        // beneath the lifted breast (estimate), with the 3D model
+  }
   const phase = exam.phases.find((p) => p.start <= time && time <= p.end)?.label ?? "";
-  return { forces, phase, coveragePct: coverageSoFar(exam, dataset.grid, time) };
+  return { forces, under, phase, coveragePct: coverageSoFar(exam, dataset.grid, time) };
 }
 
 /** A reference path (for example a senior's): only the parts where a finger is touching. */

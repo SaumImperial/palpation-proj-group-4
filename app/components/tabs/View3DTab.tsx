@@ -9,7 +9,8 @@ import ExamSelect, { keepOrFirst } from "../common/ExamSelect";
 import PlaybackBar from "../common/PlaybackBar";
 import PressurePlot from "../common/PressurePlot";
 import VideoPanel from "../common/VideoPanel";
-import Viewer3D, { FingerPath, ModelGeometry, Preset, Site, toWorld, UNDER_COLOUR } from "../three/Viewer3D";
+import { clockText } from "../../lib/format";
+import Viewer3D, { FingerPath, frameAt, ModelGeometry, Preset, Site, toWorld, UNDER_COLOUR } from "../three/Viewer3D";
 import type { TabProps } from "./types";
 
 const RING_R = 40, RING_C = 2 * Math.PI * RING_R;
@@ -129,6 +130,20 @@ export default function View3DTab({ active, dataset, trim, request }: TabProps) 
     return out;
   }, [exam, fingers, s]);  // eslint-disable-line react-hooks/exhaustive-deps
   const shareTotal = shares.light + shares.medium + shares.deep;
+  // under the lifted breast (estimate): is a shown finger there now, and for how long so far
+  const underSoFar = useMemo(() => {
+    const c = exam?.samples, u = c?.u;
+    if (!c || !u) return null;
+    const cumulative = new Float64Array(c.t.length);
+    let total = 0;
+    for (let i = 0; i < c.t.length; i += 1) {
+      if (hands.some((h) => (u[i] & h) !== 0)) total += c.dt[i];
+      cumulative[i] = total;
+    }
+    return { cumulative, total };
+  }, [exam, fingers]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const now = exam ? frameAt(exam.samples.t, time) : 0;
+  const underNow = !!exam?.samples.u && hands.some((h) => (exam.samples.u[now] & h) !== 0);
 
   const seg = <T extends string>(value: T, set: (v: T) => void, options: [T, string, boolean?][]) => (
     <div className="seg">
@@ -194,6 +209,12 @@ export default function View3DTab({ active, dataset, trim, request }: TabProps) 
                   color: level === "none" ? "#5f6b7a" : level === "light" ? "#183a1f" : "#fff" }}>
                   {level === "none" ? "No contact" : `${level} pressure`}
                 </em>
+                {underNow && (
+                  <em className="level-chip under" style={{ background: UNDER_COLOUR, color: "#fff" }}
+                    title="The estimate says this finger is beneath the lifted breast (api/analysis/under.py)">
+                    Under the breast
+                  </em>
+                )}
               </div>
               <div className="ring" title="Share of the breast surface of the 3D model within the tint radius of a press so far (display estimate; the Report uses the coverage grid)">
                 <svg viewBox="0 0 92 92" width="84" height="84" aria-hidden="true">
@@ -210,6 +231,12 @@ export default function View3DTab({ active, dataset, trim, request }: TabProps) 
                 {s.handNames[String(h)]} <b>{(forces[k] ?? 0).toFixed(2)} N</b></span>
             ))}</p>
             <p><b>Presses so far</b> {pressesSoFar} / {sites.length}</p>
+            {underSoFar && underSoFar.total > 0 && (
+              <p title="Estimate: the model does not bend, so check it against the video">
+                <i className="dot" style={{ background: UNDER_COLOUR }} /> <b>Under the breast so far</b>{" "}
+                {clockText(underSoFar.cumulative[now])} / {clockText(underSoFar.total)}
+              </p>
+            )}
             {shareTotal > 0 && (
               <>
                 <b>Time at each pressure</b>

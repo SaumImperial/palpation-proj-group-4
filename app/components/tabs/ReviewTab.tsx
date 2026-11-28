@@ -5,6 +5,7 @@ import { clockText } from "../../lib/format";
 import { guard } from "../../lib/log";
 import { Clock, useClock } from "../../lib/playback";
 import { state } from "../../lib/state";
+import { UNDER_COLOUR } from "../../lib/draw/paths";
 import { forceLevel, HANDS } from "../../lib/timeline";
 import Check from "../common/Check";
 import ExamPane, { ghostPath, paneReadout } from "../common/ExamPane";
@@ -125,6 +126,11 @@ export default function ReviewTab({ active, dataset, surface, trim, request }: T
                   <b>{s.handNames[String(h)]}</b><br />
                   <i className="dot big" style={{ background: s.levelColours[level] }} />
                   {level === "none" ? " not touching" : ` ${level} pressure`} ({Math.max(0, readout.forces[h]).toFixed(2)})
+                  {readout.under[h] && (
+                    <span className="under-now" title="Estimate from the 3D model: the finger is beneath the lifted breast">
+                      <i className="dot" style={{ background: UNDER_COLOUR }} /> under the breast
+                    </span>
+                  )}
                 </p>
               );
             })}

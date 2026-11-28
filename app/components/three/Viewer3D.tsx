@@ -5,6 +5,7 @@ import { ContactShadows, GizmoHelper, GizmoViewport, Html, Line, OrbitControls, 
 import { Line2, LineGeometry, LineMaterial } from "three-stdlib";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { Settings } from "../../lib/api";
+import { UNDER_COLOUR } from "../../lib/draw/paths";
 import { forceLevel } from "../../lib/timeline";
 
 /*
@@ -16,7 +17,7 @@ import { forceLevel } from "../../lib/timeline";
 /** One finger's path: time (s), position (mm, tracker frame) and force (N) per sample; `under` marks
  *  samples estimated to be under a breast (api/analysis/under.py), when the backend has the model. */
 export interface FingerPath { hand: number; t: number[]; x: number[]; y: number[]; z: number[]; f: number[]; under?: boolean[] }
-export const UNDER_COLOUR = "#2e9d6b";
+export { UNDER_COLOUR };
 /** A press as a point of the search pattern. */
 export interface Site { t: number; x: number; y: number; z: number; peak: number; hand: number }
 /** The model in world coordinates, with the time each vertex was first palpated. */
@@ -153,6 +154,7 @@ function FingerActor({ path, colour, timeRef, settings, cube }: {
   const last = useRef(NaN);
   const background = useMemo(() => new THREE.Color(STAGE), []);
   const colourObj = useMemo(() => new THREE.Color(colour), [colour]);
+  const underObj = useMemo(() => new THREE.Color(UNDER_COLOUR), []);
 
   const trail = useMemo(() => {
     const g = new LineGeometry();
@@ -173,7 +175,13 @@ function FingerActor({ path, colour, timeRef, settings, cube }: {
     const i = frameAt(path.t, time), i0 = frameAt(path.t, time - settings.viewer.trailSeconds);
     tip.current?.position.set(...toWorld(path.x[i], path.y[i], path.z[i]));
     const pressing = path.f[i] >= settings.contactForce;
-    if (material.current) material.current.emissiveIntensity = pressing ? 0.75 : 0.12;
+    if (material.current) {
+      // the tip takes the "under the breast" colour while the estimate says it is beneath the lifted breast
+      const c = path.under?.[i] ? underObj : colourObj;
+      material.current.color.copy(c);
+      material.current.emissive.copy(c);
+      material.current.emissiveIntensity = pressing ? 0.75 : 0.12;
+    }
     tip.current?.scale.setScalar(pressing ? 1.3 : 1);
 
     // the last few seconds, resampled onto TRAIL_POINTS points, fading into the background
@@ -206,7 +214,7 @@ function FingerActor({ path, colour, timeRef, settings, cube }: {
 }
 
 /** The whole path of each finger (faint), every sample where it was touching (dots), and the samples
- *  estimated to be under a breast (green dots). */
+ *  estimated to be under a breast (magenta dots). */
 function StaticPaths({ paths, colours, showPaths, showContacts, showUnder, contactForce }: {
   paths: FingerPath[]; colours: string[]; showPaths: boolean; showContacts: boolean; showUnder: boolean; contactForce: number;
 }) {
