@@ -373,10 +373,16 @@ details.methods .refs { color: var(--soft); }
 .video-panel .offset.align { background: var(--accent-soft); border-radius: 8px; padding: 6px 8px; }
 .video-panel button.small { padding: 2px 8px; font-size: 12px; }
 
-/* sub-tabs: the open group's tabs, in the same row, right after its name */
-.tab-group { display: flex; align-items: center; }
-.tab-group.open { margin-right: 10px; }
-.sub-tabs { display: inline-flex; gap: 2px; padding: 3px; margin-left: 4px; background: #f1f3f6; border-radius: 9px; }
-.tabs .sub-tabs button { padding: 4px 11px; font-size: 13px; font-weight: 500; border: none; border-radius: 7px; color: var(--soft); }
-.tabs .sub-tabs button.on { background: var(--card); color: var(--accent-dark); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12); }
-.tabs .sub-tabs button:hover:not(.on) { color: var(--ink); }
+/* sub-tabs: the open group's tabs, in the same row, right after its name. The group's name and its
+   sub-tabs share one underline, so they read as one unit. */
+.tab-group { display: flex; align-items: center; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab-group.open { border-bottom-color: var(--accent); }
+.tab-group.open > button.active { border-bottom-color: transparent; }
+.tab-group + .tab-group { margin-left: 4px; }
+.sub-tabs { display: inline-flex; align-items: center; gap: 2px; padding-right: 6px; }
+.sub-sep { width: 1px; height: 18px; background: var(--line-strong); margin: 0 8px 0 2px; }
+.tabs .sub-tabs button { padding: 5px 11px; font-size: 13px; font-weight: 550; border: none; border-radius: 7px; color: var(--soft); }
+.tabs .sub-tabs button:hover:not(.on) { color: var(--ink); background: #f1f3f6; }
+.tabs .sub-tabs button.on, .tabs .sub-tabs button.on:hover { background: var(--accent-soft); color: var(--accent-dark); }
+.tabs button { white-space: nowrap; flex: none; }
+.tabs { overflow-x: auto; scrollbar-width: none; }

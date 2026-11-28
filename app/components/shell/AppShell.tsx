@@ -109,6 +109,7 @@ export default function AppShell({ me, onLogout }: { me: Me; onLogout: () => voi
               onClick={() => open(lastIn[g.key] ?? g.tabs[0].key)}>{g.title}</button>
             {g.key === group.key && g.tabs.length > 1 && (
               <span className="sub-tabs">
+                <i className="sub-sep" aria-hidden />
                 {g.tabs.map((t) => (
                   <button key={t.key} className={t.key === active ? "on" : ""} onClick={() => open(t.key)}>{t.title}</button>
                 ))}
