@@ -391,7 +391,7 @@ details.methods .refs { color: var(--soft); }
 .path-text p { margin: 0 0 6px; }
 .path-stats { display: flex; gap: 18px; flex-wrap: wrap; }
 .path-stats small { color: var(--soft); }
-.pattern { color: var(--accent-dark); text-transform: capitalize; }
+.pattern { color: var(--accent-dark); }
 .legend.left { justify-content: flex-start; }
 
 /* machine-learning cards (Analysis) */
