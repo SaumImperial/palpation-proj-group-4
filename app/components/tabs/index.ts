@@ -20,10 +20,10 @@ export const GROUPS: TabGroup[] = [
     { key: "view3d", title: "3D view", Component: View3DTab },
     { key: "compare", title: "Compare", Component: CompareTab },
   ] },
-  { key: "report", title: "Report", tabs: [{ key: "report", title: "Report", Component: ReportTab }] },
   { key: "analysis", title: "Analysis", tabs: [
     { key: "analysis", title: "Overview", Component: AnalysisTab },
     { key: "paths", title: "Paths", Component: PathsTab },
+    { key: "report", title: "Report", Component: ReportTab },
   ] },
   { key: "table", title: "All examinations", tabs: [{ key: "table", title: "All examinations", Component: ExamsTab }] },
 ];
