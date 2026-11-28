@@ -130,6 +130,10 @@ PATTERN_MIN_CONTACT_ROWS = 60    # fewer touching rows (5 s): the force sensor i
 PATTERN_STEP_MM = 4.0            # the path is resampled this often before the direction statistics
 PATTERN_SMOOTH_S = 2.0           # smoothing that removes the small circles at each spot
 PATTERN_MIN_SCORE = {"strip": 0.30, "circular": 0.20, "radial": 0.20}   # below these the label is "mixed"
+# under the breast (analysis/under.py; GUESSES from Carla's prototype, to check against the videos)
+UNDER_FOOTPRINT_MM = 20.0        # fingertip within this of the breast mound, seen from above
+UNDER_RIM_MARGIN_MM = 5.0        # and no higher than the chest wall around the mound plus this
+UNDER_INFERIOR_MM = 25.0         # and at least this far towards the feet from the mound's middle
 
 # motion motifs and similarity between examinations (ml.py, from Carla's prototype)
 ML_WINDOW_S = 5.0                # Ding (2023) used 4.2-5.4 s windows
@@ -225,6 +229,11 @@ ESTIMATES = [
                f"new episode after a {PATTERN_PAUSE_S:g} s lift"),
      "basis": "Carla's provisional thresholds, picked by looking at the recordings; not validated against expert labels.",
      "usedFor": "The strip / circular / radial label, the regions and the episodes in the Paths tab.", "affects": []},
+    {"key": "under_breast", "label": "Examining under the breast",
+     "value": (f"fingertip within {UNDER_FOOTPRINT_MM:g} mm of the mound, no higher than the chest wall + "
+               f"{UNDER_RIM_MARGIN_MM:g} mm, ≥ {UNDER_INFERIOR_MM:g} mm towards the feet from its middle"),
+     "basis": "The model does not bend, so a finger under the lifted breast sits inside the model; Carla's geometric test, not yet checked against the videos.",
+     "usedFor": "Time under each breast, the 'under' area in the Paths tab and its dots in the 3D view.", "affects": ["under_"]},
     {"key": "video_sync", "label": "Video timing", "value": "per video, in data/videos.csv",
      "basis": "Estimated by the lab by matching hand movement in the video with the sensor data (about ±1 s).",
      "usedFor": "Lining the video up with playback.", "affects": []},

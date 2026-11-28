@@ -9,7 +9,7 @@ import ExamSelect, { keepOrFirst } from "../common/ExamSelect";
 import PlaybackBar from "../common/PlaybackBar";
 import PressurePlot from "../common/PressurePlot";
 import VideoPanel from "../common/VideoPanel";
-import Viewer3D, { FingerPath, ModelGeometry, Preset, Site, toWorld } from "../three/Viewer3D";
+import Viewer3D, { FingerPath, ModelGeometry, Preset, Site, toWorld, UNDER_COLOUR } from "../three/Viewer3D";
 import type { TabProps } from "./types";
 
 const RING_R = 40, RING_C = 2 * Math.PI * RING_R;
@@ -71,6 +71,7 @@ export default function View3DTab({ active, dataset, trim, request }: TabProps) 
   const [dent, setDent] = useState(true);
   const [paint, setPaint] = useState(true);
   const [showContacts, setShowContacts] = useState(false);
+  const [showUnder, setShowUnder] = useState(true);
   const [preset, setPreset] = useState<Preset>("front");
   const [zoom, setZoom] = useState({ n: 0, factor: 1 });
   const [trail, setTrail] = useState(s.viewer.trailSeconds);
@@ -98,7 +99,9 @@ export default function View3DTab({ active, dataset, trim, request }: TabProps) 
   const paths: FingerPath[] = useMemo(() => {
     if (!exam) return [];
     const c = exam.samples;
-    return hands.map((h) => ({ hand: h, t: c.t, x: c[`x${h}`], y: c[`y${h}`], z: c[`z${h}`], f: c[`f${h}`] }));
+    const u = c.u;    // under a breast: bit 1 = left finger, bit 2 = right finger (absent without the 3D model)
+    return hands.map((h) => ({ hand: h, t: c.t, x: c[`x${h}`], y: c[`y${h}`], z: c[`z${h}`], f: c[`f${h}`],
+                               under: u ? u.map((v) => (v & h) !== 0) : undefined }));
   }, [exam, fingers]);  // eslint-disable-line react-hooks/exhaustive-deps
   const colours = hands.map((h) => s.handColours[String(h)]);
   const viewerSettings = useMemo(() => ({ ...s, viewer: { ...s.viewer, trailSeconds: trail } }), [s, trail]);
@@ -153,6 +156,7 @@ export default function View3DTab({ active, dataset, trim, request }: TabProps) 
         <Check label="Tissue dents" checked={dent} onChange={setDent} disabled={!mesh} />
         <Check label="Palpated tint" checked={paint} onChange={setPaint} disabled={!mesh} />
         <Check label="All contact points" checked={showContacts} onChange={setShowContacts} />
+        <Check label="Under the breast (estimate)" checked={showUnder} onChange={setShowUnder} disabled={!exam?.samples.u} />
         {offset && offset.points > 0 && (
           <span className="hint" title="The model sat slightly differently in each recording; it is moved to fit this recording's firm presses.">
             Model shifted {Math.hypot(...offset.offset).toFixed(0)} mm to fit this recording
@@ -164,7 +168,7 @@ export default function View3DTab({ active, dataset, trim, request }: TabProps) 
           <div className="stage">
             {exam && <Viewer3D geom={geom} paths={paths} colours={colours} navel={mesh?.navel_mm ?? [174.5, 56.4, -16.4]}
               timeRef={timeRef} settings={viewerSettings} showModel={modelMode !== "off"} opacity={modelMode === "glass" ? 0.3 : 1}
-              showPaths={showPaths} showContacts={showContacts} dent={dent} paint={paint}
+              showPaths={showPaths} showContacts={showContacts} showUnder={showUnder} dent={dent} paint={paint}
               sites={showPattern ? sites : null} preset={preset} zoom={zoom} />}
             {mesh === null && (
               <p className="stage-note">The 3D breast model is not set up, so only the paths are shown. Run{" "}
@@ -173,6 +177,7 @@ export default function View3DTab({ active, dataset, trim, request }: TabProps) 
             <div className="stage-key">
               {hands.map((h) => <span key={h}><i className={h === 2 ? "square" : "dot"} style={{ background: s.handColours[String(h)] }} />{s.handNames[String(h)]}</span>)}
               <span><i className="square" style={{ background: "#9fd3b0" }} />palpated</span>
+              {showUnder && exam?.samples.u && <span><i className="dot" style={{ background: UNDER_COLOUR }} />under the breast (estimate)</span>}
               {(["light", "medium", "deep"] as const).map((l) => <span key={l}><i className="square" style={{ background: s.levelColours[l] }} />{l}</span>)}
             </div>
           </div>

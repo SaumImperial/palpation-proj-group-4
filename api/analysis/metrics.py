@@ -148,6 +148,8 @@ def metric_catalogue(geometry: Geometry) -> list[MetricInfo]:
     ]
     m += [MetricInfo(f"side_{k}_pct", f"Share of time on the {br.label.lower()}", "%", 0, "Technique")
           for k, br in geometry.breasts.items()]
+    m += [MetricInfo(f"under_{k}_s", f"Time under the {br.label.lower()} (estimate)", "s", 0, "Technique")
+          for k, br in geometry.breasts.items()]
     m.append(MetricInfo("n_glitches", "Tracker glitches removed", "", 0, "Data quality"))
     return m
 
@@ -206,6 +208,8 @@ def compute_metrics(proc: Processed, geometry: Geometry, grid: CoverageGrid | No
         m[f"lump{n}_peak_force"] = float(on_force.max()) if near.any() else np.nan
 
     m.update(technique_metrics(proc, geometry, grid, grid.first_touch(s), m["coverage_total_pct"], m["exam_time_s"]))
+    # time under each breast needs the 3D model and this recording's model position: the store fills it in
+    m.update({f"under_{k}_s": np.nan for k in geometry.breasts})
     return m
 
 

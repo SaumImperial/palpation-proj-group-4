@@ -6,4 +6,5 @@ group statistics and technique styles.
 - styles.py     ranks within the group, technique styles (PCA + k-means), transcript timing
 - patterns.py   search pattern of one examination: regions, sequence by area, direction of travel,
                 episodes and thirds, trajectory images (from Carla's prototype)
+- under.py      moments examining under the lifted breast, from the 3D model (estimate)
 """
