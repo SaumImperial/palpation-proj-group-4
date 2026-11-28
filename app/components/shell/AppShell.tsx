@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, Dataset, Me } from "../../lib/api";
 import { clearNotices, guard, showError, showNotice } from "../../lib/log";
 import { state, useAppData } from "../../lib/state";
-import { TABS } from "../tabs";
+import { GROUPS, groupOf, TABS } from "../tabs";
 import type { TabKey, TabRequest } from "../tabs/types";
 import { EstimatesPanel } from "../common/Estimate";
 import ErrorBanner from "./ErrorBanner";
@@ -25,6 +25,7 @@ const VERSION_HINT = "Raw data: as recorded, cleaned by the app.\n"
 export default function AppShell({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const { dataset, surface, trim } = useAppData();
   const [active, setActive] = useState<TabKey>("review");
+  const [lastIn, setLastIn] = useState<Record<string, TabKey>>({});     // the sub-tab last open in each group
   const [requests, setRequests] = useState<Partial<Record<TabKey, TabRequest>>>({});
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -33,8 +34,13 @@ export default function AppShell({ me, onLogout }: { me: Me; onLogout: () => voi
 
   const go = (tab: TabKey, request?: Omit<TabRequest, "n">) => {
     if (request) setRequests((r) => ({ ...r, [tab]: { ...request, n: (r[tab]?.n ?? 0) + 1 } }));
-    setActive(tab);
+    open(tab);
   };
+  const open = (tab: TabKey) => {
+    setActive(tab);
+    setLastIn((l) => ({ ...l, [groupOf(tab).key]: tab }));
+  };
+  const group = groupOf(active);
 
   const load = async (next: Promise<Dataset>) => {
     setBusy(true);
@@ -97,8 +103,19 @@ export default function AppShell({ me, onLogout }: { me: Me; onLogout: () => voi
       </header>
       <ErrorBanner />
       <nav className="tabs">
-        {TABS.map((t) => (
-          <button key={t.key} className={t.key === active ? "active" : ""} onClick={() => setActive(t.key)}>{t.title}</button>
+        {GROUPS.map((g) => (
+          <div key={g.key} className={`tab-group${g.key === group.key ? " open" : ""}`}>
+            <button className={g.key === group.key ? "active" : ""}
+              onClick={() => open(lastIn[g.key] ?? g.tabs[0].key)}>{g.title}</button>
+            {g.key === group.key && g.tabs.length > 1 && (
+              <span className="sub-tabs">
+                <i className="sub-sep" aria-hidden />
+                {g.tabs.map((t) => (
+                  <button key={t.key} className={t.key === active ? "on" : ""} onClick={() => open(t.key)}>{t.title}</button>
+                ))}
+              </span>
+            )}
+          </div>
         ))}
       </nav>
       <main>

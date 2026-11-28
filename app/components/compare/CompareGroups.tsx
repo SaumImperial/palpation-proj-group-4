@@ -41,7 +41,7 @@ export default function CompareGroups({ dataset, active, trim, go }: { dataset: 
           </span>
         )}
         <span className="grow" />
-        <button className="primary" disabled={!highlight} onClick={() => highlight && go("review", { id: highlight })}>Open {highlight ?? "it"} in Review</button>
+        <button className="primary" disabled={!highlight} onClick={() => highlight && go("review", { id: highlight })}>Open {highlight ?? "it"} in the 2D view</button>
       </div>
       <div className="group-grid">
         {table && infos.map((info) => (

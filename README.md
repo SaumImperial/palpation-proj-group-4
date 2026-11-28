@@ -88,7 +88,8 @@ app/                       FRONTEND (Next.js + React, TypeScript)
   page.tsx, layout.tsx, globals.css
   components/App.tsx       sign-in, then the app
   components/shell/        AppShell (toolbar, tabs, status line), FolderPicker, ErrorBanner, LoginScreen
-  components/tabs/         one component per tab: ReviewTab, View3DTab, PathsTab, CompareTab, ReportTab, AnalysisTab, ExamsTab
+  components/tabs/         one component per tab (index.ts groups them: Visualization = ReviewTab, View3DTab,
+                           CompareTab; Analysis = AnalysisTab, PathsTab, ReportTab; All examinations = ExamsTab)
   components/three/        the 3D scene (react-three-fiber), from Carla's prototype
   components/compare/      Compare views: search patterns, pressure, by group, similarity
   components/common/       shared pieces: ExamPane (maps + pressure plot), MapCanvas, PressurePlot, ChartCanvas,
