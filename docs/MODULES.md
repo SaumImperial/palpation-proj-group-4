@@ -22,14 +22,14 @@ earlier one's raw material (for example, module C never reads CSV files).
 | **Main functions** | `process(exam, geometry, trim)`, `process_pad(pad, samples)` |
 | **Tests** | `tests/test_analysis.py` (presses, trim) |
 
-## C. Analysis: `api/analysis/` (and `api/ml.py` later)
+## C. Analysis: `api/analysis/` and `api/ml.py`
 
 | | |
 |---|---|
 | **Takes in** | module B's `Processed` and the `Geometry` |
-| **Gives out** | a dict of measures per examination (`metrics.compute_metrics`; names, units and groups in `metric_catalogue`), the coverage grid and maps, feedback tips, the 6-point checklist (`technique.checklist`), the table of every examination (`feature_table`), group averages, ranks and technique styles (`styles.styles`, PCA + k-means), and the search pattern of one examination (`patterns.analyse`: regions, sequence by area, direction of travel, episodes, strip / circular / radial label; `patterns.trajectory_images`) |
+| **Gives out** | a dict of measures per examination (`metrics.compute_metrics`; names, units and groups in `metric_catalogue`), the coverage grid and maps, feedback tips, the 6-point checklist (`technique.checklist`), the table of every examination (`feature_table`), group averages, ranks and technique styles (`styles.styles`, PCA + k-means), and the search pattern of one examination (`patterns.analyse`: regions, sequence by area, direction of travel, episodes, strip / circular / radial label; `patterns.trajectory_images`); over every examination, motion motifs and four similarities with clusters and a 2-D map (`ml.analyse`, numpy + scipy only) |
 | **Good to know** | every threshold is in `api/config.py`; the guessed ones are listed in `ESTIMATES` |
-| **Tests** | `tests/test_analysis.py` (measures in range, checklist), `tests/test_patterns.py` (strip and circular paths, transitions) |
+| **Tests** | `tests/test_analysis.py` (measures in range, checklist), `tests/test_patterns.py` (strip and circular paths, transitions), `tests/test_ml.py` (time warping, silhouette, similarity) |
 
 ## Serving it: `api/store.py`, `api/payloads.py`, `api/routes/`
 

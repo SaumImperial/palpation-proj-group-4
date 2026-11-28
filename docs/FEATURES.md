@@ -53,6 +53,7 @@ features from both are moved into it.
 | `GET /exams/{id}/video/info`, `GET /exams/{id}/video` | the session video, if listed in `data/videos.csv` |
 | `GET /exams/{id}/report.pdf`, `GET /reports.zip` | PDF reports |
 | `GET /table`, `GET /reference`, `GET /analysis/styles` | every examination's measures, senior average, technique styles |
+| `GET /analysis/similarity` | motion motifs over every examination, and four ways of saying how alike two examinations are (motif mix, overall shape, path, region sequence) |
 | `GET /exams/{id}/patterns` | search pattern: regions and their sequence, direction of travel, episodes and thirds, strip / circular / radial label |
 | `GET /exams/{id}/path-images?size=` | the contact path in three views at one fixed scale (base64 PNGs) |
 | `GET /notes/{id}`, `PUT /notes/{id}` | trainer notes |
@@ -74,5 +75,4 @@ features from both are moved into it.
 ## Still open (not features)
 
 - Information from the lab: experience levels, lump/breast/pad positions, mode per recording, videos for ID002 and ID014–ID019, and the estimated values
-- Machine learning beyond the technique styles (`api/ml.py` is a placeholder)
 - Hosting: local only, Imperial systems, or a public demo without participant data

@@ -78,7 +78,7 @@ api/                       BACKEND (FastAPI), every route under /api/py
   data/                    module A: read the CSVs, pad, transcripts, videos list -> typed objects
   processing.py            module B: cleaning, contact, presses, per-breast phases, pressure pad
   analysis/                module C: the measures, checklist, feedback, group stats, technique styles
-  ml.py                    module C (later): machine learning on the feature table
+  ml.py                    module C: motion motifs and similarity between examinations
   report_pdf.py            PDF report
   model_fit.py             where the 3D model sat in each recording (display only)
   store.py, payloads.py    what is loaded (cached) and its JSON form

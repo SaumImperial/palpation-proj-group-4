@@ -435,6 +435,20 @@ def analyse(proc: Processed, geometry: Geometry, under: np.ndarray | None = None
 # trajectory images
 # ---------------------------------------------------------------------------
 
+def densify(u: np.ndarray, v: np.ndarray, w: np.ndarray | None = None):
+    """Points along the straight lines between consecutive image points, about one per pixel, so a
+    drawn path has no gaps; each segment's weight is shared among its points."""
+    if len(u) < 2:
+        return u, v, w
+    steps = np.maximum(1, np.ceil(np.hypot(np.diff(u), np.diff(v))).astype(int))
+    seg = np.repeat(np.arange(len(steps)), steps)
+    frac = np.arange(steps.sum()) - np.repeat(np.cumsum(steps) - steps, steps)
+    frac = frac / steps[seg]
+    uu = u[seg] + (u[seg + 1] - u[seg]) * frac
+    vv = v[seg] + (v[seg + 1] - v[seg]) * frac
+    return uu, vv, (None if w is None else (w[:-1] / steps)[seg])
+
+
 def rasterise(points: np.ndarray, weights: np.ndarray, view: str, size: int = IMAGE_SIZE) -> np.ndarray:
     """Time-weighted line drawing of a path [k, 3] in one view, [size, size] in 0..1 (log brightness)."""
     (ax0, lo0, hi0), (ax1, lo1, hi1) = VIEW_BOUNDS[view]
@@ -444,13 +458,7 @@ def rasterise(points: np.ndarray, weights: np.ndarray, view: str, size: int = IM
         return img
     u = (points[:, col[ax0]] - lo0) / (hi0 - lo0) * (size - 1)
     v = (points[:, col[ax1]] - lo1) / (hi1 - lo1) * (size - 1)
-    w = np.asarray(weights, float)
-    if len(points) > 1:
-        steps = np.maximum(1, np.ceil(np.hypot(np.diff(u), np.diff(v))).astype(int))
-        frac = [np.linspace(0, 1, m, endpoint=False) for m in steps]
-        u = np.concatenate([u[k] + (u[k + 1] - u[k]) * f for k, f in enumerate(frac)])
-        v = np.concatenate([v[k] + (v[k + 1] - v[k]) * f for k, f in enumerate(frac)])
-        w = np.concatenate([np.full(m, w[k] / m) for k, m in enumerate(steps)])
+    u, v, w = densify(u, v, np.asarray(weights, float))
     ui = np.clip(np.round(u).astype(int), 0, size - 1)
     vi = np.clip(np.round(v).astype(int), 0, size - 1)
     np.add.at(img, (vi, ui), w)
