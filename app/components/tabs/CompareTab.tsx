@@ -27,7 +27,8 @@ const VIEWS: [CompareView, string, string][] = [
 ];
 const LETTERS = "ABCD";
 
-/** Two to four examinations side by side with linked playback, and their measures in one table. */
+/** Two to four examinations side by side with linked playback and their measures in one table; any number
+ *  of them, chosen with the chips, in the Search patterns and Pressure views. */
 export default function CompareTab({ active, dataset, surface, trim, request, go }: TabProps) {
   const s = dataset.settings;
   const clock = useMemo(() => new Clock(), []);
@@ -40,16 +41,27 @@ export default function CompareTab({ active, dataset, surface, trim, request, go
   const [tableOn, setTableOn] = useState(true);
   const [trail, setTrail] = useState(s.defaultTrail);
   const [view, setView] = useState<CompareView>("playback");
-  const [everyone, setEveryone] = useState(false);
+  // the examinations shown in the Search patterns and Pressure views: as many as you like
+  const [chosen, setChosen] = useState<string[]>(() => dataset.exams.slice(0, FEWEST).map((e) => e.id));
 
-  useEffect(() => { if (request?.ids?.length) setIds(request.ids.slice(0, MOST)); }, [request]);
+  // "Compare selected" in All examinations: side by side takes up to four, more open as search patterns
+  useEffect(() => {
+    if (!request?.ids?.length) return;
+    setChosen(request.ids);
+    if (request.ids.length <= MOST) setIds(request.ids);
+    else setView((v) => (v === "playback" ? "patterns" : v));
+  }, [request]);
   // new data: keep the examinations that are still loaded, fill up to two
   useEffect(() => {
+    const all = dataset.exams.map((e) => e.id);
     setIds((old) => {
-      const all = dataset.exams.map((e) => e.id);
       const keep = old.filter((id) => all.includes(id));
       while (keep.length < FEWEST && all.length) keep.push(all.find((id) => !keep.includes(id)) ?? all[0]);
       return keep;
+    });
+    setChosen((old) => {
+      const keep = old.filter((id) => all.includes(id));
+      return keep.length ? keep : all.slice(0, FEWEST);
     });
   }, [dataset]);
 
@@ -90,22 +102,34 @@ export default function CompareTab({ active, dataset, surface, trim, request, go
       {VIEWS.map(([k, label, title]) => <button key={k} className={view === k ? "on" : ""} title={title} onClick={() => setView(k)}>{label}</button>)}
     </div>
   );
-  const shownIds = everyone ? dataset.exams.map((e) => e.id) : [...new Set(ids)];
-  const whoToggle = (
-    <Check label="All examinations (not just the chosen ones)" checked={everyone} onChange={setEveryone} />
+  // one chip per examination, in the data's order, so the grid keeps the same order whatever was clicked
+  const toggle = (id: string) => setChosen((old) => (old.includes(id)
+    ? old.filter((c) => c !== id)
+    : dataset.exams.map((e) => e.id).filter((e) => e === id || old.includes(e))));
+  const picker = (
+    <div className="exam-chips" role="group" aria-label="Examinations to compare">
+      <span className="hint">Compare:</span>
+      {dataset.exams.map((e) => (
+        <button key={e.id} className={`chip${chosen.includes(e.id) ? " on" : ""}`} title={e.title} aria-pressed={chosen.includes(e.id)}
+          onClick={() => toggle(e.id)}>{e.id}</button>
+      ))}
+      <button className="chip" onClick={() => setChosen(dataset.exams.map((e) => e.id))}>All</button>
+      <button className="chip" onClick={() => setChosen([])}>None</button>
+    </div>
   );
+  const picks = view === "patterns" || view === "pressure";
 
   if (view !== "playback") {
     return (
       <section className="view">
         <div className="toolbar">
           {viewSwitch}
-          {view !== "groups" && view !== "similarity" && whoToggle}
-          {view !== "groups" && view !== "similarity" && !everyone && <span className="hint">Showing {shownIds.join(", ")}. Choose them in Side by side.</span>}
+          {picks && picker}
         </div>
-        {view === "patterns" && (
+        {picks && chosen.length === 0 && <p className="hint">Click the examinations above to compare them, or All.</p>}
+        {view === "patterns" && chosen.length > 0 && (
           <>
-            <ComparePatterns dataset={dataset} ids={shownIds} active={active} trim={trim} go={go} />
+            <ComparePatterns dataset={dataset} ids={chosen} active={active} trim={trim} go={go} />
             <div className="legend">
               <span><i className="dot" />left finger</span><span><i className="square" />right finger</span>
               <span className="sep">press colour = hardest pressure:</span>
@@ -114,7 +138,7 @@ export default function CompareTab({ active, dataset, surface, trim, request, go
             </div>
           </>
         )}
-        {view === "pressure" && <ComparePressure dataset={dataset} ids={shownIds} active={active} trim={trim} />}
+        {view === "pressure" && chosen.length > 0 && <ComparePressure dataset={dataset} ids={chosen} active={active} trim={trim} />}
         {view === "groups" && <CompareGroups dataset={dataset} active={active} trim={trim} go={go} />}
         {view === "similarity" && <CompareSimilarity dataset={dataset} active={active} trim={trim} go={go} />}
       </section>
