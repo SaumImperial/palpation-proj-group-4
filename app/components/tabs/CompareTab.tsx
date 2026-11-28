@@ -7,6 +7,7 @@ import { state } from "../../lib/state";
 import CompareGroups from "../compare/CompareGroups";
 import ComparePatterns from "../compare/ComparePatterns";
 import ComparePressure from "../compare/ComparePressure";
+import CompareSimilarity from "../compare/CompareSimilarity";
 import Check from "../common/Check";
 import ExamPane, { MapMode } from "../common/ExamPane";
 import ExamSelect from "../common/ExamSelect";
@@ -16,12 +17,13 @@ import PlaybackBar from "../common/PlaybackBar";
 import type { TabProps } from "./types";
 
 const FEWEST = 2, MOST = 4;
-type CompareView = "playback" | "patterns" | "pressure" | "groups";
+type CompareView = "playback" | "patterns" | "pressure" | "groups" | "similarity";
 const VIEWS: [CompareView, string, string][] = [
   ["playback", "Side by side", "The chosen recordings playing together"],
   ["patterns", "Search patterns", "Each examination's presses in order, from above, at one scale"],
   ["pressure", "Pressure", "How hard each examination pressed"],
   ["groups", "By group", "Measures by experience level or mode"],
+  ["similarity", "Similarity", "How alike the examinations are, four ways, and the motion motifs"],
 ];
 const LETTERS = "ABCD";
 
@@ -98,8 +100,8 @@ export default function CompareTab({ active, dataset, surface, trim, request, go
       <section className="view">
         <div className="toolbar">
           {viewSwitch}
-          {view !== "groups" && whoToggle}
-          {view !== "groups" && !everyone && <span className="hint">Showing {shownIds.join(", ")}. Choose them in Side by side.</span>}
+          {view !== "groups" && view !== "similarity" && whoToggle}
+          {view !== "groups" && view !== "similarity" && !everyone && <span className="hint">Showing {shownIds.join(", ")}. Choose them in Side by side.</span>}
         </div>
         {view === "patterns" && (
           <>
@@ -114,6 +116,7 @@ export default function CompareTab({ active, dataset, surface, trim, request, go
         )}
         {view === "pressure" && <ComparePressure dataset={dataset} ids={shownIds} active={active} trim={trim} />}
         {view === "groups" && <CompareGroups dataset={dataset} active={active} trim={trim} go={go} />}
+        {view === "similarity" && <CompareSimilarity dataset={dataset} active={active} trim={trim} go={go} />}
       </section>
     );
   }

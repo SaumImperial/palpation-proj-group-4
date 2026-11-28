@@ -355,3 +355,15 @@ table.nearest .chip { margin: 1px 3px 1px 0; }
 details.methods summary { cursor: pointer; font-weight: 650; }
 details.methods ul { margin: 8px 0; padding-left: 20px; font-size: 12.5px; }
 details.methods .refs { color: var(--soft); }
+
+/* ---------- Compare: similarity ---------- */
+.similarity-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.similarity-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.1fr 1fr 0.9fr; gap: 12px; }
+.similarity-grid .card { display: flex; flex-direction: column; min-height: 320px; }
+@media (max-width: 1300px) { .similarity-grid { grid-template-columns: 1fr 1fr; } }
+.scroll.distances { border: none; }
+.distances table { border-collapse: collapse; font-size: 11.5px; }
+.distances th, .distances td { padding: 3px 5px; text-align: center; border: 1px solid #f0f2f5; white-space: nowrap; }
+.distances thead th { position: sticky; top: 0; background: var(--card); font-weight: 600; color: var(--soft); }
+.distances tbody th { position: sticky; left: 0; background: var(--card); text-align: left; cursor: pointer; font-weight: 600; }
+.distances th.on, .distances tr.on th { color: var(--accent-dark); }

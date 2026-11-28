@@ -90,7 +90,7 @@ app/                       FRONTEND (Next.js + React, TypeScript)
   components/shell/        AppShell (toolbar, tabs, status line), FolderPicker, ErrorBanner, LoginScreen
   components/tabs/         one component per tab: ReviewTab, View3DTab, PathsTab, CompareTab, ReportTab, AnalysisTab, ExamsTab
   components/three/        the 3D scene (react-three-fiber), from Carla's prototype
-  components/compare/      Compare views: search patterns, pressure, by group
+  components/compare/      Compare views: search patterns, pressure, by group, similarity
   components/common/       shared pieces: ExamPane (maps + pressure plot), MapCanvas, PressurePlot, ChartCanvas,
                            PlaybackBar, MetricTable, Legend, ExamSelect, Check, VideoPanel, Estimate (the estimated-values panel)
   lib/api.ts               data shapes and one function per endpoint
