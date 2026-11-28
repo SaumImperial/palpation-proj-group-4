@@ -40,7 +40,7 @@ export interface Phase { breast: string; label: string; start: number; end: numb
 export interface Exam {
   id: string; title: string; level: string; mode: string; duration: number;
   hasPad: boolean;                       // a pressure-pad file exists for this examination
-  samples: Record<string, number[]>;     // t, dt, x1 y1 z1 f1, x2 y2 z2 f2
+  samples: Record<string, number[]>;     // t, dt, x1 y1 z1 f1, x2 y2 z2 f2, and u (under a breast: bit 1 left, bit 2 right finger) with the 3D model
   phases: Phase[]; presses: number; metrics: Metrics; tips: string[];
   dwell: number[];                       // seconds of contact per coverage cell, whole examination
   firstTouch: number[];                  // time each cell was first touched, -1 = never

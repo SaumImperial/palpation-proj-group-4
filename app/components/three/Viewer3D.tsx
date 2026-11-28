@@ -13,8 +13,10 @@ import { forceLevel } from "../../lib/timeline";
  * not re-render on every frame.
  */
 
-/** One finger's path: time (s), position (mm, tracker frame) and force (N) per sample. */
-export interface FingerPath { hand: number; t: number[]; x: number[]; y: number[]; z: number[]; f: number[] }
+/** One finger's path: time (s), position (mm, tracker frame) and force (N) per sample; `under` marks
+ *  samples estimated to be under a breast (api/analysis/under.py), when the backend has the model. */
+export interface FingerPath { hand: number; t: number[]; x: number[]; y: number[]; z: number[]; f: number[]; under?: boolean[] }
+export const UNDER_COLOUR = "#2e9d6b";
 /** A press as a point of the search pattern. */
 export interface Site { t: number; x: number; y: number; z: number; peak: number; hand: number }
 /** The model in world coordinates, with the time each vertex was first palpated. */
@@ -203,18 +205,20 @@ function FingerActor({ path, colour, timeRef, settings, cube }: {
   );
 }
 
-/** The whole path of each finger (faint), and every sample where it was touching (dots). */
-function StaticPaths({ paths, colours, showPaths, showContacts, contactForce }: {
-  paths: FingerPath[]; colours: string[]; showPaths: boolean; showContacts: boolean; contactForce: number;
+/** The whole path of each finger (faint), every sample where it was touching (dots), and the samples
+ *  estimated to be under a breast (green dots). */
+function StaticPaths({ paths, colours, showPaths, showContacts, showUnder, contactForce }: {
+  paths: FingerPath[]; colours: string[]; showPaths: boolean; showContacts: boolean; showUnder: boolean; contactForce: number;
 }) {
   const items = useMemo(() => paths.map((d, k) => {
-    const pts: [number, number, number][] = [], contacts: number[] = [];
+    const pts: [number, number, number][] = [], contacts: number[] = [], under: number[] = [];
     for (let i = 0; i < d.t.length; i += 1) {
       const w = toWorld(d.x[i], d.y[i], d.z[i]);
       pts.push(w);
       if (d.f[i] >= contactForce) contacts.push(...w);
+      if (d.under?.[i]) under.push(...w);
     }
-    return { pts, contacts: new Float32Array(contacts), colour: colours[k] };
+    return { pts, contacts: new Float32Array(contacts), under: new Float32Array(under), colour: colours[k] };
   }), [paths, colours, contactForce]);
   return (
     <>
@@ -227,6 +231,14 @@ function StaticPaths({ paths, colours, showPaths, showContacts, contactForce }: 
                 <bufferAttribute attach="attributes-position" array={it.contacts} count={it.contacts.length / 3} itemSize={3} />
               </bufferGeometry>
               <pointsMaterial color={it.colour} size={2.5} sizeAttenuation transparent opacity={0.6} depthWrite={false} />
+            </points>
+          )}
+          {showUnder && it.under.length > 0 && (
+            <points>
+              <bufferGeometry>
+                <bufferAttribute attach="attributes-position" array={it.under} count={it.under.length / 3} itemSize={3} />
+              </bufferGeometry>
+              <pointsMaterial color={UNDER_COLOUR} size={4} sizeAttenuation depthTest={false} />
             </points>
           )}
         </group>
@@ -349,9 +361,9 @@ function CameraRig({ preset, zoom, frame }: { preset: Preset; zoom: { n: number;
 }
 
 export default function Viewer3D({ geom, paths, colours, navel, timeRef, settings, showModel, opacity, showPaths, showContacts,
-  dent, paint, sites, preset, zoom }: {
+  showUnder = false, dent, paint, sites, preset, zoom }: {
   geom: ModelGeometry | null; paths: FingerPath[]; colours: string[]; navel: number[]; timeRef: MutableRefObject<number>;
-  settings: Settings; showModel: boolean; opacity: number; showPaths: boolean; showContacts: boolean; dent: boolean;
+  settings: Settings; showModel: boolean; opacity: number; showPaths: boolean; showContacts: boolean; showUnder?: boolean; dent: boolean;
   paint: boolean; sites: Site[] | null; preset: Preset; zoom: { n: number; factor: number };
 }) {
   const frame = useMemo(() => modelFrame(geom), [geom]);
@@ -371,7 +383,8 @@ export default function Viewer3D({ geom, paths, colours, navel, timeRef, setting
       <directionalLight position={[0, 120, -600]} intensity={0.2} color="#7fb4ff" />
 
       {geom && showModel && <TissueModel geom={geom} paths={paths} timeRef={timeRef} dent={dent} paint={paint} opacity={opacity} settings={settings} />}
-      {(showPaths || showContacts) && <StaticPaths paths={paths} colours={colours} showPaths={showPaths} showContacts={showContacts} contactForce={settings.contactForce} />}
+      {(showPaths || showContacts || showUnder) && <StaticPaths paths={paths} colours={colours} showPaths={showPaths}
+        showContacts={showContacts} showUnder={showUnder} contactForce={settings.contactForce} />}
       {paths.map((d, k) => (
         <FingerActor key={`${d.hand}-${colours[k]}`} path={d} colour={colours[k]} timeRef={timeRef} settings={settings} cube={d.hand === 2} />
       ))}

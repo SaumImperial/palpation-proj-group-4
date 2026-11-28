@@ -104,9 +104,10 @@ export default function PathsTab({ active, dataset, trim, request, go }: TabProp
             </div>
             <ChartCanvas className={`chart timeline${motifs ? " four" : ""}`} paint={timeline} onPick={pickTimeline} />
             <div className="legend inline">
-              {["centre", "upper_outer", "upper_inner", "lower_outer", "lower_inner", "periphery"].map((k) => (
+              {["centre", "upper_outer", "upper_inner", "lower_outer", "lower_inner", "under", "periphery"]
+                .filter((k) => k !== "under" || patterns.visits.some((v) => v.region.endsWith(":under"))).map((k) => (
                 <span key={k}><i className="dot" style={{ background: regionColour(k === "periphery" ? k : `x:${k}`) }} />
-                  {k === "periphery" ? "periphery" : k.replace("_", " ")}</span>
+                  {k === "periphery" ? "periphery" : k === "under" ? "under the breast (estimate)" : k.replace("_", " ")}</span>
               ))}
             </div>
           </div>
@@ -158,7 +159,7 @@ export default function PathsTab({ active, dataset, trim, request, go }: TabProp
                   <b>{s.toFixed(0)} s</b>
                 </div>
               ))}
-              <p className="hint">R / L = right / left breast; UO, UI, LO, LI = upper / lower, outer / inner quadrant; C = centre; P = periphery.</p>
+              <p className="hint">R / L = right / left breast; UO, UI, LO, LI = upper / lower, outer / inner quadrant; C = centre; U = under the breast (estimate); P = periphery.</p>
             </div>
 
             <div className="card">

@@ -94,7 +94,9 @@ def exam(store: Store, d: ExamData, trim: bool = False) -> dict:
         "samples": {"t": column(s["t"], 3),
                     **{f"{c}{h}": column(s[f"{c}{h}"], 1) for h in (1, 2) for c in "xyz"},
                     **{f"f{h}": column(s[f"f{h}"], 4) for h in (1, 2)},
-                    "dt": column(s["dt"], 3)},
+                    "dt": column(s["dt"], 3),
+                    # under a breast (estimate): 1 = left finger, 2 = right finger, 3 = both; absent without the model
+                    **({"u": (d.under[:, 0] + 2 * d.under[:, 1]).astype(int).tolist()} if d.under is not None else {})},
         "phases": [{"breast": p.breast, "label": geometry.breasts[p.breast].label,
                     "start": p.t_start, "end": p.t_end} for p in d.proc.phases],
         "presses": len(d.proc.presses),

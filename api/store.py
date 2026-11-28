@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from . import config, ml, model_fit, processing
-from .analysis import metrics, patterns, styles
+from .analysis import metrics, patterns, styles, under
 from .data import io
 from .errors import DataError
 
@@ -22,6 +22,7 @@ class ExamData:
     metrics: dict[str, float]
     dwell: np.ndarray
     first_touch: np.ndarray
+    under: np.ndarray | None = None       # [rows, 2 fingers]: touching under a breast (estimate; needs the 3D model)
 
 
 log = logging.getLogger("palpation")
@@ -81,21 +82,31 @@ class Store:
                 raise DataError(f"There is no examination called '{exam_id}'.",
                                 "It may belong to a folder that is no longer loaded. Reload the page.") from None
             proc = processing.process(exam, dataset.geometry, trim)
-            self._cache[key] = ExamData(exam, proc, metrics.compute_metrics(proc, dataset.geometry, self.grid),
-                                        self.grid.dwell(proc.samples), self.grid.first_touch(proc.samples))
+            m = metrics.compute_metrics(proc, dataset.geometry, self.grid)
+            below = None
+            if under.model() is not None:
+                untrimmed = self.data(exam_id, False).proc if trim else proc
+                below = under.under_mask(proc.samples, self._offset(exam_id, untrimmed)["offset"])
+            m.update({f"under_{k}_s": v for k, v in under.time_under(proc.samples, below, dataset.geometry.breasts).items()})
+            self._cache[key] = ExamData(exam, proc, m, self.grid.dwell(proc.samples),
+                                        self.grid.first_touch(proc.samples), below)
         return self._cache[key]
+
+    def _offset(self, exam_id: str, untrimmed: processing.Processed) -> dict:
+        if exam_id not in self._offsets:
+            self._offsets[exam_id] = model_fit.fit_offset(untrimmed.samples)
+        return self._offsets[exam_id]
 
     def model_offset(self, exam_id: str) -> dict:
         """Shift of the 3D model for this recording (see model_fit.py), worked out once per loaded dataset."""
-        if exam_id not in self._offsets:
-            self._offsets[exam_id] = model_fit.fit_offset(self.data(exam_id, False).proc.samples)
-        return self._offsets[exam_id]
+        return self._offset(exam_id, self.data(exam_id, False).proc)
 
     def patterns(self, exam_id: str, trim: bool = False) -> dict:
         """Search-pattern analysis (analysis/patterns.py), worked out once per examination."""
         key = (exam_id, trim)
         if key not in self._patterns:
-            self._patterns[key] = patterns.analyse(self.data(exam_id, trim).proc, self.require().geometry)
+            d = self.data(exam_id, trim)
+            self._patterns[key] = patterns.analyse(d.proc, self.require().geometry, d.under)
         return self._patterns[key]
 
     def similarity(self, trim: bool = False) -> dict:
