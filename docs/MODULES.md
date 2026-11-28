@@ -28,7 +28,7 @@ earlier one's raw material (for example, module C never reads CSV files).
 |---|---|
 | **Takes in** | module B's `Processed` and the `Geometry` |
 | **Gives out** | a dict of measures per examination (`metrics.compute_metrics`; names, units and groups in `metric_catalogue`), the coverage grid and maps, feedback tips, the 6-point checklist (`technique.checklist`), the table of every examination (`feature_table`), group averages, ranks and technique styles (`styles.styles`, PCA + k-means), and the search pattern of one examination (`patterns.analyse`: regions, sequence by area, direction of travel, episodes, strip / circular / radial label; `patterns.trajectory_images`); time under each breast (`under.under_mask`, an estimate from the 3D model and the recording's model position); over every examination, motion motifs and four similarities with clusters and a 2-D map (`ml.analyse`, numpy + scipy only) |
-| **Good to know** | every threshold is in `api/config.py`; the guessed ones are listed in `ESTIMATES` |
+| **Good to know** | every threshold is in `api/config.py`; the guessed ones are listed in `ESTIMATES`. The search-pattern and similarity methods are written up in `docs/analysis.md` |
 | **Tests** | `tests/test_analysis.py` (measures in range, checklist), `tests/test_patterns.py` (strip and circular paths, transitions), `tests/test_ml.py` (time warping, silhouette, similarity), `tests/test_under.py` (under the breast, on a made-up model) |
 
 ## Serving it: `api/store.py`, `api/payloads.py`, `api/routes/`
