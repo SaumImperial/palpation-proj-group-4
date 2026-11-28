@@ -102,6 +102,8 @@ app/                       FRONTEND (Next.js + React, TypeScript)
 data/                      recordings, transcripts, videos, 3D model (not in git, see data/README.md)
 scripts/                   make_mesh.py, prepare_videos.py, add_user.py, list_videos.py
 docs/FEATURES.md           the agreed feature list and integration plan
+docs/analysis.md           search patterns, under the breast, motion motifs and similarity: methods and thresholds
+docs/references.md         the papers those methods come from
 docs/MODULES.md            what each backend module takes in and gives out
 docs/SETUP.md              getting it running on your machine (short)
 tests/                     pytest (backend); frontend tests sit beside their files in app/lib (*.test.ts)
