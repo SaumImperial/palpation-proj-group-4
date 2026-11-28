@@ -59,6 +59,14 @@ export interface PlannedRoute extends RoutePath {
   method: string; coverage_pct: number | null; travel_mm: number; steps: number; minutes?: number;
   idealMm: number; efficiencyPct: number | null;
 }
+/** A hand-drawn route's score. map.cells: one digit per coverage cell, 0 off the breasts, 1 missed, 2 covered. */
+export interface DrawnScore {
+  strokes: number; coverage_pct?: number; coverage_by_breast?: Record<string, number>; travel_mm?: number; ideal_mm?: number;
+  efficiency_pct?: number | null; pattern?: string; strip_order_pct?: number | null;
+  dtw_ideal_mm?: number | null; dtw_model_mm?: number | null;
+  map?: { x0: number; z0: number; cell: number; nx: number; nz: number; cells: string };
+}
+export interface Stroke { x: number[]; z: number[] }
 export type BreastInput = Record<string, { centre_x: number; centre_z: number; radius: number }>;
 export interface RouteModelInfo {
   trained: boolean; trained_at?: string; examinations?: string[]; moves?: number; importance?: Record<string, number>;
@@ -205,6 +213,8 @@ export const api = {
   trainRouteModel: () => call<RouteModelInfo>("/planner/train", { method: "POST" }),
   planRoute: (breasts: BreastInput, method: string, order: string[]) =>
     call<PlannedRoute>("/planner/plan", json("POST", { breasts, method, order })),
+  scoreDrawn: (breasts: BreastInput, strokes: Stroke[]) =>
+    call<DrawnScore>("/planner/score", json("POST", { breasts, strokes })),
 
   // trainer notes
   note: (exam: string) => call<{ text: string }>(`/notes/${id(exam)}`),

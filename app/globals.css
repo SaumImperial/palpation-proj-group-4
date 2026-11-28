@@ -364,3 +364,6 @@ label.stack select { flex: 1; }
 .model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .model-grid .chart { height: 220px; }
 @media (max-width: 1100px) { .check-grid, .stroke-grid, .planner-grid, .model-grid { grid-template-columns: 1fr; } }
+
+/* Route planner: drawing a route with the mouse */
+canvas.drawable { cursor: crosshair; touch-action: none; }

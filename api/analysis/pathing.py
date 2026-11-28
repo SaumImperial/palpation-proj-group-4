@@ -65,19 +65,25 @@ def direction_shares(proc: Processed, geometry: Geometry) -> dict[str, float]:
     """How the examiner moved from one press to the next on the same breast, as shares of squared movement
     (each pair adds to 100): up-down vs across, and towards/away from the nipple (radial) vs around it.
     50 = no preference. Press to press shows the route; row to row is swamped by small circling motions."""
-    sums = {"vertical": 0.0, "across": 0.0, "radial": 0.0, "around": 0.0}
-    hops = 0
     presses = [q for q in proc.presses if q.breast]
-    for a, b in zip(presses[:-1], presses[1:]):
-        dx, dz = b.x - a.x, b.z - a.z
+    return hop_shares([(a.x, a.z, b.x, b.z, a.breast) for a, b in zip(presses[:-1], presses[1:]) if a.breast == b.breast],
+                      geometry)
+
+
+def hop_shares(hops, geometry: Geometry) -> dict[str, float]:
+    """Direction shares from moves (x0, z0, x1, z1, breast) on one breast each; see direction_shares."""
+    sums = {"vertical": 0.0, "across": 0.0, "radial": 0.0, "around": 0.0}
+    n = 0
+    for x0, z0, x1, z1, key in hops:
+        dx, dz = x1 - x0, z1 - z0
         d = float(np.hypot(dx, dz))
-        if a.breast != b.breast or not config.HOP_MIN_MM <= d <= config.HOP_MAX_MM:
+        if not config.HOP_MIN_MM <= d <= config.HOP_MAX_MM:
             continue
-        hops += 1
+        n += 1
         sums["vertical"] += dx * dx
         sums["across"] += dz * dz
-        br = geometry.breasts[a.breast]
-        rx, rz = a.x - br.centre_x, a.z - br.centre_z
+        br = geometry.breasts[key]
+        rx, rz = x0 - br.centre_x, z0 - br.centre_z
         r = float(np.hypot(rx, rz))
         if r > 5:                                                 # direction is meaningless at the nipple itself
             radial = (dx * rx + dz * rz) / r
@@ -86,7 +92,7 @@ def direction_shares(proc: Processed, geometry: Geometry) -> dict[str, float]:
     out = {}
     for a, b in (("vertical", "across"), ("radial", "around")):
         total = sums[a] + sums[b]
-        out[f"{a}_share_pct"] = 100.0 * sums[a] / total if total and hops >= config.HOP_MIN_COUNT else np.nan
+        out[f"{a}_share_pct"] = 100.0 * sums[a] / total if total and n >= config.HOP_MIN_COUNT else np.nan
     return out
 
 
@@ -166,20 +172,31 @@ def route_distance(proc: Processed, geometry: Geometry, ideal: Route, n: int = c
     at the other end is not punished. Breasts are averaged by how long each was examined."""
     s = proc.samples
     on = s["contact"].to_numpy()
-    out = {"frechet_mm": [], "dtw_mm": [], "weight": []}
-    for key, br in geometry.breasts.items():
+    paths = {}
+    for key in geometry.breasts:
         here = on & (s["breast"].to_numpy() == key)
-        ref = ideal.breast == key
-        if here.sum() < config.STEADY_MIN_ROWS or not ref.any():
+        if here.sum() >= config.STEADY_MIN_ROWS:
+            paths[key] = (s["ax"].to_numpy()[here], s["az"].to_numpy()[here])
+    return distance_to(paths, geometry, ideal, n)
+
+
+def distance_to(paths: dict[str, tuple[np.ndarray, np.ndarray]], geometry: Geometry, ref_route: Route,
+                n: int = config.COMPARE_POINTS) -> dict[str, float]:
+    """Fréchet and DTW from each breast's path (x, z in order) to a reference route; see route_distance."""
+    out = {"frechet_mm": [], "dtw_mm": [], "weight": []}
+    for key, (x, z) in paths.items():
+        br = geometry.breasts[key]
+        ref = ref_route.breast == key
+        if not ref.any() or len(x) < 2:
             continue
-        theirs = resample(s["ax"].to_numpy()[here], s["az"].to_numpy()[here], n)
-        base = resample(ideal.x[ref], ideal.z[ref], n)
+        theirs = resample(x, z, n)
+        base = resample(ref_route.x[ref], ref_route.z[ref], n)
         flipped = base.copy()
         flipped[:, 0] = 2 * br.centre_x - flipped[:, 0]
         variants = [base, base[::-1], flipped, flipped[::-1]]
         out["frechet_mm"].append(min(frechet(theirs, v) for v in variants))
         out["dtw_mm"].append(min(dtw(theirs, v) for v in variants))
-        out["weight"].append(float(here.sum()))
+        out["weight"].append(float(len(x)))
     if not out["weight"]:
         return {"frechet_mm": np.nan, "dtw_mm": np.nan}
     return {k: float(np.average(out[k], weights=out["weight"])) for k in ("frechet_mm", "dtw_mm")}
@@ -194,6 +211,69 @@ def path_metrics(proc: Processed, geometry: Geometry, grid, first_touch: np.ndar
     m["path_efficiency_pct"] = min(100.0, 100.0 * ideal_mm * coverage_pct / 100.0 / travel_mm) if ok else np.nan
     m["strip_order_pct"] = strip_order_pct(first_touch, grid, geometry)
     return m
+
+
+def _label(x: np.ndarray, z: np.ndarray, geometry: Geometry) -> np.ndarray:
+    """Which breast each point is on ("" for neither)."""
+    out = np.full(len(x), "", dtype=object)
+    for key, br in geometry.breasts.items():
+        out[(out == "") & br.contains(x, z)] = key
+    return out
+
+
+def score_drawn(strokes: list[tuple[np.ndarray, np.ndarray]], geometry: Geometry, grid,
+                compare: Route | None = None) -> dict:
+    """Score a route drawn by hand. Each stroke is one continuous touch; the finger lifts between strokes.
+    Coverage uses the same fingertip size as the recordings, and the measures are the ones in the Report."""
+    xs, zs, labels, travel, hops, per_stroke = [], [], [], 0.0, [], []
+    for x, z in strokes:
+        x, z = np.asarray(x, float), np.asarray(z, float)
+        if not len(x):
+            continue
+        length = float(np.hypot(np.diff(x), np.diff(z)).sum())
+        dense = resample(x, z, max(2, int(np.ceil(length)) + 1)) if length > 0 else np.c_[x[:1], z[:1]]
+        lab = _label(dense[:, 0], dense[:, 1], geometry)
+        same = (lab[1:] == lab[:-1]) & (lab[1:] != "")
+        travel += float(np.hypot(*np.diff(dense, axis=0).T)[same].sum()) if len(dense) > 1 else 0.0
+        if length >= config.LANE_MM:                               # moves of one lane width name the pattern
+            step = resample(x, z, int(length // config.LANE_MM) + 1)
+            sl = _label(step[:, 0], step[:, 1], geometry)
+            hops += [(*step[i], *step[i + 1], sl[i]) for i in range(len(step) - 1) if sl[i] and sl[i] == sl[i + 1]]
+        xs.append(dense[:, 0]); zs.append(dense[:, 1]); labels.append(lab)
+        per_stroke.append(len(dense))
+    if not xs:
+        return {"strokes": 0}
+    x, z, lab = np.concatenate(xs), np.concatenate(zs), np.concatenate(labels)
+
+    order = np.arange(len(x), dtype=float)                         # drawing order stands in for time
+    first = np.full(grid.shape, np.inf)
+    ix, iz, p = grid._stamp_cells(x, z)
+    np.minimum.at(first, (ix, iz), order[p])
+    touched = np.isfinite(first)
+    coverage = grid.percent(touched, grid.any_breast)
+    ideal = grid.ideal
+    ok = travel >= config.MIN_TRAVEL_MM
+
+    m = hop_shares(hops, geometry)
+    paths = {k: (x[lab == k], z[lab == k]) for k in geometry.breasts if (lab == k).sum() >= 2}
+    vs_ideal = distance_to(paths, geometry, ideal)
+    vs_model = distance_to(paths, geometry, compare) if compare is not None else {"frechet_mm": np.nan, "dtw_mm": np.nan}
+    code = np.where(touched & grid.any_breast, 2, np.where(grid.any_breast, 1, 0))
+    return {
+        "strokes": len(per_stroke),
+        "coverage_pct": coverage,
+        "coverage_by_breast": {k: grid.percent(touched, mask) for k, mask in grid.breast_mask.items()},
+        "travel_mm": travel,
+        "ideal_mm": ideal.length_mm,
+        "efficiency_pct": min(100.0, 100.0 * ideal.length_mm * coverage / 100.0 / travel) if ok else np.nan,
+        "pattern": pattern_name(m), **m,
+        "strip_order_pct": strip_order_pct(first, grid, geometry),
+        "dtw_ideal_mm": vs_ideal["dtw_mm"], "frechet_ideal_mm": vs_ideal["frechet_mm"],
+        "dtw_model_mm": vs_model["dtw_mm"], "frechet_model_mm": vs_model["frechet_mm"],
+        # 0 = off the breasts, 1 = missed, 2 = covered; row by row (head to feet), cells across
+        "map": {"x0": grid.x0, "z0": grid.z0, "cell": grid.cell, "nx": grid.nx, "nz": grid.nz,
+                "cells": "".join(map(str, code.ravel()))},
+    }
 
 
 # a route learnt from examiners: which zone of the breast they move to next

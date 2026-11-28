@@ -28,7 +28,16 @@ export class MapPainter {
   hint: Hint | null = null;
   showLumps = false;
 
+  /** The last draw's mm-to-pixel mapping, so a mouse position can be turned back into mm. */
+  private view = { scale: 1, ox: 0, oy: 0 };
+
   constructor(private canvas: HTMLCanvasElement) {}
+
+  /** A point on the page (clientX, clientY) as a position on the model in mm. */
+  toMm(clientX: number, clientY: number): { x: number; z: number } {
+    const r = this.canvas.getBoundingClientRect(), v = this.view;
+    return { z: (clientX - r.left - v.ox) / v.scale, x: (clientY - r.top - v.oy) / v.scale };
+  }
 
   setScene(dataset: Dataset | null, surface: Surface | null): void {
     if (dataset === this.dataset && surface === this.surface) return;
@@ -61,6 +70,7 @@ export class MapPainter {
     const left = g.z0 - 15, top = g.x0 - 22, width = g.nz * g.cell + 30, height = g.nx * g.cell + 34;
     const scale = Math.min(w / width, h / height);
     const ox = (w - width * scale) / 2 - left * scale, oy = (h - height * scale) / 2 - top * scale;
+    this.view = { scale, ox, oy };
     const sx = (z: number) => z * scale + ox, sy = (x: number) => x * scale + oy;
     const s = d.settings;
 

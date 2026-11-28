@@ -33,7 +33,7 @@ features from both are moved into it.
 | Compare | desktop + Carla | Four views. Side by side: 2 to 4 recordings with linked playback, aligned by time or %, measures table, B − A difference. Search patterns: every examination's presses in order from above, one scale. Pressure: force while touching (box plots) and time at each pressure. By group: measures by experience level or mode |
 | Report | desktop | 6-point checklist, every measure against the group median and rank, coverage maps, coverage over time, search path (pattern, efficiency, lane order, distance from the ideal, with the ideal or learnt route on the map), stroke mix, feedback, what the examiner said, PDF report and all reports as a zip |
 | Analysis | desktop | One measure across all examinations, scatter of two measures, technique styles (clustering), stroke types, expert vs novice classifier, checks against the transcripts, ranking, CSV export |
-| Route planner | new | A route for a new patient from the trained route model, the ideal strips or the learnt route: breast size and position (presets or geometry.json), which breast first, playback, CSV export, how well the model does on examiners it never saw, retrain |
+| Route planner | new | A route for a new patient from the trained route model, the ideal strips or the learnt route, or drawn by hand with the mouse and scored straight away (coverage with missed areas in red, efficiency, pattern, lane order, distance from the ideal and from the model's route): breast size and position (presets or geometry.json), which breast first, playback, CSV export, how well the model does on examiners it never saw, retrain |
 | All examinations | desktop + Carla | Sortable table of every measure, group averages, select to compare or open in Review, CSV export |
 
 ## Backend endpoints (all under `/api/py`)
@@ -56,7 +56,7 @@ features from both are moved into it.
 | `GET /table`, `GET /reference`, `GET /analysis/styles` | every examination's measures, senior average, technique styles |
 | `GET /analysis/ideal-path`, `GET /analysis/learned-route` | the ideal vertical-strip route; the zone route learnt from the best examiners |
 | `GET /analysis/strokes`, `GET /analysis/skill`, `GET /analysis/transcript-check` | stroke types and mix; expert vs novice classifier; checks against the transcripts |
-| `GET /planner/model`, `POST /planner/train`, `GET /planner/study`, `POST /planner/plan` | route model report, retrain it (saved in `data/model/`), the study geometry, plan a route |
+| `GET /planner/model`, `POST /planner/train`, `GET /planner/study`, `POST /planner/plan`, `POST /planner/score` | route model report, retrain it (saved in `data/model/`), the study geometry, plan a route, score a hand-drawn route |
 | `GET /notes/{id}`, `PUT /notes/{id}` | trainer notes |
 | `GET /model/mesh` | the 3D breast model in the tracker frame |
 | `GET /exams/{id}/model-offset` | how far the 3D model sat from its usual place in that recording |
@@ -70,7 +70,7 @@ features from both are moved into it.
 5. ✅ 3D view (Carla's viewer, converted to TSX); synced videos in Review and the 3D view; Compare: search patterns, pressure, by group
 6. ✅ Estimated values listed in the toolbar; TODO files for the lab's missing information
 7. ⬜ Feedback round
-8. ✅ Tests: 37 pytest (data loading, processing and measures, search path, ML, API, sign-in) and 11 Vitest (frontend helpers); CI on every pull request to main
+8. ✅ Tests: 40 pytest (data loading, processing and measures, search path, ML, API, sign-in) and 11 Vitest (frontend helpers); CI on every pull request to main
 9. ⬜ Dark mode
 
 ## Still open (not features)

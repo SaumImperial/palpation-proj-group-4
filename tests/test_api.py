@@ -69,3 +69,5 @@ def test_path_and_ml_routes_answer(api_url):
     _, _, study = get(f"{api_url}/planner/study")
     plan = post(f"{api_url}/planner/plan", {"breasts": json.loads(study), "method": "ideal"})
     assert plan["coverage_pct"] > 80
+    drawn = post(f"{api_url}/planner/score", {"breasts": json.loads(study), "strokes": [{"x": plan["x"][:40], "z": plan["z"][:40]}]})
+    assert drawn["strokes"] == 1 and 0 < drawn["coverage_pct"] < 100

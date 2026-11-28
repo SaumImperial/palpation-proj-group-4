@@ -28,7 +28,21 @@ class PlanIn(BaseModel):
     order: list[str] | None = None
 
 
-def _geometry(body: PlanIn) -> Geometry:
+class StrokeIn(BaseModel):
+    x: list[float]
+    z: list[float]
+
+
+class DrawnIn(BaseModel):
+    breasts: dict[str, BreastIn]
+    strokes: list[StrokeIn]
+
+
+MAX_DRAWN_POINTS = 20000
+_model_routes: dict = {}                     # the model's route per patient, so redrawing doesn't replan it
+
+
+def _geometry(body: PlanIn | DrawnIn) -> Geometry:
     if set(body.breasts) != {"negZ", "posZ"}:
         raise DataError("Both breasts are needed.", "Give a centre and radius for the right (negZ) and left (posZ) breast.")
     return Geometry.from_dict({"breasts": {k: b.model_dump() for k, b in body.breasts.items()}, "lumps": []})
@@ -83,3 +97,26 @@ def post_plan(request: Request, body: PlanIn):
            if route.get("travel_mm") and body.method != "learned" else None}
     out.pop("breast", None)
     return payloads.clean(out)
+
+
+@router.post("/score")
+def post_score(request: Request, body: DrawnIn):
+    """Score a route drawn with the mouse: coverage, the Report's path measures, and how far it is from the
+    ideal strips and from the trained model's route (if the model has been trained)."""
+    geometry = _geometry(body)
+    if any(len(st.x) != len(st.z) for st in body.strokes):
+        raise DataError("A stroke has different numbers of x and z points.", "Send x and z of the same length.")
+    if sum(len(st.x) for st in body.strokes) > MAX_DRAWN_POINTS:
+        raise DataError("That drawing has too many points.", f"Keep it under {MAX_DRAWN_POINTS} points; clear it and draw again.")
+    model = store_of(request).route_model
+    compare = None
+    if model is not None:
+        key = (id(model), tuple(sorted((k, b.centre_x, b.centre_z, b.radius) for k, b in geometry.breasts.items())))
+        if key not in _model_routes:
+            _model_routes.clear()
+            r = route_model.plan(model, geometry)
+            _model_routes[key] = pathing.Route(np.asarray(r["x"], float), np.asarray(r["z"], float),
+                                               np.asarray(r["breast"], dtype=object))
+        compare = _model_routes[key]
+    strokes = [(np.asarray(st.x, float), np.asarray(st.z, float)) for st in body.strokes]
+    return payloads.clean(pathing.score_drawn(strokes, geometry, metrics.CoverageGrid(geometry), compare))

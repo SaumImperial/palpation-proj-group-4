@@ -67,3 +67,33 @@ def test_learnt_route_follows_the_common_moves(tmp_path):
     seqs = [["posZ:00", "posZ:01", "posZ:02"], ["posZ:00", "posZ:01", "posZ:02"], ["posZ:02", "posZ:00"]]
     route = pathing.learn_route(seqs, d.geometry)
     assert route["zones"] == ["posZ:00", "posZ:01", "posZ:02"] and len(route["x"]) == 3
+
+
+def _grid(tmp_path):
+    d, _ = load(tmp_path / "data", {"ID301": trace(strips(70, 120))})
+    return d.geometry, metrics.CoverageGrid(d.geometry)
+
+
+def test_drawing_the_ideal_strips_scores_like_the_ideal(tmp_path):
+    geometry, grid = _grid(tmp_path)
+    ideal = grid.ideal
+    strokes = [(ideal.x[ideal.breast == k], ideal.z[ideal.breast == k]) for k in ("negZ", "posZ")]
+    s = pathing.score_drawn(strokes, geometry, grid, compare=ideal)
+    assert s["strokes"] == 2 and s["coverage_pct"] > 95
+    assert s["pattern"] == "vertical strips" and s["efficiency_pct"] > 90
+    assert s["dtw_ideal_mm"] < 3 and s["dtw_model_mm"] < 3
+    m = s["map"]
+    assert len(m["cells"]) == m["nx"] * m["nz"] and set(m["cells"]) <= {"0", "1", "2"}
+
+
+def test_one_short_stroke_covers_little_and_has_no_pattern(tmp_path):
+    geometry, grid = _grid(tmp_path)
+    s = pathing.score_drawn([(np.array([0.0, 20.0]), np.array([95.0, 95.0]))], geometry, grid)
+    assert 0 < s["coverage_pct"] < 5 and s["coverage_by_breast"]["negZ"] == 0
+    assert s["pattern"] == "not enough movement" and math.isnan(s["efficiency_pct"])
+    assert math.isnan(s["dtw_model_mm"])                       # no model route to compare with
+
+
+def test_nothing_drawn(tmp_path):
+    geometry, grid = _grid(tmp_path)
+    assert pathing.score_drawn([], geometry, grid) == {"strokes": 0}

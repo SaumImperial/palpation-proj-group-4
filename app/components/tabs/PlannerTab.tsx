@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, asPath, BreastInput, Dataset, PlannedRoute, RouteModelInfo } from "../../lib/api";
+import { api, asPath, BreastInput, Dataset, DrawnScore, PlannedRoute, RouteModelInfo, Stroke } from "../../lib/api";
 import { paintBars } from "../../lib/draw/charts";
 import { downloadCsv } from "../../lib/format";
 import { guard } from "../../lib/log";
@@ -9,8 +9,9 @@ import type { TabProps } from "./types";
 
 const KEYS = ["negZ", "posZ"] as const;
 const FIELDS = [["centre_x", "Down (mm)"], ["centre_z", "Across (mm)"], ["radius", "Radius (mm)"]] as const;
-const METHODS = [["model", "Trained model"], ["ideal", "Ideal strips"], ["learned", "Zone route"]] as const;
-const COLOURS: Record<string, string> = { model: "#2e9d6b", ideal: "#1d4f91", learned: "#e07b39" };
+const METHODS = [["model", "Trained model"], ["ideal", "Ideal strips"], ["learned", "Zone route"], ["draw", "Draw your own"]] as const;
+const COLOURS: Record<string, string> = { model: "#2e9d6b", ideal: "#1d4f91", learned: "#e07b39", draw: "#7b1fa2" };
+const MIN_PEN_MM = 1;           // a new drawn point only after the mouse moves this far
 const map = (b: BreastInput, f: (x: BreastInput[string], k: string) => BreastInput[string]): BreastInput =>
   Object.fromEntries(Object.entries(b).map(([k, v]) => [k, f(v, k)]));
 const PRESETS: Record<string, (b: BreastInput) => BreastInput> = {
@@ -32,6 +33,20 @@ function patientScene(d: Dataset, b: BreastInput): Dataset {
     grid: { ...d.grid, x0, z0, nx: Math.ceil((Math.max(...xs) + pad - x0) / cell), nz: Math.ceil((Math.max(...zs) + pad - z0) / cell) } };
 }
 
+/** The drawn route's coverage as a picture for the map: green covered, red missed. */
+function coverageImage(m: NonNullable<DrawnScore["map"]>): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = m.nz; c.height = m.nx;
+  const ctx = c.getContext("2d")!, img = ctx.createImageData(m.nz, m.nx);
+  for (let i = 0; i < m.cells.length; i++) {
+    const code = m.cells.charCodeAt(i) - 48;
+    if (!code) continue;
+    img.data.set(code === 2 ? [46, 157, 107, 90] : [214, 69, 65, 70], i * 4);
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
 /** Plan a search route for any patient's breast sizes and positions; train and check the route model. */
 export default function PlannerTab({ active, dataset, surface }: TabProps) {
   const [study, setStudy] = useState<BreastInput | null>(null);
@@ -46,6 +61,12 @@ export default function PlannerTab({ active, dataset, surface }: TabProps) {
   const [progress, setProgress] = useState(1000);
   const [playing, setPlaying] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [pen, setPen] = useState<Stroke | null>(null);
+  const [score, setScore] = useState<DrawnScore | null>(null);
+  const [scoring, setScoring] = useState(false);
+  const [showIdeal, setShowIdeal] = useState(true);
+  const drawing = method === "draw";
 
   useEffect(() => {
     if (!active) return;
@@ -60,7 +81,7 @@ export default function PlannerTab({ active, dataset, surface }: TabProps) {
   }, [active, dataset]);
 
   const plan = useCallback(() => {
-    if (!breasts) return;
+    if (!breasts || method === "draw") return;
     setPlanning(true); setPlaying(false);
     guard(async () => {
       try {
@@ -74,6 +95,50 @@ export default function PlannerTab({ active, dataset, surface }: TabProps) {
   // plan again whenever the patient, method or order changes
   useEffect(() => { if (active && breasts) plan(); }, [active, breasts, method, order]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  // drawing: the ideal strips as a guide, and a new score after every stroke or patient change
+  const [guide, setGuide] = useState<PlannedRoute | null>(null);
+  useEffect(() => {
+    if (!active || !drawing || !breasts) return;
+    let current = true;
+    guard(async () => { const g = await api.planRoute(breasts, "ideal", order.split(",")); if (current) setGuide(g); });
+    return () => { current = false; };
+  }, [active, drawing, breasts, order]);
+  useEffect(() => {
+    if (!active || !drawing || !breasts) return;
+    if (!strokes.length) { setScore(null); return; }
+    let current = true;
+    setScoring(true);
+    guard(async () => {
+      try { const s = await api.scoreDrawn(breasts, strokes); if (current) setScore(s); }
+      finally { if (current) setScoring(false); }
+    });
+    return () => { current = false; };
+  }, [active, drawing, breasts, strokes]);
+
+  const penRef = useRef<Stroke | null>(null);
+  const onPen = useCallback((phase: "down" | "move" | "up", at: { x: number; z: number }) => {
+    const p = penRef.current;
+    if (phase === "down") {
+      setPlaying(false); setProgress(1000);
+      penRef.current = { x: [at.x], z: [at.z] };
+    } else if (!p) {
+      return;
+    } else if (phase === "move") {
+      const n = p.x.length - 1;
+      if (Math.hypot(at.x - p.x[n], at.z - p.z[n]) < MIN_PEN_MM) return;
+      penRef.current = { x: [...p.x, at.x], z: [...p.z, at.z] };
+    } else {
+      penRef.current = null;
+      setStrokes((s) => [...s, p]);
+    }
+    setPen(penRef.current);
+  }, []);
+  const drawnPath = useMemo(() => {
+    const all = pen ? [...strokes, pen] : strokes;
+    return all.length ? { x: all.flatMap((s, i) => (i ? [NaN, ...s.x] : s.x)), z: all.flatMap((s, i) => (i ? [NaN, ...s.z] : s.z)) } : null;
+  }, [strokes, pen]);
+  const coverage = useMemo(() => (drawing && score?.map ? coverageImage(score.map) : null), [drawing, score]);
+
   useEffect(() => {
     if (!playing) return;
     let frame = 0;
@@ -86,7 +151,7 @@ export default function PlannerTab({ active, dataset, surface }: TabProps) {
   }, [playing]);
 
   const scene = useMemo(() => (breasts ? patientScene(dataset, breasts) : dataset), [dataset, breasts]);
-  const path = useMemo(() => (route ? asPath(route) : null), [route]);
+  const path = useMemo(() => (drawing ? drawnPath : route ? asPath(route) : null), [drawing, drawnPath, route]);
   const shown = useMemo(() => {
     if (!path) return null;
     const n = Math.max(1, Math.round((progress / 1000) * path.x.length));
@@ -119,7 +184,13 @@ export default function PlannerTab({ active, dataset, surface }: TabProps) {
         <select value={order} onChange={(e) => setOrder(e.target.value)}>
           <option value="negZ,posZ">Right breast first</option><option value="posZ,negZ">Left breast first</option>
         </select>
-        <button className="primary" onClick={plan} disabled={planning}>{planning ? "Planning…" : "Plan route"}</button>
+        {drawing ? (
+          <>
+            <button onClick={() => setStrokes((s) => s.slice(0, -1))} disabled={!strokes.length}>Undo stroke</button>
+            <button onClick={() => setStrokes([])} disabled={!strokes.length}>Clear</button>
+            <label className="check"><input type="checkbox" checked={showIdeal} onChange={(e) => setShowIdeal(e.target.checked)} /> Show ideal strips</label>
+          </>
+        ) : <button className="primary" onClick={plan} disabled={planning}>{planning ? "Planning…" : "Plan route"}</button>}
         <span className="grow" />
         <button disabled={!path} onClick={() => path && downloadCsv(`route_${method}.csv`, ["step", "x_mm", "z_mm"],
           path.x.map((x, i) => [i + 1, x, path.z[i]]).filter((r) => !Number.isNaN(r[1])))}>
@@ -155,7 +226,20 @@ export default function PlannerTab({ active, dataset, surface }: TabProps) {
         </div>
         <div className="card planner-map">
           <div className="stat-row">
-            {route ? (
+            {drawing ? (score?.strokes ? (
+              <>
+                <Stat label="coverage" value={fmt(score.coverage_pct, 0, "%")}
+                  title={`Right breast ${fmt(score.coverage_by_breast?.negZ, 0, "%")}, left breast ${fmt(score.coverage_by_breast?.posZ, 0, "%")}`} />
+                <Stat label="finger travel" value={fmt((score.travel_mm ?? 0) / 1000, 2, " m")} />
+                <Stat label="efficiency" value={fmt(score.efficiency_pct, 0, "%")} title="Ideal strips length for the area covered ÷ your travel (needs 30 cm of travel)" />
+                <Stat label="pattern" value={score.pattern ?? "–"} />
+                <Stat label="lane order" value={fmt(score.strip_order_pct, 0, "%")} title="How closely the area was covered lane after lane" />
+                <Stat label="from ideal (DTW)" value={fmt(score.dtw_ideal_mm, 1, " mm")} title="Average distance from the ideal strips after lining the paths up" />
+                <Stat label="from model (DTW)" value={fmt(score.dtw_model_mm, 1, " mm")} title="Average distance from the trained model's route (– until the model is trained)" />
+                {scoring && <span className="hint">Scoring…</span>}
+              </>
+            ) : <span className="hint">Hold the mouse button and drag across a breast to draw a route. Let go to lift the finger. Green = covered, red = missed.</span>)
+            : route ? (
               <>
                 <Stat label="coverage" value={fmt(route.coverage_pct, 0, "%")} />
                 <Stat label="finger travel" value={fmt(route.travel_mm / 1000, 2, " m")} />
@@ -167,9 +251,14 @@ export default function PlannerTab({ active, dataset, surface }: TabProps) {
             ) : <span className="hint">{planning ? (method === "model" ? "Planning with the trained model (trains it first if needed)…" : "Planning…") : "Click Plan route."}</span>}
           </div>
           <MapCanvas dataset={scene} surface={preset === "Study model" ? surface : null} fingers={finger}
-            overlays={shown ? [{ path: shown, colour: COLOURS[method], width: method === "ideal" ? 1.6 : 2, numbered: method === "learned" }] : []} />
+            heat={coverage} heatRect={coverage && score?.map ? { x0: score.map.x0, z0: score.map.z0, width: score.map.nz * score.map.cell, height: score.map.nx * score.map.cell } : null}
+            onPen={drawing ? onPen : undefined}
+            overlays={[
+              ...(drawing && showIdeal && guide ? [{ path: asPath(guide), colour: COLOURS.ideal, width: 1, dash: [4, 4] }] : []),
+              ...(shown ? [{ path: shown, colour: COLOURS[method], width: drawing ? 2.5 : method === "ideal" ? 1.6 : 2, numbered: method === "learned" }] : []),
+            ]} />
           <div className="playback flat">
-            <button className="play" onClick={() => setPlaying((p) => !p)} disabled={!route}>{playing ? "❚❚ Pause" : "▶ Play route"}</button>
+            <button className="play" onClick={() => setPlaying((p) => !p)} disabled={!path}>{playing ? "❚❚ Pause" : "▶ Play route"}</button>
             <input className="scrub" type="range" min={0} max={1000} value={progress} onChange={(e) => { setPlaying(false); setProgress(Number(e.target.value)); }} />
           </div>
         </div>
