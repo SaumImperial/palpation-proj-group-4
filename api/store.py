@@ -199,6 +199,31 @@ class Store:
     def senior_average(self, trim: bool = False) -> dict[str, float] | None:
         return metrics.reference_average(self.table(trim), "senior")
 
+    def set_video(self, exam_id: str, file: str | None, offset: float) -> None:
+        """Keep an examination's clip (a file in the videos folder; None = the current one) and offset."""
+        dataset = self.require()
+        if not any(e.exam_id == exam_id for e in dataset.exams):
+            raise DataError(f"'{exam_id}' is not one of the loaded examinations.", "Reload the page.")
+        current = self.videos.get(exam_id)
+        file = file or (current["file"] if current else "")
+        if not file:
+            raise DataError("No clip is chosen for this examination.", "Choose one of the files in the videos folder.")
+        if Path(file).name != file or not (config.VIDEOS_DIR / file).is_file():
+            raise DataError(f"'{file}' is not in the videos folder.", f"Put the clip in {config.VIDEOS_DIR} (see data/README.md).")
+        io.save_video(dataset.folder, exam_id, file, float(offset))
+        self.videos[exam_id] = {"file": file, "offset": float(offset)}
+
+    def list_videos(self) -> list[dict]:
+        """Every clip in the videos folder, with the examinations that use it."""
+        if not config.VIDEOS_DIR.is_dir():
+            return []
+        used: dict[str, list[str]] = {}
+        for eid, v in self.videos.items():
+            used.setdefault(v["file"], []).append(eid)
+        return [{"file": p.name, "sizeMb": round(p.stat().st_size / 1e6, 1), "usedBy": sorted(used.get(p.name, []))}
+                for p in sorted(config.VIDEOS_DIR.iterdir())
+                if p.is_file() and not p.name.startswith(".") and p.suffix.lower() in config.VIDEO_TYPES]
+
     def set_note(self, exam_id: str, text: str) -> None:
         if text.strip():
             self.notes[exam_id] = text

@@ -4,14 +4,16 @@ import json
 import urllib.error
 import urllib.request
 
+import pytest
+
 
 def get(url, headers=None):
     with urllib.request.urlopen(urllib.request.Request(url, headers=headers or {})) as r:
         return r.status, r.headers, r.read()
 
 
-def post(url, body):
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
+def post(url, body, method="POST"):
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), method=method,
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req) as r:
         return json.loads(r.read())
@@ -57,6 +59,25 @@ def test_video_is_served_in_byte_ranges(api_url):
     status, headers, body = get(f"{api_url}/exams/ID201/video", {"Range": "bytes=100-199"})
     assert status == 206 and len(body) == 100 and body[0] == 100
     assert headers["Content-Range"].endswith(f"/{256 * 40}")
+
+
+def test_video_clip_and_offset_are_saved(api_url):
+    from api import config
+
+    post(f"{api_url}/dataset/open", {})
+    files = json.loads(get(f"{api_url}/videos")[2])["files"]
+    assert [(f["file"], f["usedBy"]) for f in files] == [("ID201.mp4", ["ID201"])]
+    # an offset lined up in the app is written to videos.csv
+    assert post(f"{api_url}/exams/ID201/video", {"offset": -7.5}, "PUT") == {"available": True, "offset": -7.5, "file": "ID201.mp4"}
+    assert "ID201,ID201.mp4,-7.5" in (config.DATA_DIR / "videos.csv").read_text()
+    # a clip chosen for an examination without one
+    assert post(f"{api_url}/exams/ID202/video", {"file": "ID201.mp4", "offset": 2}, "PUT")["available"] is True
+    assert json.loads(get(f"{api_url}/videos")[2])["files"][0]["usedBy"] == ["ID201", "ID202"]
+    assert "ID202,ID201.mp4,2" in (config.DATA_DIR / "videos.csv").read_text()
+    with pytest.raises(urllib.error.HTTPError) as err:
+        post(f"{api_url}/exams/ID202/video", {"file": "missing.mp4", "offset": 0}, "PUT")
+    assert err.value.code == 400
+    post(f"{api_url}/exams/ID201/video", {"offset": -5.0}, "PUT")      # as the fixture had it, for the other tests
 
 
 def test_path_and_ml_routes_answer(api_url):

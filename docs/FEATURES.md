@@ -19,7 +19,7 @@ features from both are moved into it.
 | Fake data | None: the app uses the real recordings in `data/` |
 | Measures | Desktop's measures (the 18 headline measures plus per-breast and per-quadrant breakdowns), in module C |
 | Transcript | "What the examiner said" comes from `data/events.csv`, served by `GET /api/py/exams/{id}/transcript` |
-| Videos | One video per examination in `data/videos/`, built by `scripts/prepare_videos.py` from the lab's matching spreadsheets (8 confirmed: ID003, ID005–ID011), synced to playback with the offset in `data/videos.csv`. The offset can be nudged, or set by finding the frame of the first press ("Align on first press…"); "Skip to first press" jumps past the flat lead-in. Neither is saved |
+| Videos | One video per examination in `data/videos/`, built by `scripts/prepare_videos.py` from the lab's matching spreadsheets (8 confirmed: ID003, ID005–ID011), synced to playback with the offset in `data/videos.csv`. The offset can be nudged, or set by finding the frame of the first press ("Align on first press…"), and **Save** writes it to `data/videos.csv`; "Skip to first press" jumps past the flat lead-in. An examination without a confirmed video gets its clip chosen in the same panel ("Choose a clip…", from the files in `data/videos/`, each marked with the examinations already using it), which is also written to `videos.csv` |
 | Estimated values | Everything the app guessed is listed in `ESTIMATES` in `api/config.py` and shown under **Estimated values** at the top right, with what each one changes. `data/participants.csv` and `data/geometry.json` hold `TODO`s for what the lab still has to give |
 | Tests | A handful covering the core: data loading, processing and measures, the API, and the frontend helpers. They use synthetic recordings, so CI needs no participant data |
 | Python | 3.12 |
@@ -53,6 +53,7 @@ features from both are moved into it.
 | `GET /exams/{id}/transcript` | what the examiner said |
 | `GET /exams/{id}/events` | teaching moments to jump to |
 | `GET /exams/{id}/video/info`, `GET /exams/{id}/video` | the session video, if listed in `data/videos.csv` |
+| `PUT /exams/{id}/video`, `GET /videos` | keep an examination's clip and offset in `data/videos.csv`; the clips in the videos folder and who uses them |
 | `GET /exams/{id}/report.pdf`, `GET /reports.zip` | PDF reports |
 | `GET /table`, `GET /reference`, `GET /analysis/styles` | every examination's measures, senior average, technique styles |
 | `GET /analysis/similarity` | motion motifs over every examination, and four ways of saying how alike two examinations are (motif mix, overall shape, path, region sequence) |
