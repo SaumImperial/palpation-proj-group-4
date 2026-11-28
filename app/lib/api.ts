@@ -49,6 +49,44 @@ export interface Exam {
   coverageCurve: { t: number[]; pct: number[] };
   pressList: Press[];                    // every press in order, at its peak
   timeShift: number;                     // seconds cut from the start of the original file (for the video)
+  pattern: string;                       // search pattern, e.g. "vertical strips" or "mixed"
+}
+/** A route as x and z in mm; null where the line jumps between breasts. */
+export interface RoutePath { x: (number | null)[]; z: (number | null)[] }
+export interface IdealPath extends RoutePath { lengthMm: number }
+export interface LearnedRoute extends RoutePath { zones: string[]; from: string[] }
+export interface PlannedRoute extends RoutePath {
+  method: string; coverage_pct: number | null; travel_mm: number; steps: number; minutes?: number;
+  idealMm: number; efficiencyPct: number | null;
+}
+export type BreastInput = Record<string, { centre_x: number; centre_z: number; radius: number }>;
+export interface RouteModelInfo {
+  trained: boolean; trained_at?: string; examinations?: string[]; moves?: number; importance?: Record<string, number>;
+  cross_check?: { exact_direction: number | null; within_one_direction: number | null; baseline_repeat_last_move: number | null;
+                  baseline_most_common: number | null; chance: number } | null;
+  new_patients?: { patient: string; coverage_pct: number; steps: number; travel_m: number; ideal_strips_m: number; minutes: number }[];
+}
+export interface StrokeType {
+  id: number; name: string; pieces: number; share_pct: number; length_mm: number; size_mm: number;
+  straightness: number; turns: number; force: number; up_down: number; examples: { u: number[]; v: number[] }[];
+}
+export interface Strokes {
+  pieces: number; seconds_per_piece?: number; pod_modes?: number; types: StrokeType[];
+  mix: Record<string, Record<string, number>>;
+  zones: { zone: string; x: number; z: number; examiners: number; pieces: number; top_type: number; agreement_pct: number }[];
+  methods: { method: string; k: number; silhouette: number; stability: number }[];
+}
+export interface SkillScore { balanced_accuracy: number; auc: number | null; correct: number; tested: number }
+export interface SkillCheck {
+  ready: boolean; reason?: string; features: { key: string; name: string }[];
+  counts: Record<string, number>; unlabelled: number; examinations?: number;
+  compared?: Record<string, SkillScore>; permutation_p?: number; shuffled_mean?: number; shuffles?: number;
+  weights?: { name: string; weight: number; direction: string }[];
+}
+export interface TranscriptCheck {
+  sessions: number; side_switches: number; side_switch_median_error_s: number | null; side_switch_within_10s: number | null;
+  lump_reports: number; window: string; shuffles: number;
+  signals: { signal: string; at_lump_reports: number; at_random_moments: number; p_value: number }[];
 }
 export interface Press { t: number; start: number; end: number; x: number; y: number; z: number; peak: number; hand: number; breast: string }
 export interface Mesh { vertices: [number, number, number][]; faces: [number, number, number][]; breast_region?: number[]; navel_mm: number[] }
@@ -155,8 +193,25 @@ export const api = {
   table: (trim: boolean) => call<TableData>(`/table${q(trim)}`),
   reference: (trim: boolean) => call<Metrics | null>(`/reference${q(trim)}`),
   styles: (trim: boolean) => call<Styles>(`/analysis/styles${q(trim)}`),
+  idealPath: () => call<IdealPath>("/analysis/ideal-path"),
+  learnedRoute: (trim: boolean) => call<LearnedRoute>(`/analysis/learned-route${q(trim)}`),
+  strokes: (trim: boolean) => call<Strokes>(`/analysis/strokes${q(trim)}`),
+  skill: (trim: boolean) => call<SkillCheck>(`/analysis/skill${q(trim)}`),
+  transcriptCheck: () => call<TranscriptCheck>("/analysis/transcript-check"),
+
+  // route planner
+  plannerStudy: () => call<BreastInput>("/planner/study"),
+  routeModel: () => call<RouteModelInfo>("/planner/model"),
+  trainRouteModel: () => call<RouteModelInfo>("/planner/train", { method: "POST" }),
+  planRoute: (breasts: BreastInput, method: string, order: string[]) =>
+    call<PlannedRoute>("/planner/plan", json("POST", { breasts, method, order })),
 
   // trainer notes
   note: (exam: string) => call<{ text: string }>(`/notes/${id(exam)}`),
   saveNote: (exam: string, text: string) => call<{ ok: boolean }>(`/notes/${id(exam)}`, json("PUT", { text })),
 };
+
+/** null in a route means "lift the pen"; the map draws nothing across NaN. */
+export function asPath(r: RoutePath): { x: number[]; z: number[] } {
+  return { x: r.x.map((v) => v ?? NaN), z: r.z.map((v) => v ?? NaN) };
+}
