@@ -10,6 +10,7 @@ from api.data import io
 from api.processing import process
 
 from .conftest import REST_S, make_recording, write_csv
+from .helpers import load, trace
 from .test_api import post
 
 
@@ -47,6 +48,29 @@ def test_circling_the_breast_is_a_circular_pattern(tmp_path):
     kinds = {v["region"].split(":")[1] for v in result["visits"] if v["region"] != patterns.PERIPHERY}
     assert kinds == {"upper_outer", "upper_inner", "lower_outer", "lower_inner"}
     assert result["overall"]["sequence"]["revisits"] > 10
+
+
+def _rows_over(cx, cz, step=2):
+    """Rows 10 mm apart over a breast centred on (cx, cz), `step` mm along each row, 70 mm wide."""
+    pts = []
+    for i, dz in enumerate(range(-30, 31, 10)):
+        xs = list(range(cx - 36, cx + 37, step))
+        pts += [(x, cz + dz) for x in (xs if i % 2 == 0 else xs[::-1])]
+    return pts
+
+
+def test_crossing_to_the_other_breast_starts_a_new_episode(tmp_path):
+    """Right breast, then straight across the gap between the breasts (the periphery) to the left one,
+    without lifting: the nearer breast changes, so there are two episodes and a part for each breast."""
+    right, left = (16, -112), (3, 95)                       # the built-in geometry's breast centres
+    crossing = [(10, z) for z in range(-80, 61, 2)]
+    dataset, proc = load(tmp_path, {"ID302": trace(_rows_over(*right) + crossing + _rows_over(*left))})
+    result = patterns.analyse(proc["ID302"], dataset.geometry)
+    assert [e["breast"] for e in result["episodes"]] == ["negZ", "posZ"]
+    assert set(result["perBreast"]) == {"negZ", "posZ"}
+    assert result["perBreast"]["posZ"]["tStart"] > result["perBreast"]["negZ"]["tEnd"] - 3
+    # the crossing itself is still the periphery in the sequence by area
+    assert any(v["region"] == patterns.PERIPHERY for v in result["visits"])
 
 
 def test_transitions_count_moves_between_regions():

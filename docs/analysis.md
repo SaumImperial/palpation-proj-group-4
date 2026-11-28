@@ -72,7 +72,10 @@ examinations come out *mixed* or *strip*; that is a finding, not a failure of th
 (split where the hand lifts for more than `PATTERN_PAUSE_S`, 3 s, or moves to the other breast for
 at least 2 s; parts shorter than `PATTERN_MIN_EPISODE_S`, 2 s, join their neighbour) and three
 *thirds* with equal amounts of contact (early / middle / late), so the pattern can be followed
-through the examination. In the Paths tab, click an episode or a third on the timeline.
+through the examination. "Each breast" means the nearer breast, periphery included, so a hand that
+crosses the gap between the breasts without lifting changes breast when it passes the midline, and
+the moments just outside a breast circle belong to that breast's part while staying *periphery* in
+the sequence by area. In the Paths tab, click an episode or a third on the timeline.
 
 **Trajectory images.** The contact path drawn in three views (from above, from the feet, from the
 side) at one fixed scale, brightness = time spent (log-compressed). This is the representation the
