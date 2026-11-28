@@ -41,3 +41,33 @@ def get_reference(request: Request, trim: bool = False):
 def get_styles(request: Request, trim: bool = False):
     """Technique styles found by clustering, and a 2D map of every examination."""
     return payloads.clean(styles.styles(store_of(request).table(trim)))
+
+
+@router.get("/analysis/ideal-path")
+def get_ideal_path(request: Request):
+    """The ideal vertical-strip route over both breasts."""
+    return payloads.ideal(store_of(request))
+
+
+@router.get("/analysis/learned-route")
+def get_learned_route(request: Request, trim: bool = False):
+    """Zone order learnt from the most efficient examiners, and who they were."""
+    return payloads.learned(store_of(request), trim)
+
+
+@router.get("/analysis/strokes")
+def get_strokes(request: Request, trim: bool = False):
+    """Stroke types found by clustering short pieces of movement, each examiner's mix, and where each is used."""
+    return payloads.clean(store_of(request).stroke_types(trim))
+
+
+@router.get("/analysis/skill")
+def get_skill(request: Request, trim: bool = False):
+    """Expert vs novice classifier: results, or what it is waiting for."""
+    return payloads.clean(store_of(request).skill_check(trim))
+
+
+@router.get("/analysis/transcript-check")
+def get_transcript_check(request: Request):
+    """Do side switches and lump reports in the transcripts show up in the sensor data?"""
+    return payloads.clean(store_of(request).transcript_check())

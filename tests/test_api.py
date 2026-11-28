@@ -57,3 +57,15 @@ def test_video_is_served_in_byte_ranges(api_url):
     status, headers, body = get(f"{api_url}/exams/ID201/video", {"Range": "bytes=100-199"})
     assert status == 206 and len(body) == 100 and body[0] == 100
     assert headers["Content-Range"].endswith(f"/{256 * 40}")
+
+
+def test_path_and_ml_routes_answer(api_url):
+    post(f"{api_url}/dataset/open", {})
+    _, _, body = get(f"{api_url}/analysis/ideal-path")
+    assert len(json.loads(body)["x"]) > 10
+    for route in ("learned-route", "strokes", "skill", "transcript-check"):
+        status, _, _ = get(f"{api_url}/analysis/{route}")
+        assert status == 200
+    _, _, study = get(f"{api_url}/planner/study")
+    plan = post(f"{api_url}/planner/plan", {"breasts": json.loads(study), "method": "ideal"})
+    assert plan["coverage_pct"] > 80

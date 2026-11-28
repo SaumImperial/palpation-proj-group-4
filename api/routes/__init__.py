@@ -6,11 +6,11 @@
 from fastapi import APIRouter, Depends
 
 from .. import auth
-from . import analysis, data, exams, notes, reports
+from . import analysis, data, exams, notes, planner, reports
 from .auth_routes import router as public
 
 protected = APIRouter(dependencies=[Depends(auth.require_user)])
-for module in (data, exams, analysis, reports, notes):
+for module in (data, exams, analysis, planner, reports, notes):
     protected.include_router(module.router)
 
 __all__ = ["public", "protected"]
