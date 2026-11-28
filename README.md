@@ -78,17 +78,18 @@ api/                       BACKEND (FastAPI), every route under /api/py
   data/                    module A: read the CSVs, pad, transcripts, videos list -> typed objects
   processing.py            module B: cleaning, contact, presses, per-breast phases, pressure pad
   analysis/                module C: the measures, checklist, feedback, group stats, technique styles
-  ml.py                    module C (later): machine learning on the feature table
+  analysis/pathing.py      search path: ideal strips, pattern, efficiency, Frechet/DTW, learnt zone route
+  ml/                      route model, stroke types, expert vs novice classifier, transcript checks
   report_pdf.py            PDF report
   model_fit.py             where the 3D model sat in each recording (display only)
   store.py, payloads.py    what is loaded (cached) and its JSON form
-  routes/                  data.py, exams.py, analysis.py, reports.py, notes.py, auth_routes.py
+  routes/                  data.py, exams.py, analysis.py, planner.py, reports.py, notes.py, auth_routes.py
   auth.py, errors.py
 app/                       FRONTEND (Next.js + React, TypeScript)
   page.tsx, layout.tsx, globals.css
   components/App.tsx       sign-in, then the app
   components/shell/        AppShell (toolbar, tabs, status line), FolderPicker, ErrorBanner, LoginScreen
-  components/tabs/         one component per tab: ReviewTab, View3DTab, CompareTab, ReportTab, AnalysisTab, ExamsTab
+  components/tabs/         one component per tab: ReviewTab, View3DTab, CompareTab, ReportTab, AnalysisTab, PlannerTab, ExamsTab
   components/three/        the 3D scene (react-three-fiber), from Carla's prototype
   components/compare/      Compare views: search patterns, pressure, by group
   components/common/       shared pieces: ExamPane (maps + pressure plot), MapCanvas, PressurePlot, ChartCanvas,

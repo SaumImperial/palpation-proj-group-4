@@ -22,14 +22,14 @@ earlier one's raw material (for example, module C never reads CSV files).
 | **Main functions** | `process(exam, geometry, trim)`, `process_pad(pad, samples)` |
 | **Tests** | `tests/test_analysis.py` (presses, trim) |
 
-## C. Analysis: `api/analysis/` (and `api/ml.py` later)
+## C. Analysis: `api/analysis/` and `api/ml/`
 
 | | |
 |---|---|
 | **Takes in** | module B's `Processed` and the `Geometry` |
-| **Gives out** | a dict of measures per examination (`metrics.compute_metrics`; names, units and groups in `metric_catalogue`), the coverage grid and maps, feedback tips, the 6-point checklist (`technique.checklist`), the table of every examination (`feature_table`), group averages, ranks and technique styles (`styles.styles`, PCA + k-means) |
+| **Gives out** | a dict of measures per examination (`metrics.compute_metrics`; names, units and groups in `metric_catalogue`), the coverage grid and maps, feedback tips, the 6-point checklist (`technique.checklist`), the table of every examination (`feature_table`), group averages, ranks and technique styles (`styles.styles`, PCA + k-means), the search path measures and ideal route (`pathing`). `api/ml/`: the route model for new patients (`route_model`, random forest, saved in `data/model/`), stroke types (`strokes`, k-means on short pieces of movement), the expert vs novice classifier (`skill`, waits for experience levels) and the checks against the transcripts (`transcript_check`) |
 | **Good to know** | every threshold is in `api/config.py`; the guessed ones are listed in `ESTIMATES` |
-| **Tests** | `tests/test_analysis.py` (measures in range, checklist) |
+| **Tests** | `tests/test_analysis.py` (measures in range, checklist), `tests/test_pathing.py`, `tests/test_ml.py` |
 
 ## Serving it: `api/store.py`, `api/payloads.py`, `api/routes/`
 
