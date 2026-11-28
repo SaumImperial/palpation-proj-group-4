@@ -44,6 +44,12 @@ def get_styles(request: Request, trim: bool = False):
     return payloads.clean(styles.styles(store_of(request).table(trim)))
 
 
+@router.get("/analysis/similarity")
+def get_similarity(request: Request, trim: bool = False):
+    """Motion motifs over every examination and four ways of saying how alike two examinations are (ml.py)."""
+    return payloads.clean(store_of(request).similarity(trim))
+
+
 @router.get("/exams/{exam_id}/patterns")
 def get_patterns(request: Request, exam_id: str, trim: bool = False):
     """Search pattern: regions and their sequence, direction of travel, episodes and thirds (analysis/patterns.py)."""

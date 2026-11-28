@@ -131,6 +131,18 @@ PATTERN_STEP_MM = 4.0            # the path is resampled this often before the d
 PATTERN_SMOOTH_S = 2.0           # smoothing that removes the small circles at each spot
 PATTERN_MIN_SCORE = {"strip": 0.30, "circular": 0.20, "radial": 0.20}   # below these the label is "mixed"
 
+# motion motifs and similarity between examinations (ml.py, from Carla's prototype)
+ML_WINDOW_S = 5.0                # Ding (2023) used 4.2-5.4 s windows
+ML_WINDOW_STRIDE = 0.75          # each window starts three quarters of a window after the last
+ML_WINDOW_MIN_ACTIVE = 0.5       # a window needs this share of contact
+ML_MOTIF_SIZE = 32               # window images are 32 x 32 pixels per view
+ML_MOTIF_EXTENT_MM = 60.0        # half-width of the box a window is drawn in
+ML_LATENT = 16                   # PCA components for the window images
+ML_MOTIF_K_RANGE = (3, 8)        # number of motifs tried (the best silhouette wins)
+ML_EXAM_K_RANGE = (2, 5)         # number of groups of examinations tried
+ML_DTW_POINTS = 100              # each path is resampled to this many points before time warping
+ML_SEED = 0                      # fixed, so the groups do not change between page loads
+
 # playback and display
 DEFAULT_TRAIL_S = 10.0
 PLAYBACK_FPS = 30

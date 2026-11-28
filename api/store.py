@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import config, model_fit, processing
+from . import config, ml, model_fit, processing
 from .analysis import metrics, patterns, styles
 from .data import io
 from .errors import DataError
@@ -41,6 +41,7 @@ class Store:
         self._pads: dict[tuple[str, bool], processing.PadProcessed] = {}
         self._offsets: dict[str, dict] = {}
         self._patterns: dict[tuple[str, bool], dict] = {}
+        self._similarity: dict[bool, dict] = {}
 
     def open(self, path: Path | str, version: str | None = None) -> None:
         """Load one version of the study folder, or a single CSV."""
@@ -63,6 +64,7 @@ class Store:
         self._offsets.clear()
         self._pads.clear()
         self._patterns.clear()
+        self._similarity.clear()
 
     def require(self):
         if self.dataset is None:
@@ -95,6 +97,14 @@ class Store:
         if key not in self._patterns:
             self._patterns[key] = patterns.analyse(self.data(exam_id, trim).proc, self.require().geometry)
         return self._patterns[key]
+
+    def similarity(self, trim: bool = False) -> dict:
+        """Motion motifs and similarity over every examination (ml.py), worked out once per dataset."""
+        if trim not in self._similarity:
+            exams = [{"id": e.exam_id, "proc": self.data(e.exam_id, trim).proc,
+                      "regionString": self.patterns(e.exam_id, trim)["regionString"]} for e in self.require().exams]
+            self._similarity[trim] = ml.analyse(exams, self.dataset.geometry)
+        return self._similarity[trim]
 
     def pad(self, exam_id: str, trim: bool = False) -> processing.PadProcessed:
         """Processed pressure-pad frames. Only a few are kept because they are large."""
