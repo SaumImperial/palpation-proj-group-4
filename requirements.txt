@@ -5,4 +5,5 @@ numpy>=1.26,<3
 pandas>=2.1
 matplotlib>=3.8      # PDF reports
 scipy>=1.11          # scripts/make_mesh.py, fitting the 3D model per recording
+scikit-learn>=1.4    # route model and expert vs novice classifier (api/ml/)
 openpyxl>=3.1        # scripts/prepare_videos.py (reads the video matching spreadsheets)

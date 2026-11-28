@@ -1,4 +1,4 @@
-"""Module C (continued): machine learning on the palpation paths, ported from Carla's prototype.
+"""Motion motifs and similarity between examinations, ported from Carla's prototype.
 
 Two unsupervised analyses over every examination, both from published methods:
 
@@ -29,9 +29,9 @@ import numpy as np
 from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.spatial.distance import cdist, squareform
 
-from . import config
-from .analysis import patterns as P
-from .analysis.styles import _kmeans
+from .. import config
+from ..analysis import patterns as P
+from ..analysis.styles import _kmeans
 
 REFERENCES = {
     "ding2023": P.REFERENCES["ding2023"],

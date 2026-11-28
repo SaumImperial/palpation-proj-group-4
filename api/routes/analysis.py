@@ -46,7 +46,7 @@ def get_styles(request: Request, trim: bool = False):
 
 @router.get("/analysis/similarity")
 def get_similarity(request: Request, trim: bool = False):
-    """Motion motifs over every examination and four ways of saying how alike two examinations are (ml.py)."""
+    """Motion motifs over every examination and four ways of saying how alike two examinations are (ml/similarity.py)."""
     return payloads.clean(store_of(request).similarity(trim))
 
 
@@ -64,3 +64,27 @@ def get_path_images(request: Request, exam_id: str, trim: bool = False,
     images, source = patterns.trajectory_images(store.data(exam_id, trim).proc, store.require().geometry, size)
     return {"source": source, "size": size, "views": {k: patterns.png_b64(v) for k, v in images.items()},
             "bounds": {k: [list(a) for a in v] for k, v in patterns.VIEW_BOUNDS.items()}}
+
+
+@router.get("/analysis/ideal-path")
+def get_ideal_path(request: Request):
+    """The ideal vertical-strip route over both breasts."""
+    return payloads.ideal(store_of(request))
+
+
+@router.get("/analysis/learned-route")
+def get_learned_route(request: Request, trim: bool = False):
+    """Zone order learnt from the most efficient examiners, and who they were."""
+    return payloads.learned(store_of(request), trim)
+
+
+@router.get("/analysis/skill")
+def get_skill(request: Request, trim: bool = False):
+    """Expert vs novice classifier: results, or what it is waiting for."""
+    return payloads.clean(store_of(request).skill_check(trim))
+
+
+@router.get("/analysis/transcript-check")
+def get_transcript_check(request: Request):
+    """Do side switches and lump reports in the transcripts show up in the sensor data?"""
+    return payloads.clean(store_of(request).transcript_check())

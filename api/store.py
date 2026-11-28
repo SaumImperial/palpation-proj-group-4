@@ -9,10 +9,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import config, ml, model_fit, processing
-from .analysis import metrics, patterns, styles, under
+from . import config, model_fit, processing
+from .analysis import metrics, pathing, patterns, styles, under
 from .data import io
 from .errors import DataError
+from .ml import route_model, skill, transcript_check
+from .ml import similarity as similarity_ml
 
 
 @dataclass
@@ -43,6 +45,9 @@ class Store:
         self._offsets: dict[str, dict] = {}
         self._patterns: dict[tuple[str, bool], dict] = {}
         self._similarity: dict[bool, dict] = {}
+        self._routes: dict[bool, dict] = {}
+        self._ml: dict[tuple, dict] = {}
+        self.route_model = route_model.load(config.MODEL_DIR)
 
     def open(self, path: Path | str, version: str | None = None) -> None:
         """Load one version of the study folder, or a single CSV."""
@@ -66,6 +71,8 @@ class Store:
         self._pads.clear()
         self._patterns.clear()
         self._similarity.clear()
+        self._routes.clear()
+        self._ml.clear()
 
     def require(self):
         if self.dataset is None:
@@ -110,11 +117,11 @@ class Store:
         return self._patterns[key]
 
     def similarity(self, trim: bool = False) -> dict:
-        """Motion motifs and similarity over every examination (ml.py), worked out once per dataset."""
+        """Motion motifs and similarity over every examination (ml/similarity.py), worked out once per dataset."""
         if trim not in self._similarity:
             exams = [{"id": e.exam_id, "proc": self.data(e.exam_id, trim).proc,
                       "regionString": self.patterns(e.exam_id, trim)["regionString"]} for e in self.require().exams]
-            self._similarity[trim] = ml.analyse(exams, self.dataset.geometry)
+            self._similarity[trim] = similarity_ml.analyse(exams, self.dataset.geometry)
         return self._similarity[trim]
 
     def pad(self, exam_id: str, trim: bool = False) -> processing.PadProcessed:
@@ -137,6 +144,52 @@ class Store:
                     for d in (self.data(e.exam_id, trim) for e in self.require().exams)]
             self._tables[trim] = pd.DataFrame(rows)
         return self._tables[trim]
+
+    def procs(self, trim: bool = False) -> dict[str, processing.Processed]:
+        return {e.exam_id: self.data(e.exam_id, trim).proc for e in self.require().exams}
+
+    def ideal(self) -> pathing.Route:
+        """The ideal vertical-strip route over the loaded geometry."""
+        self.require()
+        return self.grid.ideal
+
+    def learned_route(self, trim: bool = False) -> dict:
+        """Zone-to-zone route learnt from the most efficient examiners with good coverage."""
+        if trim not in self._routes:
+            geometry = self.require().geometry
+            teachers = pathing.best_examiners(self.table(trim))
+            seqs = [pathing.zone_sequence(self.data(i, trim).proc, geometry) for i in teachers]
+            self._routes[trim] = {**pathing.learn_route(seqs, geometry), "from": teachers}
+        return self._routes[trim]
+
+    def train_route_model(self) -> route_model.RouteModel:
+        """Train the route model on every loaded recording and save it in data/model (not in git)."""
+        dataset = self.require()
+        try:
+            model = route_model.train(self.procs(), dataset.geometry, self.table())
+        except ValueError as err:
+            raise DataError("The route model could not be trained.", str(err)) from err
+        model.save(config.MODEL_DIR)
+        self.route_model = model
+        return model
+
+    def trained_model(self) -> route_model.RouteModel:
+        return self.route_model or self.train_route_model()
+
+    def _once(self, name: str, trim: bool, work):
+        key = (name, trim)
+        if key not in self._ml:
+            self._ml[key] = work()
+        return self._ml[key]
+
+    def skill_check(self, trim: bool = False) -> dict:
+        def work():
+            frame, names = skill.feature_frame(self.table(trim), self.similarity(trim)["motifs"])
+            return skill.evaluate(frame, names)
+        return self._once("skill", trim, work)
+
+    def transcript_check(self) -> dict:
+        return self._once("transcripts", False, lambda: transcript_check.transcript_check(self.procs(), self.events))
 
     def transcript(self, exam_id: str, trim: bool = False) -> list[dict]:
         """What the examiner said, on the examination's own clock."""
