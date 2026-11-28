@@ -104,17 +104,19 @@ export default function AppShell({ me, onLogout }: { me: Me; onLogout: () => voi
       <ErrorBanner />
       <nav className="tabs">
         {GROUPS.map((g) => (
-          <button key={g.key} className={g.key === group.key ? "active" : ""}
-            onClick={() => open(lastIn[g.key] ?? g.tabs[0].key)}>{g.title}</button>
+          <div key={g.key} className={`tab-group${g.key === group.key ? " open" : ""}`}>
+            <button className={g.key === group.key ? "active" : ""}
+              onClick={() => open(lastIn[g.key] ?? g.tabs[0].key)}>{g.title}</button>
+            {g.key === group.key && g.tabs.length > 1 && (
+              <span className="sub-tabs">
+                {g.tabs.map((t) => (
+                  <button key={t.key} className={t.key === active ? "on" : ""} onClick={() => open(t.key)}>{t.title}</button>
+                ))}
+              </span>
+            )}
+          </div>
         ))}
       </nav>
-      {group.tabs.length > 1 && (
-        <nav className="tabs sub">
-          {group.tabs.map((t) => (
-            <button key={t.key} className={t.key === active ? "active" : ""} onClick={() => open(t.key)}>{t.title}</button>
-          ))}
-        </nav>
-      )}
       <main>
         {dataset ? TABS.map(({ key, Component }) => (
           <div key={key} className="tab-host" hidden={key !== active}>
