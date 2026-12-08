@@ -26,16 +26,12 @@ until marks are released.
 
 ## Hosting
 
-The site is a separate Vercel project from the app, deployed from this folder only:
+The site is its own Vercel project, deployed from this folder only:
 
-1. In Vercel, **Add New → Project** and import this repository again.
+1. In Vercel, **Add New → Project** and import this repository.
 2. **Root Directory**: `website`. **Framework Preset**: Other. Leave the build command and
    output directory empty (there is nothing to build).
 3. Deploy. Pushes to `main` that change `website/` redeploy it.
-
-In the app's own Vercel project, set **Settings → Git → Ignored Build Step** to
-`git diff HEAD^ HEAD --quiet -- . ':(exclude)website'`, so a website-only change does not
-rebuild the app.
 
 ## Download
 
