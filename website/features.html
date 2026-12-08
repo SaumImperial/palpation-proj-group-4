@@ -26,7 +26,7 @@
     <div class="wrap">
       <p class="kicker">Requirements and how they were met</p>
       <h1>What was asked, and what was built</h1>
-      <p class="lead">Agreed with our customer, Prof Fernando Bello, in three meetings (29 October, 19 November and 25 November 2026). Each row names the feature that answers it and where it is in the app.</p>
+      <p class="lead">Agreed with our customer, Prof Fernando Bello, over three meetings in October and November 2026.</p>
       <p class="todo-block">TEAM: confirm this list against the user stories sent to Prof Bello, and add any requirement that is missing.</p>
     </div>
   </section>
@@ -36,17 +36,17 @@
       <table class="req-table">
         <thead><tr><th>Requirement</th><th>What meets it</th><th>Where</th><th>Status</th></tr></thead>
         <tbody>
-          <tr><td>Visualise the pressure and finger motion of each examination, with the session video if possible</td><td>Playback on a top-down map: a heat map of the last seconds, coverage building up, missed areas, and a pressure plot of both fingers. The same playback drives the 3D model. The video follows it and can be aligned on the first press.</td><td>2D view, 3D view</td><td class="yes">Met</td></tr>
-          <tr><td>Show what the pressure pad under the model feels</td><td>A live pad picture in the 2D view and under the video in the 3D view, for the sessions with pad data.</td><td>2D view, 3D view</td><td class="yes">Met</td></tr>
-          <tr><td>Start the analysis simply, with trajectories and descriptive statistics (mean, peak, time at each pressure)</td><td>About 55 measures per examination, a sortable table of every examination, group averages, CSV export.</td><td>All examinations, Overview</td><td class="yes">Met</td></tr>
-          <tr><td>Compare more than two sessions, chosen by the user</td><td>Side by side (2 to 4, linked playback); any number as search patterns at one scale or as pressure box plots; tick rows in the table to compare.</td><td>Compare</td><td class="yes">Met</td></tr>
-          <tr><td>Help teaching: make the expert's pattern visible</td><td>Six-point checklist, feedback in plain words, a reference route on the map (ideal strips, the route learnt from the best examiners, or another examiner), a next-area hint, trainer notes and a PDF report.</td><td>2D view, Report</td><td class="yes">Met</td></tr>
-          <tr><td>Then machine learning, unsupervised, to capture palpation patterns and sequences</td><td>Each examination read as a search strategy: areas visited, their order, direction of travel, a strip / circular / radial label. Motion motifs from clustering short windows of hand motion, four similarity measures between examinations, and technique styles.</td><td>Paths, Compare → Similarity, Overview</td><td class="yes">Met</td></tr>
-          <tr><td>Plan a route for a new patient from what the data shows</td><td>A route model trained on the recordings, the ideal strips, a learnt zone route, or a route drawn by hand and scored at once.</td><td>Route planner</td><td class="yes">Met</td></tr>
+          <tr><td>Visualise the pressure and finger motion of each examination, with the session video if possible</td><td>Playback on a top-down map with coverage, missed areas and a pressure plot of both fingers. The 3D model and the video follow the same playback.</td><td>2D view, 3D view</td><td class="yes">Met</td></tr>
+          <tr><td>Show what the pressure pad under the model feels</td><td>A live pad picture for the sessions with pad data.</td><td>2D view, 3D view</td><td class="yes">Met</td></tr>
+          <tr><td>Start the analysis simply, with trajectories and descriptive statistics (mean, peak, time at each pressure)</td><td>About 55 measures per examination, a sortable table, group averages, CSV export.</td><td>All examinations, Overview</td><td class="yes">Met</td></tr>
+          <tr><td>Compare more than two sessions, chosen by the user</td><td>2 to 4 side by side with linked playback; any number as search patterns or pressure box plots.</td><td>Compare</td><td class="yes">Met</td></tr>
+          <tr><td>Help teaching: make the expert's pattern visible</td><td>A six-point checklist, plain-word feedback, a reference route on the map, a next-area hint, trainer notes and a PDF report.</td><td>2D view, Report</td><td class="yes">Met</td></tr>
+          <tr><td>Then machine learning, unsupervised, to capture palpation patterns and sequences</td><td>Each examination read as a search strategy (areas, order, direction, a strip / circular / radial label), motion motifs, four similarity measures and technique styles.</td><td>Paths, Compare → Similarity, Overview</td><td class="yes">Met</td></tr>
+          <tr><td>Plan a route for a new patient from what the data shows</td><td>A route model trained on the recordings, ideal strips, or a route drawn by hand and scored at once.</td><td>Route planner</td><td class="yes">Met</td></tr>
           <tr><td>Keep every statistic, but group it so users do not scroll to find things</td><td>Tabs for visualisation, analysis and the full table, each one screen.</td><td>Everywhere</td><td class="yes">Met</td></tr>
-          <tr><td>A web application, with a login to protect the participant videos</td><td>Runs in the browser; sign-in with hashed accounts; recordings and videos never leave the machine.</td><td>Sign-in</td><td class="yes">Met</td></tr>
-          <tr><td>Use the lump positions as ground truth</td><td>"Show lumps" and lump-contact measures are built and wait for the positions from the lab.</td><td>2D view, Report</td><td class="part">Waiting for data</td></tr>
-          <tr><td>Compare junior and senior examiners</td><td>Group comparisons and an expert-versus-novice classifier are built and wait for the experience levels from the lab.</td><td>Compare → By group, Overview</td><td class="part">Waiting for data</td></tr>
+          <tr><td>A web application, with a login to protect the participant videos</td><td>Runs in the browser, with sign-in; recordings never leave the machine.</td><td>Sign-in</td><td class="yes">Met</td></tr>
+          <tr><td>Use the lump positions as ground truth</td><td>Lump display and lump-contact measures, waiting for the positions.</td><td>2D view, Report</td><td class="part">Waiting for data</td></tr>
+          <tr><td>Compare junior and senior examiners</td><td>Group comparisons and an expert-versus-novice classifier, waiting for experience levels.</td><td>Compare → By group, Overview</td><td class="part">Waiting for data</td></tr>
         </tbody>
       </table>
     </div>
@@ -57,7 +57,7 @@
       <h2>Beyond the brief</h2>
       <ul class="cards two">
         <li class="card"><h3>Three versions of the data</h3><p>Raw, high-force filtered and moving average, switched with one control, so results can be checked against the lab's own filtering.</p></li>
-        <li class="card"><h3>Honest about guesses</h3><p>Twelve values the tool estimates (breast circles, pressure bands, pad position…) are listed with what each one changes.</p></li>
+        <li class="card"><h3>Honest about guesses</h3><p>Twelve values the tool estimates are listed with what each one changes.</p></li>
       </ul>
     </div>
   </section>

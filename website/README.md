@@ -21,21 +21,27 @@ video frames). `style.css` uses the same palette as the app.
 
 Search the HTML for `TEAM:` — each one is a yellow placeholder the team has to fill in or delete:
 a demo video, a written comment from Prof Bello, Khizar's line on the About page, a contact,
-and the download link (the GitHub zip only works once the repository is public; a release
-attached to the `v1.0-submission` tag is the better target). The site has to stay online, with
-the download, until marks are released.
+and the download link (see *Download* below). The site has to stay online, with the download,
+until marks are released.
 
 ## Hosting
 
-**GitHub Pages (recommended, free).** The workflow in `.github/workflows/pages.yml` publishes
-this folder whenever `main` changes it. Once, in the repository settings, under *Pages*, set
-*Source* to **GitHub Actions**; the site then appears at
-`https://saumimperial.github.io/palpation-proj-group-4/`. Pages on a private repository needs a
-paid plan, so make the repository public first (the rubric requires that anyway).
+The site is a separate Vercel project from the app, deployed from this folder only:
 
-**Second Vercel project (alternative).** Import the same repository again in Vercel, set the
-*Root Directory* to `website`, and *Framework Preset* to *Other*. No build command, output
-directory `.`. This is separate from the existing Vercel project that serves the app.
+1. In Vercel, **Add New → Project** and import this repository again.
+2. **Root Directory**: `website`. **Framework Preset**: Other. Leave the build command and
+   output directory empty (there is nothing to build).
+3. Deploy. Pushes to `main` that change `website/` redeploy it.
+
+In the app's own Vercel project, set **Settings → Git → Ignored Build Step** to
+`git diff HEAD^ HEAD --quiet -- . ':(exclude)website'`, so a website-only change does not
+rebuild the app.
+
+## Download
+
+TEAM: the app will move to a desktop app published as GitHub Releases (free). When it does, point
+the Download button at the latest release and replace the install steps in `download.html`.
+Release files can only be downloaded by everyone once the repository is public.
 
 ## Word count
 
