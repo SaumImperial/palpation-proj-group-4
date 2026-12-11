@@ -7,14 +7,19 @@ import json
 import numpy as np
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
+from pydantic import BaseModel
 
 from .. import config, payloads
 from ..errors import DataError
 from .common import store_of
 
 router = APIRouter()
-VIDEO_TYPES = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"}
 CHUNK = 1 << 20
+
+
+class VideoChoice(BaseModel):
+    file: str | None = None      # a file in the videos folder; None keeps the current clip
+    offset: float = 0.0          # seconds added to recording time to get video time
 
 
 def _ranged_file(path, range_header: str | None, media_type: str):
@@ -115,7 +120,22 @@ def get_video(request: Request, exam_id: str):
     if not path.is_file():
         raise DataError(f"The video '{entry['file']}' is not in the videos folder.",
                         "Download it and put it in data/videos/ (see data/README.md).")
-    return _ranged_file(path, request.headers.get("range"), VIDEO_TYPES.get(path.suffix.lower(), "application/octet-stream"))
+    return _ranged_file(path, request.headers.get("range"), config.VIDEO_TYPES.get(path.suffix.lower(), "application/octet-stream"))
+
+
+@router.put("/exams/{exam_id}/video")
+def put_video(request: Request, exam_id: str, choice: VideoChoice):
+    """Keep this examination's clip and time offset (written to data/videos.csv)."""
+    store_of(request).set_video(exam_id, choice.file, choice.offset)
+    return get_video_info(request, exam_id)
+
+
+@router.get("/videos")
+def list_videos(request: Request):
+    """The clips in the videos folder, to choose one for an examination that has none."""
+    store = store_of(request)
+    store.require()
+    return {"folder": str(config.VIDEOS_DIR), "files": store.list_videos()}
 
 
 @router.get("/exams/{exam_id}/model-offset")

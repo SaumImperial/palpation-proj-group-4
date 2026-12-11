@@ -387,6 +387,8 @@ details.methods .refs { color: var(--soft); }
 /* video: lining up on the first press */
 .video-panel .offset { flex-wrap: wrap; }
 .video-panel .offset.align { background: var(--accent-soft); border-radius: 8px; padding: 6px 8px; }
+.video-panel .offset.align select { flex: 1 1 180px; min-width: 0; max-width: 100%; padding: 3px 6px; }
+.video-panel .hint.warn { margin: 0; }
 .video-panel button.small { padding: 2px 8px; font-size: 14px; }
 
 /* sub-tabs: the open group's tabs, in the same row, right after its name. The group's name and its

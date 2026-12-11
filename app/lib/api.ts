@@ -159,6 +159,8 @@ export interface FolderListing {
 export interface Status { loaded: boolean; version: string; defaultFolder: string }
 export interface Me { username: string; auth_required: boolean }
 export interface VideoInfo { available: boolean; offset: number; file: string | null }
+/** A clip in the videos folder and the examinations that use it. */
+export interface VideoFile { file: string; sizeMb: number; usedBy: string[] }
 
 /** An error with a plain message and a "what to do" hint, ready to show in the banner. */
 export class ApiError extends Error {
@@ -232,6 +234,10 @@ export const api = {
   events: (exam: string, trim: boolean) => call<TimeEvent[]>(`/exams/${id(exam)}/events${q(trim)}`),
   videoInfo: (exam: string) => call<VideoInfo>(`/exams/${id(exam)}/video/info`),
   videoUrl: (exam: string) => apiUrl(`/exams/${id(exam)}/video`),
+  videos: () => call<{ folder: string; files: VideoFile[] }>("/videos"),
+  /** Keep the clip (null = the current one) and offset for an examination, in data/videos.csv. */
+  saveVideo: (exam: string, file: string | null, offset: number) =>
+    call<VideoInfo>(`/exams/${id(exam)}/video`, json("PUT", { file, offset })),
   modelOffset: (exam: string) => call<ModelOffset>(`/exams/${id(exam)}/model-offset`),
   /** The 3D breast model, or null when scripts/make_mesh.py has not been run. */
   mesh: () => call<Mesh>("/model/mesh").catch((err: ApiError) => { if (err.status === 404) return null; throw err; }),

@@ -400,16 +400,49 @@ def load_events(folder: Path) -> dict[str, list[dict]]:
 
 
 # session videos (confidential, never in git): data/videos.csv maps a subject to a file in the videos folder
+def videos_path(folder: Path) -> Path:
+    """videos.csv in the data folder, else in the repo's data/ (when the study folder is elsewhere)."""
+    for path in (Path(folder) / config.VIDEOS_FILE, config.DATA_DIR / config.VIDEOS_FILE):
+        if path.is_file():
+            return path
+    return Path(folder) / config.VIDEOS_FILE
+
+
 def load_videos(folder: Path) -> dict[str, dict]:
     """subject -> {"file": name in the videos folder, "offset": seconds added to recording time}."""
-    for path in (Path(folder) / config.VIDEOS_FILE, config.DATA_DIR / config.VIDEOS_FILE):
-        table = _read_table(path)
-        if table is not None and {"subject", "video_file"} <= set(table.columns):
-            break
-    else:
+    table = _read_table(videos_path(folder))
+    if table is None or not {"subject", "video_file"} <= set(table.columns):
         return {}
     out = {}
     for _, row in table.iterrows():
         offset = pd.to_numeric(row.get("video_offset_s", ""), errors="coerce")
         out[row["subject"]] = {"file": row["video_file"], "offset": 0.0 if pd.isna(offset) else float(offset)}
     return out
+
+
+def save_video(folder: Path, subject: str, file: str, offset: float) -> None:
+    """Write one examination's clip and offset into videos.csv (chosen or lined up in the app), keeping
+    every other column of the lab's table as it is. A clip chosen here is marked so in `matched_as`."""
+    path = videos_path(folder)
+    columns = ["subject", "video_file", "video_offset_s"]
+    try:
+        table = pd.read_csv(path, dtype=str).fillna("") if path.is_file() else pd.DataFrame(columns=columns)
+    except Exception:
+        table = pd.DataFrame(columns=columns)
+    table.columns = [c.strip() for c in table.columns]
+    for col in columns:
+        if col not in table.columns:
+            table[col] = ""
+    if not (table["subject"] == subject).any():
+        table = pd.concat([table, pd.DataFrame([{"subject": subject}])], ignore_index=True).fillna("")
+    row = table["subject"] == subject
+    if "matched_as" in table.columns and (table.loc[row, "video_file"] != file).any():
+        table.loc[row, "matched_as"] = "chosen in the app"
+    table.loc[row, "video_file"] = file
+    table.loc[row, "video_offset_s"] = f"{round(float(offset), 2):g}"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        table.to_csv(path, index=False)
+    except OSError as exc:
+        raise DataError(f"{config.VIDEOS_FILE} could not be saved.",
+                        "Check you are allowed to write to the data folder.") from exc

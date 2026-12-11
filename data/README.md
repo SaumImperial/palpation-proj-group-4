@@ -56,7 +56,11 @@ ID003,ID003.mp4,-12.0,IMG_9497.MOV,2021-09-08_13-55-15.mov,High
 ```
 
 `video_offset_s` is the number of seconds added to recording time to get video time (the video
-starts that many seconds after the sensor recording). Each session also has a second clip that
+starts that many seconds after the sensor recording). It can be set in the app: in the Video panel
+of the 2D or 3D view, "Align on first press…", then **Save**. For an examination without a confirmed
+video, put the candidate clips in `data/videos/` (the original `.MOV` files work) and pick one with
+"Choose a clip…"; the choice is written to this file with `matched_as` = `chosen in the app`, so it
+is easy to tell from the lab's matches. Each session also has a second clip that
 starts after the sensor recording ended; `--append-extra` joins it on. To keep the videos
 somewhere else, set `PALPATION_VIDEOS_DIR` before starting the backend.
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, Exam, VideoInfo } from "../../lib/api";
+import { api, Exam, VideoFile, VideoInfo } from "../../lib/api";
 import { clockText } from "../../lib/format";
 import { Clock, useClock } from "../../lib/playback";
 import { firstPress } from "../../lib/timeline";
@@ -8,11 +8,12 @@ import type { Dataset } from "../../lib/api";
 const RESYNC_S = 0.35;     // re-seek the video if it drifts further than this from playback
 
 /**
- * The examination's video (data/videos/<ID>.mp4), following the playback clock.
+ * The examination's video (a clip in data/videos/), following the playback clock.
  * Video time = time in the original recording + offset; the offset comes from data/videos.csv and
- * can be nudged here (not saved) if the lab's estimate looks off, or set from the first press (from
- * Carla's prototype): stop following playback, find the frame where the examiner first presses, and
- * the offset is worked out so that frame matches the first press in the data.
+ * can be nudged here, or set from the first press (from Carla's prototype): stop following playback,
+ * find the frame where the examiner first presses, and the offset is worked out so that frame
+ * matches the first press in the data. Save writes the offset back to videos.csv. An examination
+ * without a video (or with the wrong one) gets its clip chosen here, from the files in the folder.
  */
 export default function VideoPanel({ exam, clock, dataset }: { exam: Exam | null; clock: Clock; dataset: Dataset }) {
   const { position, playing } = useClock(clock);
@@ -21,11 +22,16 @@ export default function VideoPanel({ exam, clock, dataset }: { exam: Exam | null
   const [offset, setOffset] = useState(0);
   const [failed, setFailed] = useState(false);
   const [aligning, setAligning] = useState(false);
+  const [files, setFiles] = useState<{ folder: string; files: VideoFile[] } | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [choice, setChoice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
   const first = useMemo(() => (exam ? firstPress(exam.samples, dataset.settings.contactForce) : null), [exam, dataset]);
 
   useEffect(() => {
     let current = true;
-    setInfo(null); setFailed(false); setAligning(false);
+    setInfo(null); setFailed(false); setAligning(false); setPicking(false); setChoice(""); setProblem("");
     if (exam) api.videoInfo(exam.id).then((v) => { if (current) { setInfo(v); setOffset(v.offset); } }).catch(() => {});
     return () => { current = false; };
   }, [exam?.id]);  // eslint-disable-line react-hooks/exhaustive-deps
@@ -58,16 +64,52 @@ export default function VideoPanel({ exam, clock, dataset }: { exam: Exam | null
     setAligning(false);
     clock.seek(first);
   };
+  const openPicker = () => {
+    setPicking(true); setProblem("");
+    if (!files) api.videos().then(setFiles).catch((e: Error) => { setFiles({ folder: "", files: [] }); setProblem(e.message); });
+  };
+  /** Write the clip (null = keep it) and the offset to data/videos.csv, then show what was saved. */
+  const save = async (file: string | null) => {
+    if (!exam) return;
+    setBusy(true); setProblem("");
+    try {
+      const v = await api.saveVideo(exam.id, file, file && file !== info?.file ? 0 : offset);
+      setInfo(v); setOffset(v.offset); setFailed(false); setPicking(false); setChoice(""); setFiles(null);
+    } catch (e) {
+      setProblem((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const dirty = !!info?.available && Math.abs(offset - info.offset) > 1e-9;
+
   const skip = first !== null && first > 1 && (
     <button className="small" title={`Skip the flat lead-in: the first press is at ${clockText(first)}`}
       onClick={() => clock.seek(first)}>Skip to first press</button>
   );
+  const picker = picking && (
+    <div className="offset align">
+      <select value={choice} onChange={(e) => setChoice(e.target.value)} disabled={!files?.files.length}>
+        <option value="">{!files ? "Looking in the videos folder…" : files.files.length ? "Choose a clip…" : "No clips in the videos folder"}</option>
+        {files?.files.map((f) => (
+          <option key={f.file} value={f.file}>{f.file} · {f.sizeMb} MB{f.usedBy.length ? ` · used by ${f.usedBy.join(", ")}` : ""}</option>
+        ))}
+      </select>
+      <button className="primary small" disabled={!choice || busy} onClick={() => save(choice)}>Use this clip</button>
+      <button className="small" onClick={() => setPicking(false)}>Cancel</button>
+      <span className="hint" title={files?.folder || ""}>The clips in the videos folder. The choice goes into videos.csv; then line it up on the first press.</span>
+    </div>
+  );
+  const note = problem && <p className="hint warn">{problem}</p>;
   if (!exam) return null;
   if (!info?.available || failed) {
     return (
       <div className="video-panel empty">
         <h4>Video<span className="grow" />{skip}</h4>
-        <p className="hint">{failed ? "The video could not be played." : "No video for this examination."}</p>
+        <p className="hint">{failed ? "The video could not be played." : info?.file ? `${info.file} is not in the videos folder.` : "No video for this examination."}</p>
+        {!picking && <button className="small" onClick={openPicker}>Choose a clip…</button>}
+        {picker}
+        {note}
       </div>
     );
   }
@@ -81,7 +123,7 @@ export default function VideoPanel({ exam, clock, dataset }: { exam: Exam | null
         <button className="icon" title="Full screen" onClick={() => video.current?.requestFullscreen?.()}>⤢</button>
       </h4>
       <div className="video-box">
-        <video ref={video} src={api.videoUrl(exam.id)} muted playsInline preload="auto" crossOrigin="use-credentials" controls={aligning}
+        <video key={info.file} ref={video} src={api.videoUrl(exam.id)} muted playsInline preload="auto" crossOrigin="use-credentials" controls={aligning}
           onLoadedMetadata={() => clock.seek(clock.position)} onError={() => setFailed(true)} />
         {outside && !aligning && <span className="video-note">Video starts at {(-(exam.timeShift + offset)).toFixed(0)} s</span>}
       </div>
@@ -98,12 +140,17 @@ export default function VideoPanel({ exam, clock, dataset }: { exam: Exam | null
           </label>
           {first !== null && (
             <button className="small" onClick={startAligning}
-              title={`Line the video up yourself: find the frame of the first press (at ${clockText(first)} in the data). Not saved.`}>
+              title={`Line the video up yourself: find the frame of the first press (at ${clockText(first)} in the data), then Save.`}>
               Align on first press…
             </button>
           )}
+          <button className="primary small" disabled={!dirty || busy} onClick={() => save(null)}
+            title={dirty ? "Write this offset to data/videos.csv" : "The offset is as saved in data/videos.csv"}>Save</button>
+          {!picking && <button className="small" title={`Now ${info.file}. Choose another file from the videos folder.`} onClick={openPicker}>Change clip…</button>}
         </div>
       )}
+      {picker}
+      {note}
     </div>
   );
 }

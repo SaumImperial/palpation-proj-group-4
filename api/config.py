@@ -18,6 +18,7 @@ DATA_DIR = Path(os.environ.get("PALPATION_DATA_DIR", REPO_ROOT / "data"))
 MODEL_DIR = DATA_DIR / "model"          # breast_mesh.json (scripts/make_mesh.py), surface_heightmap.npz
 VIDEOS_DIR = Path(os.environ.get("PALPATION_VIDEOS_DIR", DATA_DIR / "videos"))
 VIDEOS_FILE = "videos.csv"              # subject,video_file,video_offset_s (in the data folder)
+VIDEO_TYPES = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"}
 MESH_FILE = "breast_mesh.json"
 USERS_FILE = DATA_DIR / "users.json"    # login accounts, see scripts/add_user.py
 
