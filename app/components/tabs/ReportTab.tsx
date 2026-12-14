@@ -109,8 +109,9 @@ export default function ReportTab({ active, dataset, surface, trim, request }: T
       <div className="toolbar">
         <ExamSelect dataset={dataset} value={examId} onChange={setExamId} label="Examination" />
         <span className="grow" />
-        <a className="button" href={api.allReportsUrl(trim)} title="Every examination's report in one zip file">Download all reports</a>
-        <a className="button primary" href={api.reportUrl(examId, trim)} target="_blank" rel="noreferrer">Download PDF report</a>
+        {/* "download", not a new tab: the desktop app sends new tabs to the web browser, which is not signed in */}
+        <a className="button" href={api.allReportsUrl(trim)} download title="Every examination's report in one zip file">Download all reports</a>
+        <a className="button primary" href={api.reportUrl(examId, trim)} download>Download PDF report</a>
       </div>
       {ready && (
         <div className="report-grid">
