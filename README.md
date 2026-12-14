@@ -27,9 +27,14 @@ Nothing else to install: the app and everything it needs come in one download.
      and double-click **Palpation Review.exe**. If Windows says it protected your PC, click
      **More info**, then **Run anyway**.
 3. **Sign in** with the user name and password you were given.
-4. **Choose the data.** The first time, the app asks for the data folder: click **Browse…**, pick the
-   folder that holds `raw data` (with `high force filtered`, `Moving average filter`, and `model/`
-   and `videos/` if you have them), then **Open this folder**. It opens the same folder next time.
+4. **Connect the recordings.** Download the separate data ZIP from the team's restricted link.
+   Extract it fully to a local folder. In **Data folder… → Browse…**, choose the folder containing
+   `raw data/`, `videos/` and `videos.csv` together. Click **Open this folder** if prompted.
+   The desktop app remembers this location.
+5. **Check playback.** In **Visualization → 2D view**, select **Raw data** and **ID003**.
+   With **Trim waiting time** off, move the timeline past 12 seconds and press Play.
+   The same clip is available in **3D view**. Some examinations have no matched video.
+   For missing clips, check that the files are downloaded locally and reopen the extracted folder.
 
 The recordings are participant data, so they are not in this repository or in the download. The
 team shares the data folder and the sign-in details separately; the folder's layout is in

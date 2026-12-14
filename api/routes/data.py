@@ -72,7 +72,11 @@ def open_folder(request: Request, body: OpenFolder):
 def change_version(request: Request, version: str):
     """Reload whatever folder is open, in another version."""
     store = store_of(request)
-    store.open(store.path or config.DATA_DIR, version)
+    # A picker can point at a version subfolder. Resolve its siblings from the study root.
+    path = store.path or config.DATA_DIR
+    if path.is_dir() and store.dataset is not None:
+        path = store.dataset.folder
+    store.open(path, version)
     return payloads.dataset(store)
 
 
