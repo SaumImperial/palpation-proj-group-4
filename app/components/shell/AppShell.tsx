@@ -59,12 +59,17 @@ export default function AppShell({ me, onLogout }: { me: Me; onLogout: () => voi
     }
   };
 
-  // on start: carry on with whatever the backend already has loaded, otherwise the default data folder
+  // on start: carry on with whatever the backend already has loaded, otherwise the default data folder,
+  // or ask for a folder if the default one holds no recordings (the desktop app's first start)
   useEffect(() => {
     if (started.current) return;      // development mode runs effects twice
     started.current = true;
     guard(async () => {
       const status = await api.status();
+      if (!status.loaded && !status.defaultHasData) {
+        setPicking(true);
+        return;
+      }
       await load(status.loaded ? api.dataset() : api.openFolder(null, "raw"));
     });
   }, []);
