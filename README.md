@@ -6,10 +6,42 @@ Group 4, supervised by Prof Fernando Bello.
 
 Next.js 14 (React, TypeScript) for the page, FastAPI (Python 3.12) for the data. `npm run dev`
 starts both; the page calls `/api/py/*` and Next.js passes those calls to FastAPI on port 8000.
+It also comes as a desktop app for macOS and Windows, which is the easiest way to use it.
+
+## Download the app
+
+Nothing else to install: the app and everything it needs come in one download.
+
+1. **Download.** Open the
+   **[latest release](https://github.com/SaumImperial/palpation-proj-group-4/releases/latest)** and,
+   under **Assets**, click:
+   - **Palpation-Review-mac.dmg** for a Mac with Apple silicon (M1 or newer) and macOS 14 or newer
+   - **Palpation-Review-windows.zip** for Windows 10 or 11
+2. **Install.**
+   - **Mac:** open the `.dmg` and drag **Palpation Review** onto **Applications**, then open it from
+     Applications. The app is not signed with a paid Apple account, so the first time macOS says it
+     cannot check it for malware. Click **Done** (not Move to Bin), open **System Settings → Privacy &
+     Security**, scroll down to *"Palpation Review" was blocked* and click **Open Anyway**. Open the
+     app again and click **Open Anyway** once more. From then on it opens normally.
+   - **Windows:** right-click the zip, choose **Extract All**, open the **Palpation Review** folder
+     and double-click **Palpation Review.exe**. If Windows says it protected your PC, click
+     **More info**, then **Run anyway**.
+3. **Sign in** with the user name and password you were given.
+4. **Choose the data.** The first time, the app asks for the data folder: click **Browse…**, pick the
+   folder that holds `raw data` (with `high force filtered`, `Moving average filter`, and `model/`
+   and `videos/` if you have them), then **Open this folder**. It opens the same folder next time.
+
+The recordings are participant data, so they are not in this repository or in the download. The
+team shares the data folder and the sign-in details separately; the folder's layout is in
+[data/README.md](data/README.md).
+
+If something goes wrong, the app writes a log: `~/Library/Application Support/Palpation Review/palpation.log`
+on a Mac, `%APPDATA%\Palpation Review\palpation.log` on Windows.
 
 ## Setup (once)
 
-Short version for group members: **[docs/SETUP.md](docs/SETUP.md)**.
+To run it from the code instead (for development). Short version for group members:
+**[docs/SETUP.md](docs/SETUP.md)**.
 
 Requires **Python 3.12** and **Node.js 20 or newer**.
 
@@ -58,10 +90,11 @@ the group chat). Add or change one with `python scripts/add_user.py <name>`. Set
 ## Desktop app
 
 The same app also comes as a desktop app for macOS (Apple silicon) and Windows: one window with the
-backend inside, so nothing else needs installing. The website's Download page links to it. It signs
-in with the accounts in `data/users.json`. The recordings are not inside it, so the first time it
-asks for the data folder and opens it again next time. Building and releasing it:
-[`desktop/README.md`](desktop/README.md).
+backend inside, so nothing else needs installing. Using it: [Download the app](#download-the-app)
+above; the website's Download page links to the same release. It signs in with the accounts in
+`data/users.json`. The recordings are not inside it, so the first time it asks for the data folder
+and opens it again next time. Building it and making a new release (push a version tag such as
+`v1.0.1`): [`desktop/README.md`](desktop/README.md).
 
 ## Tests
 
