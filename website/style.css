@@ -1,0 +1,105 @@
+/* Brochure site for Palpation Review. Same palette as the app (app/globals.css). Plain CSS, no build step. */
+:root {
+  --bg: #f3f5f8; --card: #ffffff; --line: #e1e5eb; --line-strong: #c9d0d9;
+  --ink: #18202a; --soft: #5f6b7a; --faint: #8a95a3;
+  --accent: #2f6fb5; --accent-dark: #24578f; --accent-soft: #e8f0fa;
+  --pass: #2e7d32; --todo-bg: #fff3bf; --todo-ink: #6b4f00;
+  --radius: 12px; --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.06);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font: 17px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); }
+img { max-width: 100%; height: auto; display: block; }
+h1, h2, h3 { line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 0.5em; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); }
+h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); margin-top: 0; }
+h3 { font-size: 1.1rem; }
+p { margin: 0 0 1em; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+code { background: #eef1f5; padding: 1px 5px; border-radius: 5px; }
+pre { background: #1f2933; color: #e6edf3; padding: 14px 16px; border-radius: 10px; overflow-x: auto; line-height: 1.5; }
+pre code { background: none; padding: 0; color: inherit; }
+
+.wrap { width: min(1080px, 100% - 32px); margin-inline: auto; }
+
+/* header and nav */
+.top { background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.top .wrap { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 0; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; color: var(--ink); text-decoration: none; letter-spacing: -0.02em; }
+.brand::before { content: ""; width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #3c82d0, #24578f); box-shadow: inset 0 0 0 7px rgba(255, 255, 255, 0.22); }
+nav { display: flex; gap: 2px; flex-wrap: wrap; margin-left: auto; }
+nav a { text-decoration: none; color: var(--soft); padding: 7px 11px; border-radius: 8px; font-weight: 550; font-size: 0.95rem; }
+nav a:hover { background: var(--accent-soft); color: var(--accent-dark); }
+nav a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
+
+/* sections */
+section { padding: 40px 0; }
+section + section { border-top: 1px solid var(--line); }
+.lead { font-size: 1.15rem; color: var(--soft); max-width: 60ch; }
+.hero { padding: 56px 0 32px; }
+.hero .grid { display: grid; grid-template-columns: 1fr; gap: 28px; align-items: center; }
+@media (min-width: 860px) { .hero .grid { grid-template-columns: 5fr 7fr; } }
+.hero .shot { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(16, 24, 40, 0.12); overflow: hidden; background: var(--card); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.button { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 9px; font-weight: 600; text-decoration: none; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); }
+.button:hover { background: #f1f4f8; }
+.button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.button.primary:hover { background: var(--accent-dark); }
+.kicker { color: var(--accent); font-weight: 650; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.8rem; margin-bottom: 6px; }
+
+.cards { display: grid; gap: 16px; grid-template-columns: 1fr; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 700px) { .cards { grid-template-columns: repeat(3, 1fr); } .cards.two { grid-template-columns: repeat(2, 1fr); } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px; }
+.card h3 { margin-bottom: 6px; }
+.card p { margin: 0; color: var(--soft); }
+
+.figure { margin: 0 0 28px; }
+.figure img { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--card); }
+.figure figcaption { color: var(--soft); font-size: 0.95rem; margin-top: 8px; }
+.gallery { display: grid; gap: 24px; grid-template-columns: 1fr; }
+@media (min-width: 860px) { .gallery { grid-template-columns: 1fr 1fr; } .gallery .wide { grid-column: 1 / -1; } }
+
+.stats { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 700px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+.stats li { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.stats b { display: block; font-size: 1.6rem; color: var(--accent-dark); letter-spacing: -0.02em; }
+.stats span { color: var(--soft); font-size: 0.95rem; }
+
+table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: 0.97rem; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-top: 1px solid var(--line); }
+thead th { border-top: none; background: #f7f9fb; color: var(--soft); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* On phones the requirements table becomes one card per row, each cell labelled. */
+@media (max-width: 700px) {
+  .req-table { border: none; background: none; }
+  .req-table thead { display: none; }
+  .req-table tr { display: block; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 0; margin-bottom: 12px; box-shadow: var(--shadow); }
+  .req-table td { display: block; border: none; padding: 6px 14px; }
+  .req-table td::before { display: block; color: var(--soft); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .req-table td:nth-child(1) { font-weight: 600; }
+  .req-table td:nth-child(1)::before { content: "Requirement"; }
+  .req-table td:nth-child(2)::before { content: "What meets it"; }
+  .req-table td:nth-child(3)::before { content: "Where"; }
+  .req-table td:nth-child(4)::before { content: "Status"; }
+}
+.yes { color: var(--pass); font-weight: 650; white-space: nowrap; }
+.part { color: #9a6700; font-weight: 650; white-space: nowrap; }
+
+blockquote { margin: 0 0 16px; padding: 14px 18px; background: var(--card); border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; }
+blockquote footer { color: var(--soft); font-size: 0.92rem; margin-top: 6px; }
+
+.steps { counter-reset: step; list-style: none; padding: 0; margin: 0; }
+.steps > li { position: relative; padding-left: 46px; margin-bottom: 18px; }
+.steps > li::before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; }
+.steps h3 { margin-bottom: 4px; }
+
+.note { background: var(--accent-soft); border: 1px solid #cfe0f5; color: var(--accent-dark); border-radius: var(--radius); padding: 12px 16px; }
+
+/* Placeholders the team must fill in before publishing. Search the HTML for "TEAM:". */
+.todo { background: var(--todo-bg); color: var(--todo-ink); border: 1px dashed #d8b94a; border-radius: 6px; padding: 2px 7px; font-size: 0.92em; }
+.todo-block { background: var(--todo-bg); color: var(--todo-ink); border: 1px dashed #d8b94a; border-radius: var(--radius); padding: 14px 16px; margin: 0 0 16px; }
+.placeholder { display: grid; place-items: center; min-height: 220px; background: repeating-linear-gradient(45deg, #eef1f5, #eef1f5 10px, #f6f8fa 10px, #f6f8fa 20px); border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--soft); text-align: center; padding: 20px; }
+
+.foot { border-top: 1px solid var(--line); background: var(--card); color: var(--soft); font-size: 0.92rem; padding: 22px 0; }
+.foot .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; }

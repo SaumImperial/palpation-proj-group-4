@@ -19,6 +19,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
 from . import config
@@ -49,6 +50,10 @@ app.add_middleware(
 
 app.include_router(public, prefix=API_PREFIX)
 app.include_router(protected, prefix=API_PREFIX)
+
+# The desktop app serves the built front end from the same address, so it needs no proxy or CORS.
+if config.WEB_DIR:
+    app.mount("/", StaticFiles(directory=config.WEB_DIR, html=True), name="web")
 
 
 @app.exception_handler(PalpationError)

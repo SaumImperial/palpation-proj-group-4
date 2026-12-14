@@ -49,8 +49,11 @@ def choose_folder(start: str) -> str | None:
         raise DataError("The folder window only works when the app runs on your own computer.",
                         "Type the path or click through the folders below instead.")
     start = start.replace('"', "").replace("'", "")
+    # no console window flashing up on Windows, and no stdin to inherit (the desktop app has none)
+    hide = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
     try:
-        done = subprocess.run(_command(start), capture_output=True, text=True, timeout=TIMEOUT_S)
+        done = subprocess.run(_command(start), capture_output=True, text=True, timeout=TIMEOUT_S,
+                              stdin=subprocess.DEVNULL, **hide)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise DataError("The folder window could not be opened.",
                         "Type the path or click through the folders below instead.") from exc

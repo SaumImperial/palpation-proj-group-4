@@ -11,6 +11,7 @@ __pycache__/
 *.egg-info/
 .venv/
 venv/
+.venv-desktop/
 .py312/
 .pytest_cache/
 .mypy_cache/

@@ -156,7 +156,7 @@ export interface FolderListing {
   path: string; parent: string | null; versions: string[]; csvCount: number;
   folders: { name: string; path: string }[];
 }
-export interface Status { loaded: boolean; version: string; defaultFolder: string }
+export interface Status { loaded: boolean; version: string; defaultFolder: string; defaultHasData: boolean }
 export interface Me { username: string; auth_required: boolean }
 export interface VideoInfo { available: boolean; offset: number; file: string | null }
 /** A clip in the videos folder and the examinations that use it. */

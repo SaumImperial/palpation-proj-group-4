@@ -23,8 +23,12 @@ class OpenFolder(BaseModel):
 @router.get("/status")
 def status(request: Request):
     store = store_of(request)
+    folder = config.DATA_DIR
+    # False on a first start of the desktop app (no data folder chosen yet): the app asks for one
+    has_data = folder.is_dir() and (bool(io.available_versions(folder))
+                                    or any(io.subject_id(p.name) for p in folder.glob("*.csv")))
     return {"loaded": store.dataset is not None, "version": store.version,
-            "defaultFolder": str(config.DATA_DIR)}
+            "defaultFolder": str(folder), "defaultHasData": has_data}
 
 
 @router.get("/folders")

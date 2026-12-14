@@ -1,5 +1,10 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {
+
+// The desktop app (desktop/) is built with PALPATION_DESKTOP=1: plain files in out/ that the
+// Python backend serves itself on the same address, so no rewrites are needed there.
+const desktop = process.env.PALPATION_DESKTOP === "1";
+
+const nextConfig = desktop ? { output: "export" } : {
   rewrites: async () => {
     return [
       {

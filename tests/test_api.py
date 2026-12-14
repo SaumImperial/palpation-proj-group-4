@@ -25,6 +25,8 @@ def test_health(api_url):
 
 
 def test_open_the_default_folder_and_fetch_an_examination(api_url):
+    _, _, body = get(f"{api_url}/status")
+    assert json.loads(body)["defaultHasData"] is True
     dataset = post(f"{api_url}/dataset/open", {})
     assert [e["id"] for e in dataset["exams"]] == ["ID201", "ID202"]
     assert dataset["estimates"], "the estimated values are sent to the browser"

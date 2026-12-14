@@ -1,0 +1,6 @@
+# Extra tools for building the desktop app, on top of ../requirements.txt (see desktop/README.md).
+pyinstaller==6.22.3   # packs Python, the backend and the front end into one app
+pywebview==6.2.1      # the app window (WebKit on a Mac, Edge WebView2 on Windows)
+# The version that trained data/model/route_model.pkl. Another version cannot load that file, so the
+# app would train the planner again and overwrite the model and its report in the data folder.
+scikit-learn==1.7.2

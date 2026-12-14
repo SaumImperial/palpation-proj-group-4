@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About: Palpation Review</title>
+  <meta name="description" content="The team behind Palpation Review, our customer, what makes it different and what comes next.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html">Palpation Review</a>
+    <nav aria-label="Pages">
+      <a href="index.html">Home</a>
+      <a href="features.html">Features</a>
+      <a href="see-it-work.html">See it work</a>
+      <a href="download.html">Download and guide</a>
+      <a href="about.html" aria-current="page">About</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="kicker">About</p>
+      <h1>Four students, one lab, one term</h1>
+      <p class="lead">Palpation Review is the group project of four MSc students on the Software Engineering module at Imperial College London, built between October and December 2026 for the SiMMS lab.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>The team</h2>
+      <ul class="cards two">
+        <li class="card"><h3>Carla Saco Rovira</h3><p>Data layer for the lab's exports, the 3D viewer, synchronised video, the search-pattern analysis, motion motifs and similarity, interface design.</p></li>
+        <li class="card"><h3>Saad Ullah</h3><p>Signal cleaning and the pressure-pad pipeline, the measures, checklist and PDF report, the route planner and the expert-versus-novice classifier.</p></li>
+        <li class="card"><h3>Saum Gupta</h3><p>The application shell and tabs, combining the two prototypes, tests and continuous integration, documentation, deployment.</p></li>
+        <li class="card"><h3>Khizar Ibrahim</h3><p>Transcripts of what the examiners said, extracted from the session videos. <span class="todo">TEAM: Khizar to confirm or extend this line.</span></p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Our customer</h2>
+      <p><strong>Prof Fernando Bello</strong>, Simulation and Modelling in Medicine and Surgery (SiMMS), Imperial College London, proposed the project and met us three times to set and refine the requirements. <strong>Prof Myeongjin Kim</strong>, who collated the data as a postdoc in the lab, joined the third meeting to explain the data and the earlier analyses.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>What makes it different</h2>
+      <p>Earlier student projects clustered short windows of hand motion. Palpation Review keeps that and adds a level above it: each examination read as a search strategy. Both sit next to the playback, so every result can be checked against what the examiner actually did.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>What comes next</h2>
+      <ul>
+        <li><strong>Labels from the lab.</strong> Experience levels and lump positions would switch on the junior-versus-senior comparison, the classifier and lump detection, which are already built.</li>
+        <li><strong>More recordings.</strong> Fourteen examinations are too few for any deep model.</li>
+        <li><strong>Rotation-invariant shape.</strong> A descriptor that sees the same motion whichever way the hand is turned, as Prof Kim suggested.</li>
+        <li><strong>Hosting inside Imperial</strong>, so the lab can use it without installing anything, once the data is cleared to be served.</li>
+      </ul>
+      <p class="todo-block">TEAM: add a contact e-mail or the lab's web page here if Prof Bello agrees.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Imperial College London, BIOE70071 Software Engineering, Group 4, 2026–27.</span>
+    <a href="https://github.com/SaumImperial/palpation-proj-group-4">Source code on GitHub</a>
+  </div>
+</footer>
+</body>
+</html>
