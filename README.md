@@ -55,6 +55,14 @@ To run the two servers separately: `npm run next-dev` and `npm run fastapi-dev`.
 the group chat). Add or change one with `python scripts/add_user.py <name>`. Set
 `PALPATION_AUTH=0` to switch sign-in off on your own machine.
 
+## Desktop app
+
+The same app also comes as a desktop app for macOS (Apple silicon) and Windows: one window with the
+backend inside, so nothing else needs installing. The website's Download page links to it. It signs
+in with the accounts in `data/users.json`. The recordings are not inside it, so the first time it
+asks for the data folder and opens it again next time. Building and releasing it:
+[`desktop/README.md`](desktop/README.md).
+
 ## Tests
 
 ```bash
