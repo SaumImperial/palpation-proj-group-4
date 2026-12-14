@@ -11,7 +11,7 @@ Plain HTML and CSS, no build step. Open `index.html` in a browser to preview it.
 | Home: the pitch, one screenshot, Download button | `index.html` |
 | Features: each requirement and the feature that meets it | `features.html` |
 | See it work: screenshots, results, customer feedback | `see-it-work.html` |
-| Download and guide: zip link, install steps, first five minutes | `download.html` |
+| Download and guide: Mac and Windows downloads, install steps, first five minutes | `download.html` |
 | About: team, customer, what is different, what is next | `about.html` |
 
 `images/` holds screenshots of the app running on the study data (examination IDs only, no
@@ -35,9 +35,10 @@ The site is its own Vercel project, deployed from this folder only:
 
 ## Download
 
-TEAM: the app will move to a desktop app published as GitHub Releases (free). When it does, point
-the Download button at the latest release and replace the install steps in `download.html`.
-Release files can only be downloaded by everyone once the repository is public.
+The Download buttons in `download.html` point at the latest GitHub release
+(`releases/latest/download/Palpation-Review-mac.dmg` and `Palpation-Review-windows.zip`). A release
+is made by pushing a version tag; see `desktop/README.md`. Release files can only be downloaded by
+everyone once the repository is public.
 
 ## Word count
 
