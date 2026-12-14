@@ -1,0 +1,63 @@
+# Builds the desktop app (desktop/build.py) on a Mac and on Windows, since each system can only build its own.
+# On a pull request that changes desktop/, or when started by hand (Actions -> Desktop app -> Run workflow),
+# the two downloads are kept on the run as artifacts for testing.
+# Pushing a version tag (git tag v1.0.0 && git push origin v1.0.0) also publishes them as a GitHub release;
+# the website's Download page links to the latest release.
+name: Desktop app
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest          # Apple silicon
+            file: desktop/dist/Palpation-Review-mac.dmg
+          - os: windows-latest
+            file: desktop/dist/Palpation-Review-windows.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: npm ci
+      - run: pip install -r requirements.txt -r desktop/requirements.txt
+      - run: python desktop/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "${{ github.ref_name }}" dist/*
+          --repo "${{ github.repository }}"
+          --title "Palpation Review ${{ github.ref_name }}"
+          --notes "Download Palpation-Review-mac.dmg for a Mac (Apple silicon) or Palpation-Review-windows.zip for Windows. Install steps are on the website's Download page. The recordings are not included."
