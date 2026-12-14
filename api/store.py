@@ -48,6 +48,7 @@ class Store:
         self._routes: dict[bool, dict] = {}
         self._ml: dict[tuple, dict] = {}
         self.route_model = route_model.load(config.MODEL_DIR)
+        self.on_open = None     # called with the folder after each successful open (the desktop app remembers it)
 
     def open(self, path: Path | str, version: str | None = None) -> None:
         """Load one version of the study folder, or a single CSV."""
@@ -73,6 +74,8 @@ class Store:
         self._similarity.clear()
         self._routes.clear()
         self._ml.clear()
+        if self.on_open:
+            self.on_open(path)
 
     def require(self):
         if self.dataset is None:
