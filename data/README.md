@@ -48,7 +48,11 @@ python scripts/prepare_videos.py --matching path/to/data_video_matching-EN.xlsx 
 
 This writes one video per examination, `data/videos/<ID>.mp4` (repackaged, not re-encoded), and
 `data/videos.csv` with each video's time offset. Only the matches the sheet rates "High" are used:
-ID003 and ID005–ID011. The others (ID002, ID014–ID019) have no confirmed video yet.
+ID003 and ID005–ID011. ID002 (IMG_9499.MOV, +2 s) and ID013 (IMG_0158.MOV, +19 s) were matched by
+eye in the app on 7 Dec 2026 and point at the original `.MOV` files; the notes are in
+`data/videos-matching-notes.md`, next to this file. ID013 only exists in the high-force-filtered
+export, which trims the start of the recording, so never "Align on first press" on it. No clip
+was found for ID014–ID016, ID018 and ID019.
 
 ```
 subject,video_file,video_offset_s,source_files,matched_as,reliability
@@ -100,5 +104,5 @@ built-in estimate, and unfinished lumps are ignored. Everything still estimated 
 - experience level per participant (junior / senior): `participants.csv`
 - the lump positions and sizes, and the breast and pressure-pad positions: `geometry.json`
 - which examination each recording is, and its mode: `exams.csv`
-- confirmed videos for ID002 and ID014–ID019
+- confirmed videos for ID014–ID016, ID018 and ID019 (none of the clips we have fits them)
 - the estimated values listed in the app (pressure bands, contact force, checklist pass marks, ...)
