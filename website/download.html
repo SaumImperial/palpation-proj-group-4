@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Download and guide: Palpation Review</title>
+  <meta name="description" content="Download Palpation Review, install it and use it for the first time.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html">Palpation Review</a>
+    <nav aria-label="Pages">
+      <a href="index.html">Home</a>
+      <a href="features.html">Features</a>
+      <a href="see-it-work.html">See it work</a>
+      <a href="download.html" aria-current="page">Download and guide</a>
+      <a href="about.html">About</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="kicker">Download, install, use</p>
+      <h1>Up and running in about fifteen minutes</h1>
+      <p class="lead">Palpation Review runs on your own computer, so the recordings never leave it. It works on macOS and Windows.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/SaumImperial/palpation-proj-group-4/archive/refs/heads/main.zip" download>Download (zip)</a>
+        <a class="button" href="https://github.com/SaumImperial/palpation-proj-group-4">View the source</a>
+      </div>
+      <p class="todo-block" style="margin-top:16px">TEAM: when the desktop app is released, point Download at the latest GitHub release and replace the install steps below. Release downloads (and this zip) only work once the repository is public.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>What you need</h2>
+      <ul>
+        <li><strong>Python 3.12</strong> from python.org (on Windows tick "Add to PATH"), or <code>brew install python@3.12</code> on a Mac.</li>
+        <li><strong>Node.js 20 or newer</strong> from nodejs.org (the LTS version), or <code>brew install node</code>.</li>
+        <li><strong>The recordings</strong> from the SiMMS lab. They are participant data, so they are not in the download.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Install</h2>
+      <ol class="steps">
+        <li><h3>Unzip the download</h3><p>You get a folder called <code>palpation-proj-group-4-main</code>. Open a terminal (macOS: Terminal; Windows: PowerShell) inside it.</p></li>
+        <li><h3>Install the dependencies, once</h3>
+<pre><code># macOS
+python3.12 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+npm install</code></pre>
+<pre><code># Windows PowerShell
+py -3.12 -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+npm install</code></pre>
+        </li>
+        <li><h3>Add the data</h3><p>Copy the lab's three version folders (<code>raw data</code>, <code>high force filtered</code>, <code>Moving average filter</code>) into the <code>data</code> folder inside the unzipped folder, next to <code>data/README.md</code>. Videos and the 3D model are optional; that README says where they go.</p></li>
+        <li><h3>Run it</h3>
+<pre><code>source venv/bin/activate     # Windows: .\venv\Scripts\Activate.ps1
+npm run dev</code></pre>
+<p>Open <a href="http://localhost:3000">http://localhost:3000</a> in your browser. Stop the app with Ctrl+C.</p></li>
+        <li><h3>Sign in</h3><p>Accounts are created on the machine that runs the app with <code>python scripts/add_user.py &lt;name&gt;</code>, which asks for a password. To try the app without a sign-in, start it with <code>PALPATION_AUTH=0</code> set.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Your first five minutes</h2>
+      <ol>
+        <li>The app opens the <code>data</code> folder by itself. The footer says how many examinations loaded.</li>
+        <li>In <strong>2D view</strong>, pick an examination and press <strong>Play</strong>. Tick <strong>Highlight missed areas</strong> and choose a <strong>Reference path</strong> to compare against.</li>
+        <li>Open <strong>3D view</strong> for the same examination. Try the camera presets and the layer tick boxes.</li>
+        <li>In <strong>Compare → Search patterns</strong>, click <strong>All</strong> to see every examiner at once.</li>
+        <li>In <strong>Analysis → Report</strong>, read the checklist and click <strong>Download PDF report</strong>.</li>
+      </ol>
+      <p class="note">Errors appear in plain words in a banner at the top. The full setup guide, with fixes, is in <code>docs/SETUP.md</code>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Imperial College London, BIOE70071 Software Engineering, Group 4, 2026–27.</span>
+    <a href="https://github.com/SaumImperial/palpation-proj-group-4">Source code on GitHub</a>
+  </div>
+</footer>
+</body>
+</html>
