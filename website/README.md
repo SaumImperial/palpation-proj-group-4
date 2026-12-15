@@ -33,6 +33,11 @@ The site is its own Vercel project, deployed from this folder only:
    output directory empty (there is nothing to build).
 3. Deploy. Pushes to `main` that change `website/` redeploy it.
 
+The project is on Vercel's free Hobby plan, which only deploys commits made by the project's
+owner (SaumImperial). A merge or commit by anyone else shows as *Blocked*; to publish it, the
+owner pushes any change to `website/` (or the team moves to a paid plan, or the repository is
+made public).
+
 ## Download
 
 The Download buttons in `download.html` point at the latest GitHub release
