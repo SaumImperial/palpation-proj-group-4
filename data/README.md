@@ -36,6 +36,29 @@ ID003,17.9,5.9,exam_start,L,,starts with left breast,word
 
 ## 3. Videos (optional, confidential)
 
+### Prepare one ZIP for an authorised reviewer
+
+If the team has already matched the clips, keep `videos.csv` next to the `videos/` folder.
+Each row links an examination ID to a filename and a signed offset in seconds.
+From the repository root, with the backend dependencies installed, run
+
+```bash
+python scripts/package_data.py data ../Palpation-Data.zip
+```
+
+The input folder must contain `raw data/`, `videos/` and `videos.csv` directly. Copy any clips
+held elsewhere into `videos/` first. The script checks the listed clips and offsets, names
+the exported clips by ID and reports how many examinations have video. It also includes
+the filtered recordings, geometry, 3D mesh and height map when present. Add
+`--include-events` only for a reviewed transcript table. Accounts, trainer notes,
+participant profiles, model pickles and unlisted clips stay out of the ZIP.
+
+Extract a fresh copy, follow the [playback check](../README.md#download-the-app) and verify
+the timing before sharing. Keep the ZIP private. Use the project's approved storage with
+access restricted to authorised recipients. Send sign-in details separately.
+
+### Prepare clips from the original files
+
 The session videos never go into git. Ask the group for the video folder (`Photos-1-001`) and the
 two spreadsheets that link videos to recordings (`data_video_matching-EN.xlsx`, `rename_log.xlsx`),
 then from the repo root (venv active; needs `ffmpeg`, macOS: `brew install ffmpeg`, and
@@ -59,9 +82,9 @@ subject,video_file,video_offset_s,source_files,matched_as,reliability
 ID003,ID003.mp4,-12.0,IMG_9497.MOV,2021-09-08_13-55-15.mov,High
 ```
 
-`video_offset_s` is the number of seconds added to recording time to get video time (the video
-starts that many seconds after the sensor recording). It can be set in the app: in the Video panel
-of the 2D or 3D view, "Align on first press…", then **Save**. For an examination without a confirmed
+`video_offset_s` is added to recording time to get video time. For example, an offset of
+`-12` means video time zero coincides with recording time 12 s. In the Video panel
+of the 2D or 3D view, choose "Align on first press…", then **Save**. For an examination without a confirmed
 video, put the candidate clips in `data/videos/` (the original `.MOV` files work) and pick one with
 "Choose a clip…"; the choice is written to this file with `matched_as` = `chosen in the app`, so it
 is easy to tell from the lab's matches. Each session also has a second clip that

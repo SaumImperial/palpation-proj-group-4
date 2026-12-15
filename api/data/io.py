@@ -305,7 +305,7 @@ def load_geometry(folder: Path) -> Geometry:
 
 def load_surface(folder: Path) -> Surface | None:
     """The shaded model picture is optional: return None if the file is missing or broken."""
-    for candidate in (folder / config.SURFACE_FILE, config.MODEL_DIR / config.SURFACE_FILE):
+    for candidate in (folder / config.SURFACE_FILE, folder / "model" / config.SURFACE_FILE):
         try:
             with np.load(candidate) as d:
                 body = d["body"].astype(bool) if "body" in d else None
@@ -381,11 +381,8 @@ SIDE_WORDS = {"L": "left breast", "R": "right breast"}
 
 def load_events(folder: Path) -> dict[str, list[dict]]:
     """Transcript events per subject. Times are seconds in the recording file. Empty if there is no file."""
-    for path in (Path(folder) / config.EVENTS_FILE, config.DATA_DIR / config.EVENTS_FILE):
-        table = _read_table(path)
-        if table is not None and {"subject", "sensor_time_s", "event"} <= set(table.columns):
-            break
-    else:
+    table = _read_table(Path(folder) / config.EVENTS_FILE)
+    if table is None or not {"subject", "sensor_time_s", "event"} <= set(table.columns):
         return {}
     out: dict[str, list[dict]] = {}
     for _, row in table.iterrows():
@@ -400,30 +397,36 @@ def load_events(folder: Path) -> dict[str, list[dict]]:
 
 
 # session videos (confidential, never in git): data/videos.csv maps a subject to a file in the videos folder
-def videos_path(folder: Path) -> Path:
-    """videos.csv in the data folder, else in the repo's data/ (when the study folder is elsewhere)."""
-    for path in (Path(folder) / config.VIDEOS_FILE, config.DATA_DIR / config.VIDEOS_FILE):
-        if path.is_file():
+def video_path(directory: Path, name: str) -> Path | None:
+    """Only direct, non-empty media files may be referenced by a portable videos.csv."""
+    if not name or name.startswith(".") or any(c in name for c in "/\\:\0"):
+        return None
+    path = directory / name
+    try:
+        if (path.suffix.lower() in config.VIDEO_TYPES and not path.is_symlink()
+                and path.is_file() and path.stat().st_size):
             return path
-    return Path(folder) / config.VIDEOS_FILE
+    except OSError:
+        pass  # a disconnected drive should not prevent review of the sensor data
+    return None
 
 
 def load_videos(folder: Path) -> dict[str, dict]:
     """subject -> {"file": name in the videos folder, "offset": seconds added to recording time}."""
-    table = _read_table(videos_path(folder))
+    table = _read_table(Path(folder) / config.VIDEOS_FILE)
     if table is None or not {"subject", "video_file"} <= set(table.columns):
         return {}
     out = {}
     for _, row in table.iterrows():
         offset = pd.to_numeric(row.get("video_offset_s", ""), errors="coerce")
-        out[row["subject"]] = {"file": row["video_file"], "offset": 0.0 if pd.isna(offset) else float(offset)}
+        out[row["subject"]] = {"file": row["video_file"], "offset": float(offset) if np.isfinite(offset) else 0.0}
     return out
 
 
 def save_video(folder: Path, subject: str, file: str, offset: float) -> None:
     """Write one examination's clip and offset into videos.csv (chosen or lined up in the app), keeping
     every other column of the lab's table as it is. A clip chosen here is marked so in `matched_as`."""
-    path = videos_path(folder)
+    path = Path(folder) / config.VIDEOS_FILE
     columns = ["subject", "video_file", "video_offset_s"]
     try:
         table = pd.read_csv(path, dtype=str).fillna("") if path.is_file() else pd.DataFrame(columns=columns)

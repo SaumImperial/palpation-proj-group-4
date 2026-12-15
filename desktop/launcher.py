@@ -95,9 +95,9 @@ def follow_open_folder(store, settings: Path) -> None:
         path = Path(path)
         if not path.is_dir():
             return
-        # a version folder ("raw data") was picked: the data folder is the one around it
-        folder = path if is_data_folder(path) else path.parent if is_data_folder(path.parent) else None
-        if folder is None:
+        # The loader already resolves version folders, including Backup/raw data.
+        folder = store.require().folder
+        if not is_data_folder(folder):
             return
         if folder.resolve() != config.DATA_DIR.resolve():
             config.use_data_dir(folder)

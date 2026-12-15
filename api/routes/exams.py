@@ -10,6 +10,7 @@ from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
 from .. import config, payloads
+from ..data import io
 from ..errors import DataError
 from .common import store_of
 
@@ -105,22 +106,25 @@ def get_video_info(request: Request, exam_id: str):
     store = store_of(request)
     store.require()
     entry = store.videos.get(exam_id)
-    found = bool(entry) and (config.VIDEOS_DIR / entry["file"]).is_file()
+    found = bool(entry) and io.video_path(store.videos_dir, entry["file"]) is not None
     return {"available": found, "offset": entry["offset"] if entry else 0.0, "file": entry["file"] if entry else None}
 
 
 @router.get("/exams/{exam_id}/video")
 def get_video(request: Request, exam_id: str):
     """Stream the examination's video (mapped in data/videos.csv, stored in data/videos/)."""
-    entry = store_of(request).videos.get(exam_id)
+    store = store_of(request)
+    entry = store.videos.get(exam_id)
     if not entry:
         raise DataError(f"'{exam_id}' has no video listed in {config.VIDEOS_FILE}.",
                         "See data/README.md for how to add the videos.")
-    path = config.VIDEOS_DIR / entry["file"]
-    if not path.is_file():
+    path = io.video_path(store.videos_dir, entry["file"])
+    if path is None:
         raise DataError(f"The video '{entry['file']}' is not in the videos folder.",
                         "Download it and put it in data/videos/ (see data/README.md).")
-    return _ranged_file(path, request.headers.get("range"), config.VIDEO_TYPES.get(path.suffix.lower(), "application/octet-stream"))
+    response = _ranged_file(path, request.headers.get("range"), config.VIDEO_TYPES[path.suffix.lower()])
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @router.put("/exams/{exam_id}/video")
@@ -135,7 +139,7 @@ def list_videos(request: Request):
     """The clips in the videos folder, to choose one for an examination that has none."""
     store = store_of(request)
     store.require()
-    return {"folder": str(config.VIDEOS_DIR), "files": store.list_videos()}
+    return {"folder": str(store.videos_dir), "files": store.list_videos()}
 
 
 @router.get("/exams/{exam_id}/model-offset")
