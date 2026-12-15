@@ -15,7 +15,14 @@ const RESYNC_S = 0.35;     // re-seek the video if it drifts further than this f
  * matches the first press in the data. Save writes the offset back to videos.csv. An examination
  * without a video (or with the wrong one) gets its clip chosen here, from the files in the folder.
  */
-export default function VideoPanel({ exam, clock, dataset }: { exam: Exam | null; clock: Clock; dataset: Dataset }) {
+type VideoProps = { exam: Exam | null; clock: Clock; dataset: Dataset };
+
+export default function VideoPanel(props: VideoProps) {
+  // Two folders may contain the same ID and filename but entirely different recordings.
+  return <SessionVideo key={JSON.stringify([props.dataset.folder, props.exam?.id])} {...props} />;
+}
+
+function SessionVideo({ exam, clock, dataset }: VideoProps) {
   const { position, playing } = useClock(clock);
   const video = useRef<HTMLVideoElement>(null);
   const [info, setInfo] = useState<VideoInfo | null>(null);
@@ -31,10 +38,12 @@ export default function VideoPanel({ exam, clock, dataset }: { exam: Exam | null
 
   useEffect(() => {
     let current = true;
-    setInfo(null); setFailed(false); setAligning(false); setPicking(false); setChoice(""); setProblem("");
-    if (exam) api.videoInfo(exam.id).then((v) => { if (current) { setInfo(v); setOffset(v.offset); } }).catch(() => {});
+    setInfo(null); setFiles(null); setFailed(false); setAligning(false); setPicking(false); setChoice(""); setProblem("");
+    if (exam) api.videoInfo(exam.id)
+      .then((v) => { if (current) { setInfo(v); setOffset(v.offset); } })
+      .catch((e: Error) => { if (current) setProblem(e.message); });
     return () => { current = false; };
-  }, [exam?.id]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [exam?.id, dataset]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   // follow the clock: seek when it drifts, play and pause with it, at its speed
   useEffect(() => {
@@ -102,11 +111,14 @@ export default function VideoPanel({ exam, clock, dataset }: { exam: Exam | null
   );
   const note = problem && <p className="hint warn">{problem}</p>;
   if (!exam) return null;
+  if (!info) return <div className="video-panel empty"><h4>Video</h4>{note || <p className="hint">Checking for video…</p>}</div>;
   if (!info?.available || failed) {
     return (
       <div className="video-panel empty">
         <h4>Video<span className="grow" />{skip}</h4>
-        <p className="hint">{failed ? "The video could not be played." : info?.file ? `${info.file} is not in the videos folder.` : "No video for this examination."}</p>
+        <p className="hint">{failed ? "The video could not be played. Check that it is downloaded locally."
+          : info?.file ? `Check videos/${info.file} in the extracted data folder.`
+          : "No clip linked to this examination. If you expected one, check that videos.csv is beside the videos folder."}</p>
         {!picking && <button className="small" onClick={openPicker}>Choose a clip…</button>}
         {picker}
         {note}
