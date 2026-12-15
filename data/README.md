@@ -1,7 +1,7 @@
 # `data/`: where the app looks for recordings
 
 Everything in this folder stays **out of git** (participant data and lab assets), except this
-README and `users.json` (login accounts, passwords stored as salted hashes). The backend opens
+README. The backend opens
 this folder by default; use **Data folder…** in the toolbar to open another one.
 
 ## 1. Recordings (required)
@@ -55,7 +55,7 @@ participant profiles, model pickles and unlisted clips stay out of the ZIP.
 
 Extract a fresh copy, follow the [playback check](../README.md#download-the-app) and verify
 the timing before sharing. Keep the ZIP private. Use the project's approved storage with
-access restricted to authorised recipients. Send sign-in details separately.
+access restricted to authorised recipients.
 
 ### Prepare clips from the original files
 

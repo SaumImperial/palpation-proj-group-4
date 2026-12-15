@@ -15,9 +15,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-# keep the app away from the real data/ folder and switch sign-in off, before anything imports api
-os.environ.setdefault("PALPATION_AUTH", "0")
-
 RATE_HZ = 12.0
 REST_S = 8.0
 

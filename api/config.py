@@ -20,7 +20,6 @@ VIDEOS_DIR = Path(os.environ.get("PALPATION_VIDEOS_DIR", DATA_DIR / "videos"))
 VIDEOS_FILE = "videos.csv"              # subject,video_file,video_offset_s (in the data folder)
 VIDEO_TYPES = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"}
 MESH_FILE = "breast_mesh.json"
-USERS_FILE = Path(os.environ.get("PALPATION_USERS_FILE", DATA_DIR / "users.json"))   # login accounts, see scripts/add_user.py
 # the built front end (next build with PALPATION_DESKTOP=1 writes it to out/); the desktop app serves it from here
 WEB_DIR = os.environ.get("PALPATION_WEB_DIR")
 
@@ -208,10 +207,6 @@ APP_NAME = "Palpation Review"
 
 
 # server
-def users_json() -> Path:
-    return USERS_FILE
-
-
 def use_data_dir(folder: Path) -> None:
     """Make `folder` the data folder for everything: its model/ and videos/ are used from now on.
     The login file stays where it is."""

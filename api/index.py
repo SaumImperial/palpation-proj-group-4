@@ -24,7 +24,7 @@ from starlette.exceptions import HTTPException
 
 from . import config
 from .errors import PalpationError
-from .routes import protected, public
+from .routes import router
 from .store import Store
 
 API_PREFIX = "/api/py"
@@ -48,8 +48,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(public, prefix=API_PREFIX)
-app.include_router(protected, prefix=API_PREFIX)
+app.include_router(router, prefix=API_PREFIX)
 
 # The desktop app serves the built front end from the same address, so it needs no proxy or CORS.
 if config.WEB_DIR:

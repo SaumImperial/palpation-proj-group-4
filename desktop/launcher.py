@@ -6,7 +6,7 @@ The packaged app (see build.py) runs this file. To try it from the repository wi
     .venv-desktop/bin/python desktop/launcher.py
 
 The backend listens on 127.0.0.1 only, on a port the system picks, so it never clashes with
-another program. Sign-in uses the accounts in data/users.json, which is packaged with the app.
+another program. There is no sign-in: only the people the team gives the data to can open it.
 The recordings are not packaged: the user chooses their data folder and the app opens it again
 next time. Settings and the log are kept in the user's own app-data folder.
 """
@@ -18,7 +18,6 @@ import json
 import logging
 import multiprocessing
 import os
-import secrets
 import socket
 import sys
 import threading
@@ -30,7 +29,6 @@ FROZEN = getattr(sys, "frozen", False)
 REPO = Path(__file__).resolve().parents[1]
 BUNDLE = Path(getattr(sys, "_MEIPASS", REPO))          # where the packaged files are
 WEB_DIR = BUNDLE / "web" if FROZEN else REPO / "out"
-USERS_FILE = BUNDLE / "data" / "users.json"
 
 log = logging.getLogger("palpation.desktop")
 
@@ -153,8 +151,6 @@ def main() -> None:
 
     # the backend reads these when it is imported, so they are set first
     os.environ["PALPATION_WEB_DIR"] = str(WEB_DIR)
-    os.environ["PALPATION_USERS_FILE"] = str(USERS_FILE)
-    os.environ.setdefault("PALPATION_SECRET", secrets.token_hex(32))      # sign-ins last until the app closes
     os.environ.setdefault("PALPATION_DATA_DIR", str(last_folder(settings) or Path.home()))
     if not (WEB_DIR / "index.html").is_file():
         sys.exit(f"The front end is missing from {WEB_DIR}. Build it first: PALPATION_DESKTOP=1 npx next build")

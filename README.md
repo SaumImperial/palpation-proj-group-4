@@ -26,18 +26,17 @@ Nothing else to install: the app and everything it needs come in one download.
    - **Windows:** right-click the zip, choose **Extract All**, open the **Palpation Review** folder
      and double-click **Palpation Review.exe**. If Windows says it protected your PC, click
      **More info**, then **Run anyway**.
-3. **Sign in** with the user name and password you were given.
-4. **Connect the recordings.** Download the separate data ZIP from the team's restricted link.
+3. **Connect the recordings.** Download the separate data ZIP from the team's restricted link.
    Extract it fully to a local folder. In **Data folder… → Browse…**, choose the folder containing
    `raw data/`, `videos/` and `videos.csv` together. Click **Open this folder** if prompted.
    The desktop app remembers this location.
-5. **Check playback.** In **Visualization → 2D view**, select **Raw data** and **ID003**.
+4. **Check playback.** In **Visualization → 2D view**, select **Raw data** and **ID003**.
    With **Trim waiting time** off, move the timeline past 12 seconds and press Play.
    The same clip is available in **3D view**. Some examinations have no matched video.
    For missing clips, check that the files are downloaded locally and reopen the extracted folder.
 
 The recordings are participant data, so they are not in this repository or in the download. The
-team shares the data folder and the sign-in details separately; the folder's layout is in
+team shares the data ZIP separately, only with the people who may see it; the folder's layout is in
 [data/README.md](data/README.md).
 
 If something goes wrong, the app writes a log: `~/Library/Application Support/Palpation Review/palpation.log`
@@ -88,16 +87,14 @@ API docs: http://localhost:3000/docs.
 
 To run the two servers separately: `npm run next-dev` and `npm run fastapi-dev`.
 
-**Sign-in.** `data/users.json` holds an account for each group member (the shared password is in
-the group chat). Add or change one with `python scripts/add_user.py <name>`. Set
-`PALPATION_AUTH=0` to switch sign-in off on your own machine.
+**No sign-in.** The app runs on your own computer and only answers on `127.0.0.1`. Who can see the
+recordings is decided by who is given the data (the team's SharePoint), not by a login.
 
 ## Desktop app
 
 The same app also comes as a desktop app for macOS (Apple silicon) and Windows: one window with the
 backend inside, so nothing else needs installing. Using it: [Download the app](#download-the-app)
-above; the website's Download page links to the same release. It signs in with the accounts in
-`data/users.json`. The recordings are not inside it, so the first time it asks for the data folder
+above; the website's Download page links to the same release. The recordings are not inside it, so the first time it asks for the data folder
 and opens it again next time. Building it and making a new release (push a version tag such as
 `v1.0.1`): [`desktop/README.md`](desktop/README.md).
 
@@ -129,12 +126,12 @@ api/                       BACKEND (FastAPI), every route under /api/py
   report_pdf.py            PDF report
   model_fit.py             where the 3D model sat in each recording (display only)
   store.py, payloads.py    what is loaded (cached) and its JSON form
-  routes/                  data.py, exams.py, analysis.py, planner.py, reports.py, notes.py, auth_routes.py
-  auth.py, errors.py
+  routes/                  health.py, data.py, exams.py, analysis.py, planner.py, reports.py, notes.py
+  errors.py
 app/                       FRONTEND (Next.js + React, TypeScript)
   page.tsx, layout.tsx, globals.css
-  components/App.tsx       sign-in, then the app
-  components/shell/        AppShell (toolbar, tabs, status line), FolderPicker, ErrorBanner, LoginScreen
+  components/App.tsx       waits for the backend, then the app
+  components/shell/        AppShell (toolbar, tabs, status line), FolderPicker, ErrorBanner
   components/tabs/         one component per tab (index.ts groups them: Visualization = ReviewTab, View3DTab,
                            CompareTab; Analysis = AnalysisTab, PathsTab, PlannerTab, ReportTab; All examinations = ExamsTab)
   components/three/        the 3D scene (react-three-fiber), from Carla's prototype
@@ -148,7 +145,7 @@ app/                       FRONTEND (Next.js + React, TypeScript)
   lib/draw/                canvas drawing: the map, the pressure plot, the charts
   lib/timeline.ts, colours.ts, format.ts
 data/                      recordings, transcripts, videos, 3D model (not in git, see data/README.md)
-scripts/                   make_mesh.py, prepare_videos.py, add_user.py, list_videos.py
+scripts/                   make_mesh.py, prepare_videos.py, package_data.py, list_videos.py
 docs/FEATURES.md           the agreed feature list and integration plan
 docs/analysis.md           search patterns, under the breast, motion motifs and similarity: methods and thresholds
 docs/references.md         the papers those methods come from

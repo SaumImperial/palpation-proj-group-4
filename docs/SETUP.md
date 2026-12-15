@@ -78,8 +78,7 @@ source venv/bin/activate                 # every new terminal (Windows: .\venv\S
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in with your first name in lower case (`carla`, `saad`,
-`khizar`, `saum`); the password is in the group chat. The data in `data/` opens by itself. To look at
+Open http://localhost:3000. There is no sign-in. The data in `data/` opens by itself. To look at
 another folder for this session only, click **Data folder…**, then **Browse…**. Stop the app with Ctrl+C.
 
 ## If something goes wrong

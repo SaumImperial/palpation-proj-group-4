@@ -7,5 +7,5 @@
 - report_pdf.py  PDF report for one examination
 - store.py       what is loaded, with cached results; payloads.py turns them into JSON
 - routes/        HTTP routes, all under /api/py
-- auth.py, config.py, errors.py
+- config.py, errors.py
 """

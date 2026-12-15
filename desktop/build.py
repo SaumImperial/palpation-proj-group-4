@@ -46,7 +46,6 @@ def build_app() -> None:
         "--paths", str(REPO),
         "--collect-submodules", "api",
         "--add-data", data(REPO / "out", "web"),
-        "--add-data", data(REPO / "data" / "users.json", "data"),
         "--icon", str(DESKTOP / "icon.png"),
         "--osx-bundle-identifier", "org.palpationreview.app",
     ])
@@ -72,8 +71,6 @@ def package() -> Path:
 
 
 def main() -> None:
-    if not (REPO / "data" / "users.json").is_file():
-        raise SystemExit("data/users.json is missing; the app needs it for sign-in.")
     build_front_end()
     build_app()
     print("Built", package())

@@ -54,7 +54,7 @@ attribution trailers.
 ## Data
 
 Never commit anything from `Data.zip`, the videos, or any recording of a real participant.
-`.gitignore` ignores everything in `data/` except `data/README.md` and `data/users.json`.
+`.gitignore` ignores everything in `data/` except `data/README.md`.
 
 ## Before you push
 

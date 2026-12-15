@@ -42,7 +42,6 @@ export function reportError<E extends Error & { path?: string; status?: number }
 export function showError(err: unknown): void {
   const e = err as { message?: string; hint?: string; status?: number; name?: string } | null;
   if (e && typeof e === "object" && "hint" in e) {
-    if (e.status === 401) return;           // the sign-in screen takes over
     showNotice("error", e.message ?? "Something went wrong.", e.hint ?? "");
     return;
   }

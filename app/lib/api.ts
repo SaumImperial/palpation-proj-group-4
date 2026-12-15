@@ -1,7 +1,7 @@
 // Everything the browser knows about the backend: the data shapes and one function per endpoint.
 //
 // Every FastAPI route lives under /api/py. In development Next.js proxies that prefix to uvicorn
-// on port 8000 (next.config.js), so the page talks to its own origin and the login cookie just works.
+// on port 8000 (next.config.js), so the page talks to its own origin.
 // Set NEXT_PUBLIC_API_URL to call the backend on another host instead.
 
 import { reportError } from "./log";
@@ -157,7 +157,6 @@ export interface FolderListing {
   folders: { name: string; path: string }[];
 }
 export interface Status { loaded: boolean; version: string; defaultFolder: string; defaultHasData: boolean }
-export interface Me { username: string; auth_required: boolean }
 export interface VideoInfo { available: boolean; offset: number; file: string | null }
 /** A clip in the videos folder and the examinations that use it. */
 export interface VideoFile { file: string; sizeMb: number; usedBy: string[] }
@@ -172,13 +171,6 @@ export const API_PREFIX = "/api/py";
 /** Full URL of an API path such as "/dataset" (for links and <video> sources). */
 export const apiUrl = (path: string) => `${API_URL}${API_PREFIX}${path}`;
 
-const unauthorised = new Set<() => void>();
-/** Called whenever a request answers 401 (not signed in, or the session expired). */
-export function onUnauthorised(fn: () => void): () => void {
-  unauthorised.add(fn);
-  return () => { unauthorised.delete(fn); };
-}
-
 async function send(path: string, init?: RequestInit): Promise<Response> {
   const method = init?.method ?? "GET";
   let response: Response;
@@ -188,7 +180,6 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
     throw reportError(new ApiError("The backend is not responding.",
       "Check the terminal running `npm run dev` is still open, then reload this page.", 0, path), cause);
   }
-  if (response.status === 401) unauthorised.forEach((fn) => fn());
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw reportError(new ApiError(body.message ?? "Something unexpected went wrong.",
@@ -207,10 +198,7 @@ const q = (trim: boolean) => (trim ? "?trim=true" : "");
 const id = encodeURIComponent;
 
 export const api = {
-  // sign-in
-  me: () => call<Me>("/auth/me"),
-  login: (username: string, password: string) => call<Me>("/auth/login", json("POST", { username, password })),
-  logout: () => send("/auth/logout", { method: "POST" }).then(() => undefined),
+  health: () => call<{ status: string }>("/health"),
 
   // choosing and loading data
   status: () => call<Status>("/status"),

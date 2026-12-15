@@ -1,8 +1,7 @@
 # ---- data rule: nothing recorded on real participants is committed ----
-# Everything in data/ stays on your machine except the README and the login accounts.
+# Everything in data/ stays on your machine except the README.
 data/*
 !data/README.md
-!data/users.json
 *.zip
 
 # ---- Python ----
