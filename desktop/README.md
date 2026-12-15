@@ -8,7 +8,7 @@ one window, nothing else to install. The website's Download page links to the la
 - `launcher.py` starts the FastAPI backend on `127.0.0.1`, on a free port the system picks (never one
   another program uses), serves the built front end from the same address and shows it in a window
   (pywebview: WebKit on a Mac, Edge WebView2 on Windows).
-- Sign-in uses `data/users.json`, which is packed into the app. A sign-in lasts until the app closes.
+- There is no sign-in. Nothing about the users or the data is packed into the app.
 - The recordings are not packed. The first time, the app asks for the data folder. It then uses that
   folder's `model/` and `videos/` too, and opens the same folder next time.
 - Settings (`settings.json`) and the log (`palpation.log`) are kept in

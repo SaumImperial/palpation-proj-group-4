@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, Dataset, Me } from "../../lib/api";
+import { api, Dataset } from "../../lib/api";
 import { clearNotices, guard, showError, showNotice } from "../../lib/log";
 import { state, useAppData } from "../../lib/state";
 import { GROUPS, groupOf, TABS } from "../tabs";
@@ -22,7 +22,7 @@ const VERSION_HINT = "Raw data: as recorded, cleaned by the app.\n"
  * The page: toolbar (data folder, version, trim), a row of tabs, the open tab filling the rest of the
  * window, and a status line. Every tab stays mounted (so it keeps its place) but only the open one fetches.
  */
-export default function AppShell({ me, onLogout }: { me: Me; onLogout: () => void }) {
+export default function AppShell() {
   const { dataset, surface, trim } = useAppData();
   const [active, setActive] = useState<TabKey>("review");
   const [lastIn, setLastIn] = useState<Record<string, TabKey>>({});     // the sub-tab last open in each group
@@ -104,7 +104,6 @@ export default function AppShell({ me, onLogout }: { me: Me; onLogout: () => voi
             Estimated values ({dataset.estimates.length})
           </button>
         )}
-        {me.auth_required && <button className="sign-out" onClick={onLogout} title={`Signed in as ${me.username}`}>Sign out</button>}
       </header>
       <ErrorBanner />
       <nav className="tabs">

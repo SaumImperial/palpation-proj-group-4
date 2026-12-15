@@ -1,20 +1,15 @@
 import { useEffect, useState } from "react";
-import { api, Me, onUnauthorised } from "../lib/api";
+import { api } from "../lib/api";
 import AppShell from "./shell/AppShell";
 import ErrorBanner from "./shell/ErrorBanner";
-import LoginScreen from "./shell/LoginScreen";
 
-/** Sign-in first (when the backend asks for it), then the tabbed app. */
+/** Wait for the backend, then the tabbed app. */
 export default function App() {
-  const [me, setMe] = useState<Me | null | undefined>(undefined);   // undefined = still checking
+  const [ready, setReady] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
 
   useEffect(() => {
-    api.me().then(setMe).catch((err) => {
-      if (err?.status === 401) setMe(null);
-      else setUnreachable(true);
-    });
-    return onUnauthorised(() => setMe(null));
+    api.health().then(() => setReady(true)).catch(() => setUnreachable(true));
   }, []);
 
   if (unreachable) {
@@ -25,7 +20,6 @@ export default function App() {
       </div>
     );
   }
-  if (me === undefined) return <div className="login-wrap"><span className="hint">Connecting…</span></div>;
-  if (me === null) return <LoginScreen onLoggedIn={setMe} />;
-  return <AppShell key={me.username} me={me} onLogout={async () => { await api.logout(); setMe(null); }} />;
+  if (!ready) return <div className="login-wrap"><span className="hint">Connecting…</span></div>;
+  return <AppShell />;
 }

@@ -33,12 +33,6 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />,
-  signout: (
-    <>
-      <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
-      <path d="M15 8l4 4-4 4M19 12H9" />
-    </>
-  ),
   clock: (
     <>
       <circle cx="12" cy="12" r="9" />

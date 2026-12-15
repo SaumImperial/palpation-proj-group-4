@@ -1,16 +1,12 @@
-"""HTTP routes, all mounted under /api/py by index.py.
+"""HTTP routes, all mounted under /api/py by index.py. The app runs on the user's own computer and
+serves only 127.0.0.1, so there is no sign-in: access to the data is controlled by who receives it."""
 
-`public` needs no login (health and sign-in); every route in `protected` needs the session cookie.
-"""
+from fastapi import APIRouter
 
-from fastapi import APIRouter, Depends
+from . import analysis, data, exams, health, notes, planner, reports
 
-from .. import auth
-from . import analysis, data, exams, notes, planner, reports
-from .auth_routes import router as public
+router = APIRouter()
+for module in (health, data, exams, analysis, planner, reports, notes):
+    router.include_router(module.router)
 
-protected = APIRouter(dependencies=[Depends(auth.require_user)])
-for module in (data, exams, analysis, planner, reports, notes):
-    protected.include_router(module.router)
-
-__all__ = ["public", "protected"]
+__all__ = ["router"]

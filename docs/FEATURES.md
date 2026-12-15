@@ -12,7 +12,7 @@ features from both are moved into it.
 | Language | Frontend in TypeScript: Carla's `.jsx` files are converted to `.tsx` as they are moved in |
 | Theme | Light only for now. Dark mode is a nice-to-have after the core features |
 | Errors | Banner at the top of the page in plain words, details in the browser console and the backend terminal |
-| Login | Kept from Carla's prototype (participant data) |
+| Login | Dropped with the move to a desktop app: it runs on the user's own computer, and access to the data is controlled by who receives it (the team's SharePoint) |
 | Data | A folder picker, defaulting to `data/` in the repo, with a "Browse…" button that opens Finder / Explorer. Videos in `data/videos/`. Neither goes into git; `data/README.md` says where to download them and where to put them |
 | Versions | Raw / high force filtered / moving average, switched in the toolbar. Nine high-force-filtered files (ID002–ID011) were saved with 3 significant figures; their exact times and positions are restored from the matching raw file when loading |
 | Trim | Toolbar option to cut the waiting time at the start and end |
@@ -41,7 +41,7 @@ features from both are moved into it.
 
 | Route | What it returns |
 |---|---|
-| `GET /health`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | health and sign-in (no login needed) |
+| `GET /health` | health check |
 | `GET /status` | whether data is loaded, and the default folder |
 | `GET /folders?path=` | sub-folders of a folder, for the folder picker |
 | `POST /folders/choose?path=` | open the computer's own folder window (local only); `{path}` or `{path: null}` if cancelled |
@@ -75,7 +75,7 @@ features from both are moved into it.
 5. ✅ 3D view (Carla's viewer, converted to TSX); synced videos in Review and the 3D view; Compare: search patterns, pressure, by group
 6. ✅ Estimated values listed in the toolbar; TODO files for the lab's missing information
 7. ⬜ Feedback round
-8. ✅ Tests: 40 pytest (data loading, processing and measures, search path, ML, API, sign-in) and 11 Vitest (frontend helpers); CI on every pull request to main
+8. ✅ Tests: 40 pytest (data loading, processing and measures, search path, ML, API, desktop) and 11 Vitest (frontend helpers); CI on every pull request to main
 9. ⬜ Dark mode
 
 ## Still open (not features)

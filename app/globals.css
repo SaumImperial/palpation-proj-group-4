@@ -201,16 +201,8 @@ button.link { border: none; background: none; width: 100%; text-align: left; pad
 button.link:hover { background: var(--accent-soft) !important; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
-/* sign-in */
+/* while the backend starts */
 .login-wrap { height: 100%; display: grid; place-items: center; align-content: center; gap: 12px; padding: 2rem 1rem; }
-.login { width: min(380px, 100%); display: grid; gap: 0.9rem; padding: 24px 26px 22px; }
-.brand-row { display: flex; align-items: center; gap: 12px; }
-.brand-row h1 { font-size: 18px; margin: 0; }
-.login .logo { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); }
-.login .field { display: grid; gap: 0.3rem; font-size: 14px; color: var(--soft); }
-.login .field input { padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid var(--line-strong); font: inherit; font-size: 14px; }
-.login button.primary { height: 38px; justify-content: center; }
-.login-error { margin: 0; color: var(--fail); font-size: 14px; }
 
 /* ---------- compact measures table (Compare tab) ---------- */
 .compare-table { flex: 0 0 auto; max-width: 430px; padding: 0; overflow: auto; }
